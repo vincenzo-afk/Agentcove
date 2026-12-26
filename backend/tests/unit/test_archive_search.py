@@ -1,0 +1,105 @@
+"""The parts of the archive build that ask GitHub's search, ecosyste.ms and DataCite. No network."""
+
+import gzip
+import importlib.util
+import json
+import sys
+import time
+from datetime import UTC, date, datetime
+from pathlib import Path
+from types import SimpleNamespace
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+
+
+@pytest.fixture
+def build(monkeypatch, tmp_path):
+    fake = SimpleNamespace(connect=lambda: SimpleNamespace(sql=lambda *_: None))
+    monkeypatch.setitem(sys.modules, "duckdb", fake)
+    spec = importlib.util.spec_from_file_location("build_archive_here", Path(__file__).parents[2] / "scripts" / "build_archive.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("GH_TOKEN", "none")
+    return module
+
+
+def repo(name, about, stars=5, **more):
+    return {"full_name": name, "html_url": f"https://github.com/{name}", "description": about, "stargazers_count": stars, "topics": [], "license": {"spdx_id": "MIT"}, **more}
+
+
+class Answer:
+    def __init__(self, data):
+        self.data, self.headers = data, {"x-ratelimit-remaining": "9"}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+    def read(self, *_):
+        return json.dumps(self.data).encode()
+
+
+def test_a_large_answer_is_asked_for_in_parts(build, monkeypatch):
+    asked = []
+
+    def urlopen(request, timeout):
+        q = parse_qs(urlsplit(request.full_url).query)
+        since, _, until = q["q"][0].rpartition("created:")[2].partition("..")
+        days = (date.fromisoformat(until) - date.fromisoformat(since)).days + 1
+        asked.append((since, until))
+        return Answer({"total_count": days, "items": [repo(f"a/{since}", "x")] if q["page"] == ["1"] else []})
+
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    list(build._search("agent harness", "2020-01-01", "2025-12-31", time.time() + 60))
+    whole = sorted({a for a in asked if (date.fromisoformat(a[1]) - date.fromisoformat(a[0])).days < 1000})
+    assert whole[0][0] == "2020-01-01" and whole[-1][1] == "2025-12-31"
+    for (_, end), (begin, _) in zip(whole, whole[1:], strict=False):
+        assert (date.fromisoformat(begin) - date.fromisoformat(end)).days == 1  # no day is left out or asked for twice
+
+
+def test_answers_are_kept_and_the_oldest_asked_for_again(build, monkeypatch):
+    today = str(datetime.now(UTC).date())
+    monkeypatch.setattr(build.ecosystem, "phrases", lambda: iter([("harness", "agent harness"), ("memory", "agent memory"), ("ui", "chat ui")]))
+    row = {"kind": "ui", "source": "github-search", "id": "u/ui", "name": "ui", "publisher": "u", "summary": "A chat ui for LLMs", "count": 3, "repo": "https://github.com/u/ui", "license": None}
+    with gzip.open("searched.jsonl.gz", "wt") as out:
+        out.write(json.dumps({"phrase": "chat ui", "at": today, "rows": [row]}) + "\n")
+    asked = []
+
+    def search(phrase, *_):
+        asked.append(phrase)
+        if phrase == "agent memory":
+            return iter([{"unfinished": True}])
+        return iter([repo("a/one", "An agent harness for LLM coding agents"), repo("a/two", "MCP server that starts an agent harness for AI"),
+                     repo("a/three", "My homework: agent harness for the AI course project")])
+
+    monkeypatch.setattr(build, "_search", search)
+    found = {r[4]: r[0] for _, r in build.phrased(build.Known())}
+    assert asked == ["agent harness", "agent memory"]
+    assert found == {"a/one": "harness", "a/two": "mcp-servers", "u/ui": "ui"}
+    with gzip.open("searched.jsonl.gz", "rt") as lines:
+        assert {json.loads(x)["phrase"] for x in lines} == {"agent harness", "chat ui"}  # the unfinished one is asked for next time
+
+
+def test_blocks_for_n8n(build, monkeypatch):
+    some = [{"name": n, "ecosystem": "npm", "description": d, "registry_url": f"https://www.npmjs.com/package/{n}", "repository_url": r, "downloads": 900, "licenses": "MIT"} for n, d, r in (
+        ("n8n-nodes-whats", "Sends and reads WhatsApp messages from n8n", "https://github.com/w/n8n-nodes-whats"), ("other", "Something without the word in its name", None), ("n8n-nodes-x", "short", None))]
+    monkeypatch.setattr(build, "_ask", lambda url: {"packages": some})
+    rows = [r for _, r in build.blocks(build.Known())]
+    assert [(r[0], r[1], r[4], r[5]) for r in rows] == [("low-code", "ecosystems", "npm/n8n-nodes-whats", "w")]
+
+
+def test_software_with_a_doi_needs_its_code(build, monkeypatch):
+    def x(doi, title, link):
+        return {"attributes": {"doi": doi, "titles": [{"title": title}], "descriptions": [{"description": "<p>A benchmark for large language models.</p>"}], "subjects": [{"subject": "Machine Learning"}],
+                               "relatedIdentifiers": [{"relationType": "IsSupplementTo", "relatedIdentifier": link}] if link else [], "rightsList": [{"rightsIdentifier": "mit"}]}}
+
+    pages = [{"data": [x("10.5281/zenodo.1", "o/bench: v1", "https://github.com/o/bench/tree/v1"), x("10.5281/zenodo.2", "o/bench: v2", "https://github.com/o/bench/tree/v2"), x("10.5281/zenodo.3", "A text", None)],
+              "links": {"next": "more"}}, {}]
+    monkeypatch.setattr(build, "_ask", lambda url: pages.pop(0))
+    rows = [r for _, r in build.software(build.Known())]
+    assert len(rows) == 1
+    assert rows[0][1:6] == ("datacite", 0, "bench", "10.5281/zenodo.1", "o") and rows[0][7][:2] == ("https://doi.org/10.5281/zenodo.1", "https://github.com/o/bench")

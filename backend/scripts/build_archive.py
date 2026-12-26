@@ -38,12 +38,15 @@ Read here, each named with its listings and in docs/CATALOGUE.md:
   Agent Skills Hub (CC BY 4.0)     repositories of skills and servers, with the result of a safety scan
   models.dev (MIT)                 which company serves which model
   gpurentalprices.com (CC BY 4.0)  which cloud rents out which GPU
+  GitHub search                    projects of the smaller categories that say what they are but have no topic
+  DataCite (CC0)                   research software about AI that Zenodo and others keep
 """
 
 from __future__ import annotations
 
 import gzip
 import json
+import os
 import re
 import subprocess
 import sys
@@ -53,7 +56,7 @@ import unicodedata
 from array import array
 from collections import Counter, defaultdict
 from collections.abc import Iterator
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
 
@@ -114,6 +117,10 @@ LISTS = {"0xsline/awesome-deepseek-harness": "", "weiwei966/awesome-ai-harness":
          "hashgraph-online/awesome-ai-plugins": "", "rohitg00/awesome-claude-code-toolkit": "", "ccplugins/awesome-claude-code-plugins": "",
          "InftyAI/Awesome-LLMOps": "", "Sri-Krishna-V/awesome-adk-agents": "", "spring-ai-community/awesome-spring-ai": ""}  # Apache-2.0
 ATLAS = RAW + "erson/orchestration-atlas/HEAD/data/projects.csv"  # MIT
+DATACITE = "https://api.datacite.org/dois"
+DATACITE_ABOUT = ('titles.title:(llm OR llms OR "ai agent" OR "ai agents" OR "machine learning" OR "deep learning" OR "neural network" OR "neural networks" OR rag OR gpu OR chatbot OR "language model" OR "language models") '
+                  'OR subjects.subject:("artificial intelligence" OR "machine learning" OR "deep learning" OR llm OR "large language models" OR "ai agents")')
+N8N = "n8n-community-node-package"
 PI = "https://huggingface.co/datasets/kth8/pi-dev-plugins/resolve/main/dataset.jsonl"
 BUZZ = "https://huggingface.co/datasets/aitoolbuzz/ai-tools-database-25k-aitoolbuzz/resolve/main/ai_tools_database_25k_aitoolbuzz.csv"
 NEWER = "hf://datasets/ossinsight/github-repos/github_repos/github_repos-{}.parquet"  # the last of 29 hold what was made after the GitHub metadata
@@ -836,6 +843,133 @@ def _projects(read: set[str]) -> Iterator[dict]:
             yield from some
 
 
+def _search(phrase: str, since: str, until: str, until_time: float) -> Iterator[dict]:
+    """All repositories with these words. GitHub shows 1,000 of an answer, so a larger one is asked for in two halves."""
+    import urllib.error
+    import urllib.request
+    from urllib.parse import urlencode
+
+    page, total = 1, 0
+    while page <= 10 and time.time() < until_time:
+        words = f'"{phrase}" in:name,description stars:>=1 fork:false archived:false created:{since}..{until}'
+        ask = urllib.request.Request(f"{ecosystem.SEARCH}?{urlencode({'q': words, 'sort': 'stars', 'per_page': 100, 'page': page})}", headers={  # noqa: S310 - a fixed https address
+            "User-Agent": "InterAgentProtocol-catalogue", "Accept": "application/vnd.github+json", "Authorization": f"Bearer {os.environ['GH_TOKEN']}"})
+        try:
+            with urllib.request.urlopen(ask, timeout=60) as answer:  # noqa: S310
+                data, left, reset = json.load(answer), int(answer.headers.get("x-ratelimit-remaining") or 1), int(answer.headers.get("x-ratelimit-reset") or 0)
+        except urllib.error.HTTPError as exc:
+            if exc.code == 422:  # it does not like the question
+                return
+            if exc.code not in (403, 429, 500, 502, 503, 504):
+                raise
+            time.sleep(int(exc.headers.get("retry-after") or 0) or 61)
+            continue
+        except (OSError, ValueError):
+            time.sleep(10)
+            continue
+        if left < 1:
+            time.sleep(min(61, max(0, reset - time.time()) + 1))
+        total = int(data.get("total_count") or 0)
+        first, last = date.fromisoformat(since), date.fromisoformat(until)
+        if page == 1 and total > 1000 and (last - first).days > 1:
+            middle = first + (last - first) * 2 // 3  # most projects are young
+            yield from _search(phrase, str(middle + timedelta(1)), until, until_time)
+            yield from _search(phrase, since, str(middle), until_time)
+            return
+        yield from data.get("items") or []
+        if page * 100 >= total:
+            return
+        page += 1
+    if time.time() >= until_time:
+        yield {"unfinished": True}
+
+
+def _shelved(x: dict, category: str) -> dict | None:
+    """In the category of the phrase, unless it clearly is something else that only mentions it. No homework."""
+    row = ecosystem.searched(x, category)
+    where = shelving.shelf(row["name"], row["summary"], x.get("topics")) if row else None
+    return {**row, "kind": where if where in ("mcp-servers", "skills", "plugins", "research", "datasets") else category} if row and where else None
+
+
+def phrased(known: Known, minutes: int = 45) -> Iterator[tuple[float, Out]]:
+    """Projects of the smaller categories, found by what they say they are. Each build asks for the phrases it has the oldest answers to."""
+    kept, every = Path("searched.jsonl.gz"), {}
+    if kept.exists():
+        with gzip.open(kept, "rt", encoding="utf-8") as lines:
+            every = {r["phrase"]: r for r in map(json.loads, lines)}
+    now, end = datetime.now(UTC).date(), time.time() + minutes * 60
+    due = sorted((p for p in ecosystem.phrases() if every.get(p[1], {}).get("at", "") < str(now - timedelta(6))), key=lambda p: every.get(p[1], {}).get("at", ""))
+    asked = 0
+    for category, phrase in due if os.environ.get("GH_TOKEN") else []:
+        if time.time() >= end:
+            break
+        rows = list(_search(phrase, "2015-01-01", str(now), end))
+        if any("unfinished" in r for r in rows):  # the next build begins with it
+            break
+        every[phrase] = {"phrase": phrase, "at": str(now), "rows": [row for r in rows if (row := _shelved(r, category))]}
+        asked += 1
+    with gzip.open(kept, "wt", encoding="utf-8") as out:
+        out.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in every.values())
+    log("phrases asked", asked, "of", len(due), "answers", sum(len(r["rows"]) for r in every.values()))
+    copied = Copies()
+    order = [p for _, p in ecosystem.phrases() if p in every]
+    first: dict[str, dict] = {}
+    for phrase in order:
+        for r in every[phrase]["rows"]:
+            first.setdefault(r["id"].lower(), r)
+    for r in sorted(first.values(), key=lambda r: -r["count"]):
+        if not copied(r["summary"]) and known.mark(r["kind"], r["source"], r["id"], r["name"], r["repo"]):
+            yield r["count"], (r["kind"], r["source"], r["count"], r["name"], r["id"], r["publisher"] or "", tidy(r["summary"]), (None, r["repo"], r["license"], "free" if r["license"] else "unknown"))
+
+
+def blocks(known: Known) -> Iterator[tuple[float, Out]]:
+    """Blocks to put into automations of n8n. What they connect is seldom AI, but what they are put into is."""
+    copied = Copies()
+    for page in range(1, 251):
+        found = (_ask(ecosystem.address("packages", N8N, page)) or {}).get("packages") or []
+        for x in found:
+            name, about, url = str(x.get("name") or ""), tidy(x.get("description")), str(x.get("registry_url") or "")
+            if x.get("ecosystem") != "npm" or x.get("status") or not re.search(r"n8n", name) or len(about) < 25 or not url.startswith("https://") or shelving._ADULT.search(f"{name} {about}") or copied(about):
+                continue
+            repo = repository(x.get("repository_url"))
+            if repo.lower().endswith("/n8n-nodes-starter"):  # the template it was begun from, not its code
+                repo = ""
+            link = f"https://github.com/{repo}" if repo else None
+            if known.mark("low-code", ecosystem.SOURCE, f"npm/{name}", name, link):
+                rank = int(x.get("downloads") or 0) / 500
+                yield rank, ("low-code", ecosystem.SOURCE, 0, tidy(name, 90), f"npm/{name}", repo.partition("/")[0] or str(x.get("namespace") or ""), about, (url, link, str(x.get("licenses") or "")[:40] or None))
+        if len(found) < ecosystem.PER_PAGE:
+            break
+
+
+def software(known: Known) -> Iterator[tuple[float, Out]]:
+    """Software of researchers, with a DOI. Only what links to its code: the rest is mostly texts filed in the wrong place."""
+    from urllib.parse import urlencode
+
+    copied, url = Copies(), f"{DATACITE}?{urlencode({'resource-type-id': 'software', 'query': DATACITE_ABOUT, 'page[size]': 1000, 'page[cursor]': 1})}"
+    for _ in range(150):
+        data = _ask(url)
+        for x in data.get("data") or []:
+            a = x.get("attributes") or {}
+            links = [r for r in a.get("relatedIdentifiers") or [] if isinstance(r, dict)]
+            repo = next((r for link in links if link.get("relationType") in ("IsSupplementTo", "IsDerivedFrom", "IsIdenticalTo", "HasVersion") and (r := repository(link.get("relatedIdentifier")))), "")
+            if not repo:
+                continue
+            title = str(((a.get("titles") or [{}])[0] or {}).get("title") or "")
+            name = repo.partition("/")[2]
+            text = re.sub(r"<[^>]*>", " ", next((str(d.get("description") or "") for d in a.get("descriptions") or [] if isinstance(d, dict)), ""))
+            headline = re.sub(r"^[\w.-]+/[\w.-]+:\s*", "", title)
+            about = tidy(f"{headline}. {text}" if len(headline) > 20 else text, 160)
+            kind = shelving.shelf(name, about, [str(s.get("subject") or "").strip().lower().replace(" ", "-") for s in a.get("subjects") or [] if isinstance(s, dict)])
+            if not kind or copied(about) or not known.mark(kind, "datacite", str(a.get("doi")), name, f"https://github.com/{repo}"):
+                continue
+            rights = next((str(r.get("rightsIdentifier") or "") for r in a.get("rightsList") or [] if isinstance(r, dict)), "")
+            yield 0, (kind, "datacite", 0, tidy(name, 90), str(a["doi"]), repo.partition("/")[0], about, (f"https://doi.org/{a['doi']}", f"https://github.com/{repo}", tidy(rights, 40) or None, "free"))
+        url = (data.get("links") or {}).get("next")
+        if not url or not data.get("data"):
+            break
+
+
 class Copies:
     """The same text under many accounts is copying. Two of them stay, the best known, because those come first."""
 
@@ -906,11 +1040,11 @@ def main(export: Path, target: Path) -> None:
         if row[1] != archive.OWN:
             found[row[0]].append((rank, row))
     log("found lately", len(late), folded)
-    for part in (hosted, plugin_index, servers, answering, hub, plugins, lists, projects, github, newer, packages, tanod, verified, graded, pi, directories, companies, intelloro, buzz, offers, more_offers, rented, hosting, papers, articles, reviewed, venues, skills):
+    for part in (hosted, plugin_index, servers, answering, hub, plugins, lists, projects, github, newer, packages, tanod, verified, graded, phrased, blocks, software, pi, directories, companies, intelloro, buzz, offers, more_offers, rented, hosting, papers, articles, reviewed, venues, skills):
         n = 0
         for rank, row in part(known):
             found[row[0]].append((rank, row))
-            if part not in (lists, projects, github, newer, packages, tanod, verified, graded, answering):
+            if part not in (lists, projects, github, newer, packages, tanod, verified, graded, phrased, blocks, software, answering):
                 remember(known, row)
             n += 1
         log(part.__name__, n)
