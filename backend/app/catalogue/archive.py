@@ -47,7 +47,7 @@ SOURCES = (OWN, "gitskills", "skills-2m", "mcptoplist", "huggingface-spaces", "h
            "pi-plugins", "aitoolbuzz", "ossinsight", "openalex", "aclanthology", "intelloro", "fastgpu",
            "pypi-packages", "openreview", "skills-sh", "tanod",
            "papercli", "neuronto", "agentskillshub", "models-dev-hosts", "gpurentalprices",
-           "github-search", "datacite")  # only add at the end: files hold the place in this list
+           "github-search", "datacite", "npm-search", "gitlab-search", "awesomecua", "bestneoclouds", "kingy")  # only add at the end: files hold the place in this list
 # Collections with a page for every entry; the entry carries its site, repository, licence and price.
 PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmcp.org/{}", "allagents": "https://allagents.app/agent/{}",
          "tooldirectory": "https://tooldirectory.ai/tools/{}", "arxiv": "https://arxiv.org/abs/{}", "pluginindex": "https://aipluginindex.com/{}",
@@ -60,7 +60,8 @@ PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmc
          "tanod": "https://registry.modelcontextprotocol.io/?q={}", "papercli": "https://huggingface.co/datasets/GenAI4ELab/papercli-papers",
          "neuronto": "https://huggingface.co/datasets/AgenticResourceDiscovery/verified-mcp-tools", "agentskillshub": "https://github.com/{}",
          "models-dev-hosts": "https://models.dev", "gpurentalprices": "https://gpurentalprices.com",
-         "github-search": "https://github.com", "datacite": "https://datacite.org"}
+         "github-search": "https://github.com", "datacite": "https://datacite.org", "npm-search": "https://www.npmjs.com",
+         "gitlab-search": "https://gitlab.com", "awesomecua": "https://awesomecua.com", "bestneoclouds": "https://bestneoclouds.com", "kingy": "https://kingy.ai"}
 KINDS = tuple(sorted(BY_SLUG))
 SEP = "\x1f"
 # Shared beginnings and endings: short texts hardly shrink without a common vocabulary.

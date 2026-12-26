@@ -8,6 +8,9 @@ from fastapi import FastAPI, Request
 from fastapi.responses import PlainTextResponse
 from fastapi.middleware.cors import CORSMiddleware
 
+from sqlalchemy.exc import StatementError
+
+from app.api.bad_input import unreadable
 from app.api.mcp import router as mcp_router
 from app.api.v1.agents import router as agents_router
 from app.api.v1.catalogue import router as catalogue_router
@@ -126,6 +129,7 @@ app.include_router(privacy_router, prefix=prefix)
 app.include_router(common_router, prefix=prefix)
 app.include_router(security_open_router, prefix=prefix)
 app.include_router(security_router, prefix=prefix)
+app.add_exception_handler(StatementError, unreadable)
 app.add_exception_handler(NotAllowed, security_answer)
 app.add_exception_handler(NotFound, security_answer)
 app.include_router(public_router, prefix=prefix)

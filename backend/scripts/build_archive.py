@@ -25,7 +25,7 @@ Read here, each named with its listings and in docs/CATALOGUE.md:
   Present of AI (CC BY 4.0)        AI products and the companies behind them
   United Compute (CC BY 4.0)       which cloud rents out which GPU
   Awesome AI Agent Stack (CC BY)   repositories sorted by hand, above all for the smaller categories
-  LISTS (CC0, CC BY, MIT, Apache)  some sixty more lists people keep, about harnesses, voice, gateways, memory, testing and more
+  LISTS (CC0, CC BY, MIT, Apache)  a hundred and thirty more lists people keep, about harnesses, voice, gateways, memory, testing and more
   Pi packages (Apache-2.0)         extensions, skills and themes for the Pi coding agent, by kth8
   AIToolBuzz (CC BY-SA 4.0)        AI products
   OSSInsight (ODC-BY)              repositories that are newer than the GitHub metadata
@@ -39,6 +39,9 @@ Read here, each named with its listings and in docs/CATALOGUE.md:
   models.dev (MIT)                 which company serves which model
   gpurentalprices.com (CC BY 4.0)  which cloud rents out which GPU
   GitHub search                    projects of the smaller categories that say what they are but have no topic
+  npm and GitLab search            the same, among packages for JavaScript and on GitLab
+  AwesomeCUA (MIT), by TIGER-Lab   projects where an AI uses a browser or a computer, found by their scans and sorted by us
+  bestneoclouds, Kingy (CC BY 4.0) which cloud rents out which GPU
   DataCite (CC0)                   research software about AI that Zenodo and others keep
 """
 
@@ -115,11 +118,39 @@ LISTS = {"0xsline/awesome-deepseek-harness": "", "weiwei966/awesome-ai-harness":
          "RiccardoBiosas/awesome-MLSecOps": "security", "ZeroPointRepo/awesome-hermes-skills": "", "sihyeong/Awesome-LLM-Inference-Engine": "local-inference",
          "NeuraLiying/Awesome-Agent-Harnesses": "harness",  # MIT
          "hashgraph-online/awesome-ai-plugins": "", "rohitg00/awesome-claude-code-toolkit": "", "ccplugins/awesome-claude-code-plugins": "",
-         "InftyAI/Awesome-LLMOps": "", "Sri-Krishna-V/awesome-adk-agents": "", "spring-ai-community/awesome-spring-ai": ""}  # Apache-2.0
+         "InftyAI/Awesome-LLMOps": "", "Sri-Krishna-V/awesome-adk-agents": "", "spring-ai-community/awesome-spring-ai": "",  # Apache-2.0
+        "0xWelt/awesome-agent-ecosystem": "harness", "1shiharat/awesome-agent-clients": "", "AlexEco1/awesome-eo-agent-benchmarks": "evaluation",
+         "CastelDazur/awesome-local-ai": "local-inference", "Ed-Marcavage/awesome-security-agent-harnesses": "security",
+         "Egv2/awesome-agentos": "orchestration", "HarnessMD/awesome-agent-capabilities": "", "Lancetnik/awesome-engineering-ai": "",
+         "MaxonT/awesome-agent-workflows": "", "MentionNetwork/awesome-agentic-commerce": "", "Mindola-ai/awesome-second-brain": "memory",
+         "NipunaRanasinghe/awesome-ai-agents": "", "agamm/awesome-ai-sre": "", "agentrust-io/awesome-ai-governance": "security",
+         "ai-gateways/awesome-free-ai-providers": "providers", "aloth/awesome-ai-agents": "", "andyrewlee/awesome-agent-orchestrators": "orchestration",
+         "angrykoala/awesome-browser-automation": "browsers", "band-ai/awesome-software-factory": "", "bitrefill/awesome-agentic-payments": "",
+         "congvmit/awesome-llm-token-reduction": "", "deepseek-ai/awesome-deepseek-integration": "", "dloss/awesome-agent-sandboxes": "harness",
+         "eudk/awesome-ai-tools": "", "fatihkc/awesome-agentic-engineering": "", "frangelbarrera/awesome-ai-agents": "",
+         "hammadhaqqani/awesome-devops-ai": "", "hculap/awesome-ai-gtm": "", "jamesmurdza/awesome-ai-devtools": "", "kaushikb11/awesome-llm-agents": "",
+         "korchasa/awesome-ai-agents": "", "last9/awesome-sre-agents": "", "mcp-security-project/awesome-agentic-mcp-security": "security",
+         "michielhdoteth/awesome-ai-agent-tools": "", "oskar-j/awesome-ai-spotter": "", "samber/awesome-ai-native": "",
+         "sthamann/awesome-agentic-commerce": "", "talhaanwarch/awesome-llmops-platforms": "observability", "tdi/awesome-private-ai": "local-inference",
+         "thevibeworks/awesome-pi-agent": "", "tonyzedginidze/awesome-opensource-ai": "", "tusKANNy/awesome-agentic-search": "rag",
+         "vincentsch/awesome-ai-cli": "", "webmaxru/awesome-microsoft-agent-framework": "", "Piebald-AI/awesome-gemini-cli": "",
+         "yeyintminthuhtut/awesome-ai-offensive-security": "security", "cy0307/awesome-loop-engineering": "",  # CC0
+        "ikaijua/Awesome-AITools": "", "mfornos/awesome-agentic-ai": "", "Gloriaameng/Awesome-Agent-Harness": "harness",  # CC BY 4.0
+        "EthicalML/awesome-production-agentic-systems": "", "DevOpsAIguru123/awesome-agentic-devops": "", "ABLingss/awesome-agent-loops": "",
+         "Scottcjn/awesome-agents": "", "Snowboard-Software/awesome-ai-analytics": "", "Zijian-Ni/awesome-ai-agents-2026": "", "ai-boost/awesome-a2a": "",
+         "ai-for-developers/awesome-ai-coding-tools": "", "slavakurilyak/awesome-ai-agents": "", "pavangudiwada/awesome-ai-sre": "",
+         "skyvanguard/awesome-ai-pentesting": "security", "raphabot/awesome-cybersecurity-agentic-ai": "security", "jbesomi/awesome-autonomous-agents": "",
+         "frangelbarrera/Awesome-Hacking-with-AI": "security", "jyjyxt/awesome-agent-extensions": "",  # MIT
+        "bureado/awesome-agent-runtime-security": "security", "liulanze/awesome-ai-infra": "", "topoteretes/awesome-ai-memory": "memory",
+         "XiaomingX/awesome-ai-memory": "memory", "TeleAI-UAGI/Awesome-Agent-Memory": "memory", "IAAR-Shanghai/Awesome-AI-Memory": "memory",
+         "opendilab/awesome-ui-agents": "browsers", "LinuxSuRen/awesome-ai": ""}  # Apache-2.0
 ATLAS = RAW + "erson/orchestration-atlas/HEAD/data/projects.csv"  # MIT
 DATACITE = "https://api.datacite.org/dois"
 DATACITE_ABOUT = ('titles.title:(llm OR llms OR "ai agent" OR "ai agents" OR "machine learning" OR "deep learning" OR "neural network" OR "neural networks" OR rag OR gpu OR chatbot OR "language model" OR "language models") '
                   'OR subjects.subject:("artificial intelligence" OR "machine learning" OR "deep learning" OR llm OR "large language models" OR "ai agents")')
+CUA = "https://huggingface.co/datasets/TIGER-Lab/AwesomeCUA/resolve/main/jsonl/github_candidates.jsonl"
+NEOCLOUDS = "https://huggingface.co/datasets/bestneoclouds/gpu-cloud-prices/resolve/main/gpu-prices.csv"
+KINGY = "https://huggingface.co/datasets/kingy-ai/kingy-gpu-rental-prices/resolve/main/latest.csv"
 N8N = "n8n-community-node-package"
 PI = "https://huggingface.co/datasets/kth8/pi-dev-plugins/resolve/main/dataset.jsonl"
 BUZZ = "https://huggingface.co/datasets/aitoolbuzz/ai-tools-database-25k-aitoolbuzz/resolve/main/ai_tools_database_25k_aitoolbuzz.csv"
@@ -740,7 +771,10 @@ def lists(known: Known) -> Iterator[tuple[float, Out]]:
             keep("agentstack", kind, repo, text, [])
     for name, kind in LISTS.items():
         try:
-            page = _page(f"{RAW}{name}/HEAD/README.md")
+            try:
+                page = _page(f"{RAW}{name}/HEAD/README.md")
+            except OSError:
+                page = _page(f"{RAW}{name}/HEAD/readme.md")
         except OSError as exc:  # taken down or renamed: the others go on
             log("no list", name, exc)
             continue
@@ -884,21 +918,121 @@ def _search(phrase: str, since: str, until: str, until_time: float) -> Iterator[
         yield {"unfinished": True}
 
 
-def _shelved(x: dict, category: str) -> dict | None:
+KEPT = Path("searched.jsonl.gz")
+ELSEWHERE = ("mcp-servers", "skills", "plugins", "research", "datasets")  # what a phrase of another category is often only mentioned in
+
+
+def _shelved(x: dict, category: str, make=ecosystem.searched) -> dict | None:
     """In the category of the phrase, unless it clearly is something else that only mentions it. No homework."""
-    row = ecosystem.searched(x, category)
+    row = make(x, category)
     where = shelving.shelf(row["name"], row["summary"], x.get("topics")) if row else None
-    return {**row, "kind": where if where in ("mcp-servers", "skills", "plugins", "research", "datasets") else category} if row and where else None
+    return {**row, "kind": where if where in ELSEWHERE else category} if row and where else None
+
+
+def _answers() -> dict[str, dict]:
+    """What earlier builds were answered, by phrase."""
+    if not KEPT.exists():
+        return {}
+    with gzip.open(KEPT, "rt", encoding="utf-8") as lines:
+        return {r["phrase"]: r for r in map(json.loads, lines)}
+
+
+def _keep(every: dict[str, dict]) -> None:
+    with gzip.open(KEPT, "wt", encoding="utf-8") as out:
+        out.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in every.values())
+
+
+def _due(every: dict[str, dict], prefix: str = "") -> list[tuple[str, str]]:
+    """(category, phrase) that were not asked for in the last days, the oldest first."""
+    old = str(datetime.now(UTC).date() - timedelta(6))
+    return sorted((p for p in ecosystem.phrases() if every.get(prefix + p[1], {}).get("at", "") < old), key=lambda p: every.get(prefix + p[1], {}).get("at", ""))
+
+
+def _of_npm(phrase: str, category: str) -> list[dict]:
+    """Packages that carry the phrase. The registry answers with whatever has one of the words, the best fit first."""
+    from urllib.parse import quote
+
+    out: list[dict] = []
+    words = phrase.replace("-", " ")
+    for start in range(0, 1000, 250):
+        found = _ask(f"https://registry.npmjs.org/-/v1/search?text={quote(phrase)}&size=250&from={start}").get("objects") or []
+        fits = [x for x in found if words in f"{x['package'].get('name', '')} {x['package'].get('description') or ''}".lower().replace("-", " ") and (x.get("downloads") or {}).get("monthly", 0) >= 20]
+        for x in fits:
+            p, links = x["package"], x["package"].get("links") or {}
+            repo = repository(re.sub(r"^git\+", "", str(links.get("repository") or "")))
+            row = ecosystem.package({"registry_url": f"https://www.npmjs.com/package/{p['name']}", "name": p["name"], "ecosystem": "npm", "description": p.get("description"),
+                                     "keywords_array": p.get("keywords") or [], "repository_url": f"https://github.com/{repo}" if repo else None, "licenses": p.get("license"),
+                                     "namespace": (p.get("publisher") or {}).get("username"), "downloads": x["downloads"]["monthly"]}, category)
+            where = shelving.shelf(row["name"], row["summary"], p.get("keywords")) if row else None
+            if row and where:
+                out.append({**row, "kind": where if where in ELSEWHERE else category})
+        if len(found) < 250 or len(fits) < 25:
+            break
+    return out
+
+
+def _of_gitlab(phrase: str, category: str) -> list[dict]:
+    from urllib.parse import quote
+
+    words = phrase.replace("-", " ")
+    found = _ask(f"https://gitlab.com/api/v4/projects?search={quote(phrase)}&per_page=100&order_by=star_count&simple=true")
+    return [row for x in (found if isinstance(found, list) else []) if x.get("star_count")
+            and words in f"{x['path_with_namespace']} {x.get('description') or ''}".lower().replace("-", " ") and (row := _shelved(
+        {"html_url": x["web_url"], "full_name": x["path_with_namespace"], "description": x.get("description"), "topics": x.get("topics"), "stargazers_count": x["star_count"]}, category, ecosystem.repository))]
+
+
+def elsewhere(known: Known, minutes: int = 25) -> Iterator[tuple[float, Out]]:
+    """The same phrases on npm and GitLab."""
+    every, end = _answers(), time.time() + minutes * 60
+    for prefix, ask in (("npm:", _of_npm), ("gitlab:", _of_gitlab)):
+        for category, phrase in _due(every, prefix):
+            if time.time() >= end:
+                break
+            every[prefix + phrase] = {"phrase": prefix + phrase, "at": str(datetime.now(UTC).date()), "rows": ask(phrase, category)}
+            time.sleep(0.3)
+    _keep(every)
+    copied = Copies()
+    first: dict[str, tuple[str, dict]] = {}
+    for prefix, source in (("npm:", "npm-search"), ("gitlab:", "gitlab-search")):
+        for _, phrase in ecosystem.phrases():
+            for r in every.get(prefix + phrase, {}).get("rows", []):
+                first.setdefault(r["id"].lower(), (source, r))
+    for source, r in sorted(first.values(), key=lambda x: -max(x[1]["count"], x[1].get("rank", 0))):
+        # Remembered as what ecosyste.ms calls it, so that nothing is listed twice.
+        if not copied(r["summary"]) and known.mark(r["kind"], ecosystem.SOURCE, r["id"], r["name"], r["repo"]):
+            yield max(r["count"], r.get("rank", 0)), (r["kind"], source, r["count"], tidy(r["name"], 90), r["id"], r["publisher"] or "", tidy(r["summary"]), (r["site"], r["repo"], r["license"], r["pricing"]))
+
+
+def screens(known: Known) -> Iterator[tuple[float, Out]]:
+    """Projects where an AI uses a browser or a computer. Nobody has looked at them, so each is sorted by what it says."""
+    copied = Copies()
+    for line in _get(CUA).splitlines():
+        r = json.loads(line)
+        name, about = str(r["full_name"]), tidy(r.get("source_description"))
+        kind = None if r["archived"] or r["fork"] or r["private"] else shelving.shelf(name.partition("/")[2], about, r.get("github_topics"))
+        if not kind or ecosystem.generated(name.partition("/")[0], 0) or ecosystem._CHEAT.search(f"{name} {about}".replace("-", " ")) or copied(about):
+            continue
+        if known.mark(kind, "awesomecua", name, name.partition("/")[2], f"https://github.com/{name}"):
+            yield 0, (kind, "awesomecua", 0, name.partition("/")[2], name, name.partition("/")[0], about, (None, f"https://github.com/{name}", None, None))
+
+
+def small_clouds(known: Known) -> Iterator[tuple[float, Out]]:
+    """GPUs at clouds the other price lists do not have."""
+    import csv
+
+    for source, url in (("bestneoclouds", NEOCLOUDS), ("kingy", KINGY)):
+        for r in csv.DictReader(_get(url).decode("utf-8").splitlines()):
+            name, site = f"{r['gpu']} at {r['provider']}", str(r["source_url"])
+            if not r["gpu"] or r.get("status", "current") != "current" or not site.startswith("https://") or _same(name) in known.clouds:
+                continue
+            known.clouds.add(_same(name))
+            yield 0, ("compute", source, 0, tidy(name, 90), re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-"), r["provider"], f"Rent the {r['gpu']} at {r['provider']}, paid by the hour.", (site, None, None, "usage-based"))
 
 
 def phrased(known: Known, minutes: int = 45) -> Iterator[tuple[float, Out]]:
     """Projects of the smaller categories, found by what they say they are. Each build asks for the phrases it has the oldest answers to."""
-    kept, every = Path("searched.jsonl.gz"), {}
-    if kept.exists():
-        with gzip.open(kept, "rt", encoding="utf-8") as lines:
-            every = {r["phrase"]: r for r in map(json.loads, lines)}
-    now, end = datetime.now(UTC).date(), time.time() + minutes * 60
-    due = sorted((p for p in ecosystem.phrases() if every.get(p[1], {}).get("at", "") < str(now - timedelta(6))), key=lambda p: every.get(p[1], {}).get("at", ""))
+    every, now, end = _answers(), datetime.now(UTC).date(), time.time() + minutes * 60
+    due = _due(every)
     asked = 0
     for category, phrase in due if os.environ.get("GH_TOKEN") else []:
         if time.time() >= end:
@@ -908,8 +1042,7 @@ def phrased(known: Known, minutes: int = 45) -> Iterator[tuple[float, Out]]:
             break
         every[phrase] = {"phrase": phrase, "at": str(now), "rows": [row for r in rows if (row := _shelved(r, category))]}
         asked += 1
-    with gzip.open(kept, "wt", encoding="utf-8") as out:
-        out.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in every.values())
+    _keep(every)
     log("phrases asked", asked, "of", len(due), "answers", sum(len(r["rows"]) for r in every.values()))
     copied = Copies()
     order = [p for _, p in ecosystem.phrases() if p in every]
@@ -1040,11 +1173,11 @@ def main(export: Path, target: Path) -> None:
         if row[1] != archive.OWN:
             found[row[0]].append((rank, row))
     log("found lately", len(late), folded)
-    for part in (hosted, plugin_index, servers, answering, hub, plugins, lists, projects, github, newer, packages, tanod, verified, graded, phrased, blocks, software, pi, directories, companies, intelloro, buzz, offers, more_offers, rented, hosting, papers, articles, reviewed, venues, skills):
+    for part in (hosted, plugin_index, servers, answering, hub, plugins, lists, projects, github, newer, packages, tanod, verified, graded, phrased, blocks, elsewhere, screens, software, pi, directories, companies, intelloro, buzz, offers, more_offers, rented, small_clouds, hosting, papers, articles, reviewed, venues, skills):
         n = 0
         for rank, row in part(known):
             found[row[0]].append((rank, row))
-            if part not in (lists, projects, github, newer, packages, tanod, verified, graded, phrased, blocks, software, answering):
+            if part not in (lists, projects, github, newer, packages, tanod, verified, graded, phrased, blocks, elsewhere, screens, software, answering):
                 remember(known, row)
             n += 1
         log(part.__name__, n)

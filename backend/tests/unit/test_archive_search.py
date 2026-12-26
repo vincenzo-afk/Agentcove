@@ -103,3 +103,36 @@ def test_software_with_a_doi_needs_its_code(build, monkeypatch):
     rows = [r for _, r in build.software(build.Known())]
     assert len(rows) == 1
     assert rows[0][1:6] == ("datacite", 0, "bench", "10.5281/zenodo.1", "o") and rows[0][7][:2] == ("https://doi.org/10.5281/zenodo.1", "https://github.com/o/bench")
+
+
+def test_the_same_phrases_on_npm_and_gitlab(build, monkeypatch):
+    monkeypatch.setattr(build.ecosystem, "phrases", lambda: iter([("memory", "agent memory")]))
+    monkeypatch.setattr(build.time, "sleep", lambda _: None)
+
+    def package(name, about, monthly=500):
+        return {"package": {"name": name, "description": about, "links": {"repository": f"git+https://github.com/x/{name}.git"}, "license": "MIT"}, "downloads": {"monthly": monthly}}
+
+    def ask(url):
+        if "npmjs" in url:
+            return {"objects": [package("agent-memory-kit", "Keeps what LLM agents learned"), package("unrelated", "Reads memory of an AI agent"), package("agent-memory-new", "Agent memory for LLMs, nobody uses it", 2)]}
+        return [{"web_url": "https://gitlab.com/g/mem", "path_with_namespace": "g/mem", "description": "Agent memory for LLM assistants", "topics": [], "star_count": 4}, {"star_count": 0}]
+
+    monkeypatch.setattr(build, "_ask", ask)
+    rows = [r for _, r in build.elsewhere(build.Known())]
+    assert {(r[0], r[1], r[4]) for r in rows} == {("memory", "npm-search", "npm/agent-memory-kit"), ("memory", "gitlab-search", "gitlab/g/mem")}
+    monkeypatch.setattr(build, "_ask", lambda url: pytest.fail("asked again"))
+    assert len(list(build.elsewhere(build.Known()))) == 2
+
+
+def test_projects_that_use_a_screen(build, monkeypatch):
+    def x(name, about, **more):
+        return json.dumps({"full_name": name, "source_description": about, "github_topics": [], "archived": False, "fork": False, "private": False, **more})
+
+    monkeypatch.setattr(build, "_get", lambda url: "\n".join([x("a/clicker", "A browser agent that clicks for you, with AI"), x("b/webmock", "Library for stubbing HTTP requests in Ruby"),
+                                                              x("c/old", "Browser automation with an LLM agent", archived=True)]).encode())
+    assert [(r[0], r[4]) for _, r in build.screens(build.Known())] == [("browsers", "a/clicker")]
+
+
+def test_small_clouds_once(build, monkeypatch):
+    monkeypatch.setattr(build, "_get", lambda url: b"provider,gpu,source_url,status\nRunPod,H100,https://r.io,current\nRunPod,H100,https://r.io,current\nOld,A100,https://o.io,stale\n")
+    assert [r[3] for _, r in build.small_clouds(build.Known())] == ["H100 at RunPod"]
