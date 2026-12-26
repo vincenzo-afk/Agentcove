@@ -22,11 +22,10 @@ export default async function PromptsPage({ searchParams }: { searchParams: Prom
         <span className="s-eyebrow">Prompts</span>
         <h1>Prompts worth reusing.</h1>
         <p className="s-lead">
-          {data.total.toLocaleString("en-GB")} prompts. Each one is reviewed by a moderator before it appears, keeps every earlier
-          version, and lists its fill-in variables. A model named on a prompt is what its author wrote it for, not a test
-          result.{" "}
+          Ready-made instructions for an AI: copy one, fill in the gaps and paste it into your chat. A person reads every prompt before it
+          appears here. Do you have a good one?{" "}
           <Link href="/prompts/submit" className="s-link">
-            Submit a prompt
+            Share it
           </Link>
           .
         </p>

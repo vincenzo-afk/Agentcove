@@ -30,7 +30,7 @@ export default async function ReleasesPage({ searchParams }: Props) {
         <h1>New versions.</h1>
         <p className="s-lead">
           {data.total.toLocaleString("en-GB")} {first(params.every) === "true" ? "new versions" : "projects with a new version"} in the last {data.days} days. Open one to
-          read what changed. Labels such as &quot;breaking changes&quot; come from the maker&apos;s own notes.
+          read what changed. &quot;Breaking changes&quot; means that you may have to adjust something after the update; the makers say so themselves.
         </p>
         <FollowList />
       </section>
@@ -50,12 +50,12 @@ export default async function ReleasesPage({ searchParams }: Props) {
               allLabel="Every category"
               options={[
                 ["frameworks", "Frameworks"],
-                ["local-inference", "Inference engines"],
-                ["coding-agents", "Coding agents"],
+                ["local-inference", "Offline"],
+                ["coding-agents", "Coding"],
                 ["agents", "Agents"],
-                ["mcp-servers", "MCP servers"],
-                ["sdks", "SDKs"],
-                ["tools", "Tools"],
+                ["mcp-servers", "Connectors"],
+                ["sdks", "Libraries"],
+                ["tools", "Apps"],
                 ["browsers", "Browsers"],
               ]}
             />

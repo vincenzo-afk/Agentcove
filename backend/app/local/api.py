@@ -29,7 +29,7 @@ from app.api.v1.profiles import get_relay
 from app.api.v1.profiles import router as profiles_router
 from app.api.v1.security import open_router as security_open_router
 from app.profiles.relay import MemoryRelay
-from app.api.v1.intel import _arxiv, community_news
+from app.api.v1.intel import _arxiv, community_news, hosts_of, list_hosts, list_rent
 from app.catalogue import archive, extras, facts, insights, live, security, service
 from app.catalogue.connectors import SourceUnavailable
 from app.catalogue.identity import VERIFICATION_CHECKS, WORD, fold, publisher_slug
@@ -696,6 +696,9 @@ async def older_papers(q: str = "", topic: str | None = None, cursor: str = "") 
 
 
 app.get("/v1/intel/news/live")(community_news)
+app.get("/v1/intel/hosts")(list_hosts)
+app.get("/v1/intel/hosts/{key:path}")(hosts_of)
+app.get("/v1/intel/rent")(list_rent)
 
 
 @app.get("/v1/intel/papers/{slug}")

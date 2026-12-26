@@ -16,10 +16,10 @@ export default async function SecurityPage() {
     <div className="s-page">
       <section className="s-page-head">
         <span className="s-eyebrow">Security</span>
-        <h1>Resources with a failed check.</h1>
+        <h1>Problems we found.</h1>
         <p className="s-lead">
-          Only checks that were run and failed are listed. A resource missing from this page has not necessarily been
-          checked, and a listing is never an endorsement. Open a resource to see which checks exist for it.
+          We test some of the listings. The ones that failed a test are shown here. If something is missing from this page, that does not
+          mean it is safe: we may not have tested it yet. Open any listing to see what was tested.
         </p>
         <p className="s-toolbar">
           <Link href="/security/overview" className="s-btn s-btn-sm">Protect your agents</Link>
@@ -27,7 +27,7 @@ export default async function SecurityPage() {
         </p>
       </section>
       {data.items.length === 0 ? (
-        <p className="s-muted">No resource currently has a failed security check.</p>
+        <p className="s-muted">Nothing we tested has a failed check right now.</p>
       ) : (
         <ul className="s-feed">
           {data.items.map((r) => (

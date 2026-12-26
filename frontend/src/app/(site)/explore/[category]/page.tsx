@@ -12,7 +12,7 @@ import { SearchBox } from "@/components/catalogue/SearchBox";
 import { endlessPaths, getCategory, searchQuery, searchResources, type CategoryDetail, type Params } from "@/lib/catalogue";
 import { Sorry, Unavailable } from "@/components/catalogue/Unavailable";
 import { Hint } from "@/components/site/Hint";
-import { TOPICS, type Topic } from "@/lib/plain";
+import { GUIDE, HELPERS, TOPICS, type Topic } from "@/lib/plain";
 
 /** The plain words for a category, or the catalogue's own when a new one has none yet. */
 const plain = (c: { slug: string; name: string; description: string }): Topic => TOPICS[c.slug] ?? { name: c.name, body: c.description };
@@ -150,6 +150,33 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           <Topics {...s} />
         </Suspense>
       </section>
+
+      {!key && GUIDE[cat.slug] && (
+        <section className="s-guide" aria-label={`About ${t.name.toLowerCase()}`}>
+          <div>
+            <h2>What people use it for</h2>
+            <ul>
+              {GUIDE[cat.slug].uses.map((u) => (
+                <li key={u}>{u}</li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h2>How to choose</h2>
+            <p>{GUIDE[cat.slug].choose}</p>
+          </div>
+        </section>
+      )}
+      {HELPERS[cat.slug] && (
+        <nav className="s-helpers" aria-label="Helpful pages">
+          {HELPERS[cat.slug].map(([name, body, href]) => (
+            <Link key={href} href={href}>
+              <b>{name}</b>
+              <span>{body}</span>
+            </Link>
+          ))}
+        </nav>
+      )}
 
       <div className="s-browse">
         <Suspense key={`filters ${key}`} fallback={<FilterBones />}>

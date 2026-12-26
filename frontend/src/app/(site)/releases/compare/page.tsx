@@ -21,7 +21,7 @@ export default async function CompareReleases({ searchParams }: { searchParams: 
   if (!data)
     return (
       <div className="s-page">
-        <p className="s-empty">These two releases cannot be compared (they must belong to the same resource).</p>
+        <p className="s-empty">These two releases cannot be compared (they must be two versions of the same thing).</p>
       </div>
     );
   const all = [data.newer, ...[...data.between].reverse()];

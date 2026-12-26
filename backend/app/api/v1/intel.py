@@ -561,6 +561,45 @@ async def prices_for_hf(hf_id: str, db: DB) -> dict[str, Any]:
     return {"hf_id": hf_id, "models": await pricing.for_hf_id(db, hf_id)}
 
 
+# ------------------------------------------------------------------ market --
+@router.get("/hosts", dependencies=SHARED)
+async def list_hosts(q: Annotated[str, Query(max_length=100)] = "", sort: Literal["hosts", "price", "context", "name"] = "hosts",
+                     weights: Literal["", "open", "closed"] = "", page: Annotated[int, Query(ge=1, le=500)] = 1) -> dict[str, Any]:
+    """Hosted models with the number of companies that serve each, and the cheapest of them."""
+    from app.intel import market
+
+    try:
+        return await market.models(q, sort, weights, page)
+    except SourceUnavailable as exc:
+        raise HTTPException(503, "The list of hosts cannot be reached right now") from exc
+
+
+@router.get("/hosts/{key:path}", dependencies=SHARED)
+async def hosts_of(key: str) -> dict[str, Any]:
+    """Every company that serves this model, the cheapest first."""
+    from app.intel import market
+
+    try:
+        found = await market.model(key)
+    except SourceUnavailable as exc:
+        raise HTTPException(503, "The list of hosts cannot be reached right now") from exc
+    if not found:
+        raise _404("model")
+    return found
+
+
+@router.get("/rent", dependencies=SHARED)
+async def list_rent(q: Annotated[str, Query(max_length=100)] = "", kind: Literal["", "on-demand", "spot", "marketplace", "community", "secure", "serverless", "reserved"] = "",
+                    memory: Annotated[int, Query(ge=0, le=2000)] = 0, page: Annotated[int, Query(ge=1, le=200)] = 1) -> dict[str, Any]:
+    """What a GPU costs by the hour at each cloud, the cheapest first."""
+    from app.intel import market
+
+    try:
+        return await market.rent(q, kind, memory, page)
+    except SourceUnavailable as exc:
+        raise HTTPException(503, "The list of GPU prices cannot be reached right now") from exc
+
+
 # ----------------------------------------------------------- announcements --
 @router.get("/announcements", dependencies=SHARED)
 async def list_announcements(db: DB, publisher: str | None = None,

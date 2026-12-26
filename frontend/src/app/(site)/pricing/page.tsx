@@ -22,9 +22,9 @@ export default async function PricingPage({ searchParams }: Props) {
         <span className="s-eyebrow">Pricing</span>
         <h1>What hosted models cost, and when it changed.</h1>
         <p className="s-lead">
-          {data.total.toLocaleString("en-GB")} models as listed by OpenRouter, in US dollars per million tokens. These are
-          OpenRouter&apos;s list prices; the provider&apos;s own price can differ. A new row is recorded only when a price,
-          context length or listing changes, so the history below is a change log.
+          Online AI services count the words you send and receive. The prices of {data.total.toLocaleString("en-GB")} models here are what
+          OpenRouter, a shop for many of them, charges in US dollars for a million tokens, about 750,000 English words. We look every day and
+          keep every change. To compare all companies that offer the same model, see <Link className="s-link" href="/hosts">Hosts</Link>.
         </p>
         <SearchForm base="/pricing" params={params} placeholder="Model name, e.g. llama, gpt, mistral" keep={["sort"]} />
       </section>

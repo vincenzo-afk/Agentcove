@@ -89,7 +89,7 @@ export function clerk(): Promise<ClerkApp> {
     await Promise.all([script(`https://${at}/npm/@clerk/ui@1/dist/ui.browser.js`), script(`https://${at}/npm/@clerk/clerk-js@6/dist/clerk.browser.js`, KEY)]);
     const app = window.Clerk;
     if (!app) throw new Error("The sign-in service did not answer. Try again in a moment.");
-    await app.load({ ui: { ClerkUI: window.__internal_ClerkUICtor }, appearance: LOOK, signInUrl: "/account", signUpUrl: "/account", afterSignOutUrl: "/account" });
+    await app.load({ ui: { ClerkUI: window.__internal_ClerkUICtor }, appearance: LOOK, localization: { signIn: { start: { titleCombined: "Continue to InterAgent Protocol" } } }, signInUrl: "/account", signUpUrl: "/account", afterSignOutUrl: "/account" });
     let last = app.user?.id;
     app.addListener(() => {
       if (app.user?.id === last) return;

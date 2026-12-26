@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { moveOldSignIns } from "@/lib/session";
@@ -11,6 +12,8 @@ import { Signs } from "@/components/site/Live";
 import { RouteProgress } from "@/components/site/Loader";
 
 const REPO = "https://github.com/vincenzo-afk/InterAgent-Protocol";
+
+const Living = dynamic(() => import("@/components/site/Living"), { ssr: false });
 
 type Item = { href: string; label: string; also?: string[] };
 
@@ -41,6 +44,8 @@ const MORE: { title: string; links: [string, string, string][] }[] = [
       ["/hardware", "Hardware", "Which AI runs on your computer"],
       ["/collections", "Collections", "Good sets for common jobs"],
       ["/compare", "Compare", "Up to four, side by side"],
+      ["/hosts", "Hosts", "Who runs a model, and for how much"],
+      ["/rent", "Rent", "What a GPU costs by the hour"],
       ["/prompts", "Prompts", "Instructions you can copy"],
       ["/hackathons", "Hackathons", "Events to build something at"],
     ],
@@ -141,6 +146,8 @@ const FOOTER: { title: string; links: [string, string][] }[] = [
       ["/datasets", "Datasets"],
       ["/model-history", "Families"],
       ["/pricing", "Prices"],
+      ["/hosts", "Hosts"],
+      ["/rent", "Rent"],
       ["/security", "Safety"],
       ["/security/overview", "Security"],
       ["/explore/quality", "Quality"],
@@ -247,6 +254,7 @@ export default function SiteChrome({ children, stars }: { children: ReactNode; s
   return (
     <div className="s-root">
       <ScrollEffects />
+      <Living />
       <Farewell />
       <a href="#content" className="s-skip">
         Skip to the page

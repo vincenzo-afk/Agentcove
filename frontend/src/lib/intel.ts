@@ -374,6 +374,58 @@ export const getPricesForHf = (hf: string) =>
 export const usd = (v: number | null) =>
   v === null ? "Varies" : v === 0 ? "Free" : `$${v < 0.01 ? v.toFixed(4) : v.toFixed(2)}`;
 
+// -------------------------------------------------------------- market --
+export interface Offer {
+  host: string;
+  host_id: string;
+  model_id: string;
+  name: string;
+  input: number | null;
+  output: number | null;
+  context: number | null;
+  docs: string | null;
+  openai_compatible: boolean;
+}
+export interface HostedModel {
+  key: string;
+  name: string;
+  hosts: number;
+  open_weights: boolean;
+  takes: string[] | null;
+  context: number | null;
+  cheapest: Offer | null;
+}
+type Source = { name: string; url: string; license: string };
+export const getHosts = (params: Search) =>
+  get<Paged<HostedModel> & { companies: number; source: Source }>(`/intel/hosts${qs(params, ["q", "sort", "weights", "page"])}`, 3600);
+export const getHostsOf = (key: string) =>
+  get<HostedModel & { offers: Offer[]; source: Source }>(`/intel/hosts/${key.split("/").map(encodeURIComponent).join("/")}`, 3600);
+
+export interface Rental {
+  gpu: string;
+  gpu_name: string;
+  cloud: string;
+  cloud_id: string;
+  kind: string;
+  usd_hour: number;
+  memory_gb: number | null;
+  min_gpus: number;
+  months: number | null;
+  url: string;
+  checked: string | null;
+  old: boolean;
+}
+export interface RentedGpu {
+  gpu: string;
+  gpu_name: string;
+  memory_gb: number | null;
+  from: number;
+  cloud: string;
+  clouds: number;
+}
+export const getRent = (params: Search) =>
+  get<Paged<Rental> & { gpus: RentedGpu[]; clouds: number; date: string; source: Source }>(`/intel/rent${qs(params, ["q", "kind", "memory", "page"])}`, 3600);
+
 // -------------------------------------------------------- announcements --
 export interface AnnouncementRow {
   publisher: string;

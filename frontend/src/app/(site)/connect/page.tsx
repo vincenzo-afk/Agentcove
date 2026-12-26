@@ -7,8 +7,8 @@ import { API_BASE_URL } from "@/lib/hub";
 
 /** Joins a computer: one command there, one click in its browser. */
 const COMPUTERS: [string, string, string][] = [
-  ["Mac, Linux", "In Terminal", "curl -fsSL https://interagentprotocol.vercel.app/connect.sh | sh"],
-  ["Windows", "In PowerShell", "irm https://interagentprotocol.vercel.app/connect.ps1 | iex"],
+  ["Mac or Linux", "Open the app called Terminal (on a Mac: press Command and Space, type Terminal), paste this line and press Enter.", "curl -fsSL https://interagentprotocol.vercel.app/connect.sh | sh"],
+  ["Windows", "Open the app called PowerShell (press the Windows key and type PowerShell), paste this line and press Enter.", "irm https://interagentprotocol.vercel.app/connect.ps1 | iex"],
 ];
 const INSTALL = 'pip install "git+https://github.com/vincenzo-afk/InterAgent-Protocol#subdirectory=mcp-server"';
 
@@ -71,18 +71,18 @@ export default function ConnectPage() {
         <Reveal>
           <h1>Connect.</h1>
           <p className="s-lead">
-            Join your computers with one command, or paste one message into your AI app so that it can search here and add your links.
+            Two things you can do here: link your computers so that they can work for each other, or let the AI app you already use search this site for you. Each takes about a minute.
           </p>
         </Reveal>
       </section>
 
       <section className="s-section" id="computers">
         <Reveal className="s-section-head">
-          <h2>Computers</h2>
+          <h2>Link your computers</h2>
           <p>
-            Run one command on each computer and click Connect in the browser it opens. No keys, no settings. Then your computers give each other
-            jobs, and the AI app on that computer does them after you say yes there. Give jobs and invite
-            others on <Link href="/mesh" className="s-link">Mesh</Link>.
+            Do this once on every computer. Copy the line for your system with the button, paste it, and a page opens in your browser. Click
+            Connect there and the computer is linked. From then on you can send it jobs, and it asks you before it does anything. You find all your
+            computers, and can invite other people, on the <Link href="/mesh" className="s-link">Mesh</Link> page.
           </p>
         </Reveal>
         {COMPUTERS.map(([name, where, code]) => (
@@ -99,7 +99,11 @@ export default function ConnectPage() {
 
       <section className="s-section">
         <Reveal className="s-section-head">
-          <h2>AI app</h2>
+          <h2>Link your AI app</h2>
+          <p>
+            Copy the whole message below and paste it into the chat of your AI app, the way you would paste any text. The app reads it, sets itself up
+            and tells you when it is ready. You do not have to understand the message.
+          </p>
         </Reveal>
       </section>
       <div className="s-code s-code-prompt">
@@ -109,13 +113,13 @@ export default function ConnectPage() {
         </pre>
       </div>
       <p className="s-hint">
-        Your AI signs in with a key of its own. <Link href="/account#keys" className="s-link">Make one in your account</Link>; searching works without.
-        Best in an app that can change its settings, such as Claude Code, Cursor or VS Code.
+        It works best in apps that can change their own settings, such as Claude Code, Cursor or VS Code. Searching needs no account. If your AI should also
+        add things to your page, it needs a key, which is like a password just for it: <Link href="/account#keys" className="s-link">make one in your account</Link>.
       </p>
 
       <section className="s-section">
         <Reveal className="s-section-head">
-          <h2>Then ask</h2>
+          <h2>Things you can ask it then</h2>
         </Reveal>
         <div className="s-prompts">
           {ASK.map((p) => (
@@ -127,8 +131,8 @@ export default function ConnectPage() {
         </div>
       </section>
 
-      <Steps title="Manual" about="The same steps, to do yourself." steps={manual} />
-      <Steps title="Teamwork" about="For agents you write yourself. Their private keys stay on your computer, so this part is installed." steps={teamwork} />
+      <Steps title="Set it up by hand" about="The same steps for people who know their way around settings files." steps={manual} />
+      <Steps title="For people who write programs" about="Connect agents you wrote yourself. Their private keys stay on your computer, so this part is installed." steps={teamwork} />
 
       <p className="s-note">
         Rather use a form? <Link href="/share" className="s-link">Add a link here</Link>. More than one computer?{" "}

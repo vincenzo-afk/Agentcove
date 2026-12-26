@@ -59,7 +59,7 @@ export default async function HardwarePage({ searchParams }: { searchParams: Pro
       <section className="s-page-head">
         <span className="s-eyebrow">Will it run on my computer?</span>
         <h1>AI that fits your computer.</h1>
-        <p className="s-lead">Tell us how much memory you have. We show the most capable AI models that should fit, largest first. The sizes are estimates.</p>
+        <p className="s-lead">AI can run on your own computer, without internet and without sending your words to anyone. How much memory you have decides what fits. Tell us, and we show the most capable models that should run, the largest first. The sizes are estimates.</p>
         <form action="/hardware" className="s-hw-form">
           <label>
             What do you have?
