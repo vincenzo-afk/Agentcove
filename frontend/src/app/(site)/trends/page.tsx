@@ -75,7 +75,7 @@ export default async function TrendsPage({ searchParams }: { searchParams: Promi
             name="category"
             label="Category"
             allLabel="Every category"
-            options={[["models", "Models"], ["agents", "Agents"], ["mcp-servers", "MCP servers"], ["coding-agents", "Coding agents"], ["frameworks", "Frameworks"], ["local-inference", "Inference engines"], ["datasets", "Datasets"]]}
+            options={[["models", "Models"], ["agents", "Agents"], ["mcp-servers", "Connectors"], ["coding-agents", "Coding"], ["frameworks", "Frameworks"], ["local-inference", "Offline"], ["datasets", "Datasets"]]}
           />
         }
       >
@@ -252,7 +252,7 @@ export default async function TrendsPage({ searchParams }: { searchParams: Promi
       {t.losing_activity.length > 0 && (
         <section className="s-res-section">
           <h2>Losing activity</h2>
-          <p className="s-muted">Listings whose repository is now archived or has had no push for over a year.</p>
+          <p className="s-muted">Projects that were closed, or that nobody has changed for over a year.</p>
           <ul className="s-feed s-rows">
             {t.losing_activity.map((r) => (
               <li key={r.slug}>

@@ -23,11 +23,11 @@ const VIEWS: [string, string][] = [
 const CATS: [string, string][] = [
   ["models", "Models"],
   ["agents", "Agents"],
-  ["tools", "Tools"],
-  ["mcp-servers", "MCP servers"],
+  ["tools", "Apps"],
+  ["mcp-servers", "Connectors"],
   ["skills", "Skills"],
-  ["workflows", "Workflows"],
-  ["coding-agents", "Coding agents"],
+  ["workflows", "Automations"],
+  ["coding-agents", "Coding"],
   ["frameworks", "Frameworks"],
   ["sdks", "SDKs"],
   ["datasets", "Datasets"],
@@ -67,7 +67,7 @@ export default async function NewPage({ searchParams }: Props) {
             {["released", "listed", "community"].includes(view) && (
               <>
                 <Chips base="/new" params={p} name="license_class" label="Licence" allLabel="Any licence" options={[["open-source", "Open source"], ["open-weight", "Open weight"], ["proprietary", "Proprietary"]]} />
-                <Chips base="/new" params={p} name="pricing" label="Price" allLabel="Any price" options={[["free", "Free"], ["freemium", "Freemium"], ["paid", "Paid"]]} />
+                <Chips base="/new" params={p} name="pricing" label="Price" allLabel="Any price" options={[["free", "Free"], ["freemium", "Free to start"], ["paid", "Paid"]]} />
               </>
             )}
           </>

@@ -25,7 +25,7 @@ function Facts({ m }: { m: ModelPage }) {
   const rows: [string, React.ReactNode][] = [
     ["Maker", m.maker],
     ["Released", m.released && day(m.released)],
-    ["Weights", m.open == null ? null : m.open ? "Open: you can download it" : "Closed: only through its maker or a host"],
+    ["Access", m.open == null ? null : m.open ? "Open: you can download it" : "Closed: only through its maker or a host"],
     ["Licence", m.license],
     ["Size", m.params_b && `${m.params_b.toLocaleString("en-GB", { maximumSignificantDigits: 3 })} billion parameters`],
     ["Context", m.context && `${m.context.toLocaleString("en-GB")} tokens`],

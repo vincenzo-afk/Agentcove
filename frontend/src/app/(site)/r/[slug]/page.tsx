@@ -287,7 +287,7 @@ export default async function ResourcePage({ params }: Props) {
           {hosted && hosted.models.length > 0 && (
             <section className="s-res-section">
               <h2>Price when used online</h2>
-              <p className="s-muted">OpenRouter list prices per million tokens for endpoints serving these weights.</p>
+              <p className="s-muted">What OpenRouter charges for a million tokens, which is about 750,000 English words.</p>
               <ul className="s-acct-list">
                 {hosted.models.map((m) => {
                   const last = m.history[m.history.length - 1];
@@ -360,7 +360,7 @@ export default async function ResourcePage({ params }: Props) {
 
           {(Array.isArray(r.attributes?.arxiv_ids) || typeof r.attributes?.base_model === "string") && (
             <section className="s-res-section">
-              <h2>Papers and lineage</h2>
+              <h2>Where it was described and what it is made from</h2>
               <ul className="s-feed s-rows">
                 {(Array.isArray(r.attributes.arxiv_ids) ? (r.attributes.arxiv_ids as string[]) : []).map((id) => (
                   <li key={id}>
@@ -390,7 +390,7 @@ export default async function ResourcePage({ params }: Props) {
 
           {specs.length > 0 && (
             <section className="s-res-section">
-              <h2>Specifications</h2>
+              <h2>Details</h2>
               <dl className="s-specs">
                 {specs.map(([k, v]) => (
                   <div key={k}>
@@ -480,15 +480,17 @@ export default async function ResourcePage({ params }: Props) {
           <section className="s-res-card">
             <h2>What we checked</h2>
             <p className="s-hint">
-              {r.verification.passed} of {r.verification.total} checks done. Being listed here does not mean it is safe or that we recommend
-              it. <Link href={`/security/${r.slug}`}>See the safety checks</Link>
+              {r.verification.passed
+                ? `We have done ${r.verification.passed} of ${r.verification.total} checks. `
+                : "We have not checked this one ourselves yet. "}
+              Being listed here does not mean that it is safe or that we recommend it, so look at the official page and its maker first.{" "}
+              <Link href={`/security/${r.slug}`}>See the safety checks</Link>
             </p>
             <ul className="s-checks">
-              {r.verification.checks.map((c) => (
-                <li key={c.key} className={c.passed ? "is-ok" : ""}>
-                  <span aria-hidden>{c.passed ? "✓" : "·"}</span>
+              {r.verification.checks.filter((c) => c.passed).map((c) => (
+                <li key={c.key} className="is-ok">
+                  <span aria-hidden>✓</span>
                   {c.label}
-                  <span className="sr-only">{c.passed ? ": done" : ": not checked"}</span>
                 </li>
               ))}
             </ul>

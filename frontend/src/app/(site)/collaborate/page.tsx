@@ -44,7 +44,7 @@ const WAYS: { title: string; body: string; code: string }[] = [
   {
     title: "Teams",
     body: "Many agents on many computers, yours and other people's, under one id. Then give the whole team a list of jobs.",
-    code: "iap-agent team create book-team <agent id> <agent id>\noan-agent share translate jobs.json --team <team id>",
+    code: "iap-agent team create book-team <agent id> <agent id>\niap-agent share translate jobs.json --team <team id>",
   },
 ];
 
@@ -58,9 +58,9 @@ function Code({ value }: { value: string }) {
 }
 
 const RULES = [
-  ["Free first", "Whoever is free takes the next job, so a faster computer does more."],
-  ["Second try", "When an agent fails or goes quiet, its job moves to another one."],
-  ["No setup", "Computers fetch their work. You open no ports and rent no server."],
+  ["Fair", "Whichever computer is free takes the next part, so a faster one simply does more."],
+  ["Reliable", "If a computer is switched off or makes a mistake, another one takes over its part."],
+  ["Simple", "There is nothing to set up in your router and no server to rent. A computer only has to be on."],
 ];
 
 export default function CollaboratePage() {
@@ -69,7 +69,7 @@ export default function CollaboratePage() {
       <section className="s-page-head">
         <Reveal>
           <h1>Teamwork.</h1>
-          <p className="s-lead">Connect as many computers and agents as you like. They split one job and hand back one result.</p>
+          <p className="s-lead">A big job goes faster when several computers share it. Connect your own, or invite friends. Each one takes a part of the job, and you get one finished result back.</p>
         </Reveal>
       </section>
 
@@ -77,7 +77,7 @@ export default function CollaboratePage() {
         <div className="s-collab-node">
           <span className="s-collab-tag">You</span>
           <b>One job</b>
-          <span>From your AI, a terminal or this site</span>
+          <span>For example: translate this book</span>
         </div>
         <div className="s-collab-link" aria-hidden>
           <i />
@@ -86,8 +86,8 @@ export default function CollaboratePage() {
         </div>
         <div className="s-collab-node s-collab-hub">
           <span className="s-collab-tag">InterAgent Protocol</span>
-          <b>Inboxes</b>
-          <span>Each task is handed out once</span>
+          <b>Shares it out</b>
+          <span>Every part goes to one computer only</span>
         </div>
         <div className="s-collab-link" aria-hidden>
           <i />
@@ -103,6 +103,41 @@ export default function CollaboratePage() {
         </div>
       </div>
 
+      <section className="s-section">
+        <Reveal className="s-section-head">
+          <h2>How to begin</h2>
+        </Reveal>
+        <ol className="s-how">
+          <li>
+            <span aria-hidden>1</span>
+            <h3>Connect a computer</h3>
+            <p>
+              Open <Link href="/connect" className="s-link">Connect</Link> on each computer and copy one line. A page opens, you click Connect, and it is done.
+            </p>
+          </li>
+          <li>
+            <span aria-hidden>2</span>
+            <h3>Invite others</h3>
+            <p>
+              Send a friend the link from your <Link href="/mesh" className="s-link">Mesh</Link> page. Nobody can use a computer before its owner says yes.
+            </p>
+          </li>
+          <li>
+            <span aria-hidden>3</span>
+            <h3>Give it a job</h3>
+            <p>Write what you need on the Mesh page and choose who should do it. The answer comes back to the same place.</p>
+          </li>
+        </ol>
+      </section>
+
+      <details className="s-under">
+        <summary>
+          <span>
+            <b>For people who write programs</b>
+            <small>Make your own agents, run them on many computers and let one of them share out the work.</small>
+          </span>
+        </summary>
+        <div className="s-under-body">
       <section className="s-section">
         <Reveal className="s-section-head">
           <h2>Ways</h2>
@@ -167,6 +202,8 @@ export default function CollaboratePage() {
           to check their inbox.
         </p>
       </section>
+        </div>
+      </details>
 
       <section className="s-section">
         <div className="s-actions">

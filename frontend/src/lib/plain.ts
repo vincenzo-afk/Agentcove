@@ -87,6 +87,62 @@ export const GOALS: { title: string; body: string; href: string }[] = [
   { title: "Private", body: "Run AI on your own computer, even offline.", href: "/hardware" },
 ];
 
+/** For people who meet a category for the first time: what others use it for, and how to choose. */
+export const GUIDE: Record<string, { uses: [string, string, string]; choose: string }> = {
+  agents: { uses: ["Plan a trip and compare the prices", "Answer customers' questions day and night", "Gather facts from many websites into one report"], choose: "Begin with one that asks you before it acts. Check what it may open, such as your email or files, and give it only what the job needs." },
+  tools: { uses: ["Remove the background from a photo", "Turn a recording into written notes", "Write, shorten or translate a text"], choose: "Look at the price first: many are free for a few tries a day. Try the same picture or text in two of them and keep the better one." },
+  workflows: { uses: ["Save every invoice from your email to a folder", "Post to several social networks at once", "Get a summary of the news every morning"], choose: "Pick one made for a service you already use. Run it once with something unimportant before you let it work alone." },
+  plugins: { uses: ["Ask questions about the page you are reading", "Fix your spelling in any text box", "Get suggestions while you write in your editor"], choose: "Install add-ons from the official store of your browser or editor, and read which pages and files they want to see." },
+  "mcp-servers": { uses: ["Let your assistant read your calendar", "Search your notes and files by asking", "Have it update a spreadsheet or a task list"], choose: "Prefer the one made by the service itself. Check that it works with your AI app, and begin with reading only." },
+  skills: { uses: ["Teach an assistant your company's writing style", "Make tidy slides or spreadsheets every time", "Follow a checklist without forgetting a step"], choose: "Open the skill and read it: it is ordinary text. Use only skills you understand, from makers you trust." },
+  models: { uses: ["Chat, write and translate", "Create pictures, speech or video", "Understand photos, sound and long documents"], choose: "Bigger is usually smarter, but slower and more expensive. If you only want to chat, an app is easier: a model needs a program around it." },
+  voice: { uses: ["Write down what was said in a meeting", "Listen to an article instead of reading it", "Talk to an assistant hands-free"], choose: "Listen to a sample in your own language first. Ask people before you record or copy their voice." },
+  browsers: { uses: ["Fill in a long form for you", "Compare prices in several shops", "Collect information from many pages"], choose: "Watch the first few runs. Do not let it near your bank or passwords, and pick one that stops and asks before it buys or sends." },
+  "coding-agents": { uses: ["Build a small website from a description", "Explain a program you did not write", "Find and fix a mistake"], choose: "Choose by where you work: in an editor, in a terminal or online. Keep a copy of your project before it changes files." },
+  "low-code": { uses: ["Make a chatbot for your website", "Build a form that sorts its own answers", "Join two services without programming"], choose: "See what the free plan includes and whether you can take your work with you. Begin from a ready-made example." },
+  "local-inference": { uses: ["Chat without an internet connection", "Work with private documents", "Try many models without paying for each answer"], choose: "Your memory decides what runs. Check your computer first, then begin with an app that has a normal window and buttons." },
+  frameworks: { uses: ["Build an assistant for your own product", "Let an AI use your company's tools", "Test different models without starting again"], choose: "Pick the one for your programming language with recent updates and clear examples. The smallest one that does the job is easiest to keep." },
+  sdks: { uses: ["Add a chat window to your app", "Send questions to a model from your code", "Switch between several AI companies"], choose: "Take the official library of the service you use when there is one. Check its last update and its licence." },
+  orchestration: { uses: ["Let one agent research and another one write", "Run many small jobs at the same time", "Try again by itself when a step fails"], choose: "Begin with one agent. Add a second only when the first cannot do it, and choose something that shows you every step." },
+  integrations: { uses: ["Talk to an AI in WhatsApp, Slack or Telegram", "Control your home by asking", "Bring customer data into an assistant"], choose: "Check that both services are supported in the plan you have, and which data goes to whom." },
+  ui: { uses: ["Give a model a friendly chat window", "Show answers with sources and pictures", "Use several models from one screen"], choose: "Some are finished apps, others are parts for programmers. The description says which. Try the demo when there is one." },
+  rag: { uses: ["Ask questions about your PDFs", "Search a company handbook by meaning", "Get answers that say where they come from"], choose: "Try it with ten questions whose answers you know. Good ones show the page an answer came from and say so when they find nothing." },
+  memory: { uses: ["Continue yesterday's conversation", "Remember what a customer likes", "Keep notes that an assistant can use later"], choose: "Ask where the memories are kept and how you delete one. That matters more than how much fits." },
+  "vector-databases": { uses: ["Find texts that mean the same in other words", "Suggest similar products or pictures", "Give an assistant fast access to many documents"], choose: "For a few thousand documents a small one inside your program is enough. A separate server pays off with millions." },
+  datasets: { uses: ["Teach a model something new", "Compare models on the same questions", "Study how people write and speak"], choose: "Read the licence and how the data was collected. Look at twenty rows yourself before you use it." },
+  research: { uses: ["Learn how a new method works", "Find the program that belongs to a paper", "Follow what happens in one field"], choose: "Read the summary first. A paper with its program, used by others, is easier to trust than a claim alone." },
+  evaluation: { uses: ["Find out which model is best for your task", "Notice when an update made answers worse", "Test an assistant before customers meet it"], choose: "Your own questions tell you more than a famous test. Take a tool that lets you add them easily." },
+  observability: { uses: ["See what every answer cost", "Find the step where an agent went wrong", "Get a warning when costs jump"], choose: "Check that it works with what you already use, and whether your users' questions leave your own computers." },
+  security: { uses: ["Stop tricks hidden in web pages and files", "Keep private data out of answers", "Test an assistant like an attacker would"], choose: "No single tool stops everything. Combine a filter with few permissions, and test again after every change." },
+  providers: { uses: ["Use a large model without a large computer", "Compare what companies charge for the same model", "Have a second company ready when one is down"], choose: "Compare the price, how much text it takes at once, and what happens to your data. Begin with a small prepaid amount." },
+  compute: { uses: ["Train a model over a weekend", "Run a model too large for your own computer", "Make many pictures or videos quickly"], choose: "Look at the memory first, then at the price by the hour. Switch the machine off when you finish: it costs money while it stands still." },
+  tooling: { uses: ["Teach a model your own examples", "Make a model small enough for a phone", "Keep track of what you tried"], choose: "See if a better instruction already solves it: training is the last step. Then pick a tool that supports your model and graphics card." },
+  "skill-packaging": { uses: ["Share instructions with your team", "Check a skill before you install it", "Use the same instructions in several AI apps"], choose: "Prefer formats that more than one app can read, and tools that show what is inside before anything runs." },
+  harness: { uses: ["Let an AI run programs without risk to your computer", "Decide what an agent may do and what not", "Give several agents a workplace each"], choose: "Check what it really shuts off: files, internet or both. A closed box online is safer than a rule on your own computer." },
+};
+
+/** Pages that help with what a category holds: word, what it does, address. */
+export const HELPERS: Record<string, [string, string, string][]> = {
+  providers: [["Hosts", "Who runs a model, and for how much", "/hosts"], ["Prices", "How prices changed", "/pricing"], ["Free", "Services that cost nothing", "/free-apis"]],
+  compute: [["Rent", "What a GPU costs by the hour", "/rent"], ["Free", "Computers that cost nothing", "/free-compute"], ["Hardware", "What your own computer can run", "/hardware"]],
+  "local-inference": [["Hardware", "What your own computer can run", "/hardware"], ["Rent", "A larger GPU by the hour", "/rent"]],
+  "vector-databases": [["Hosts", "Who runs embedding models", "/hosts?q=embed"], ["Planner", "One pick for every part", "/stack"]],
+  rag: [["Hosts", "Who runs embedding models", "/hosts?q=embed"], ["Planner", "One pick for every part", "/stack"]],
+  memory: [["Planner", "One pick for every part", "/stack"], ["Mesh", "Computers that work for each other", "/mesh"]],
+  evaluation: [["Benchmarks", "Tests and who leads them", "/benchmarks"], ["Arena", "Which models people prefer", "/arena"]],
+  observability: [["Hosts", "Find a cheaper host", "/hosts"], ["Speed", "How fast models answer", "/arena/speed"]],
+  security: [["Safety", "Known problems in AI software", "/security"]],
+  orchestration: [["Teamwork", "Many agents, one task", "/collaborate"], ["Mesh", "Computers that work for each other", "/mesh"]],
+  harness: [["Mesh", "Computers that work for each other", "/mesh"], ["Teamwork", "Many agents, one task", "/collaborate"]],
+  frameworks: [["Planner", "One pick for every part", "/stack"], ["Releases", "New versions, as they come out", "/releases"]],
+  sdks: [["Hosts", "Who runs a model, and for how much", "/hosts"], ["Releases", "New versions, as they come out", "/releases"]],
+  "skill-packaging": [["Prompts", "Instructions you can copy", "/prompts"]],
+  "low-code": [["Planner", "One pick for every part", "/stack"], ["Free", "Services that cost nothing", "/free-apis"]],
+  browsers: [["Agents", "Send one a task and see", "/hub"], ["Planner", "One pick for every part", "/stack"]],
+  ui: [["Hosts", "Who runs the model behind it", "/hosts"], ["Hardware", "What your own computer can run", "/hardware"]],
+  integrations: [["Connect", "Use all this from your AI app", "/connect"], ["Free", "Services that cost nothing", "/free-apis"]],
+};
+
 export interface Plain {
   label: string;
   help?: string;
@@ -194,6 +250,9 @@ const VALUES: Record<string, Record<string, string>> = {
     "image-generation": "Create images",
     "video-generation": "Create video",
     vision: "Understand images",
+    chat: "Chat",
+    coding: "Write programs",
+    reasoning: "Work things out step by step",
     embedding: "Search by meaning",
     reranking: "Sort search results",
   },

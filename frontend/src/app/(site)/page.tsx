@@ -56,15 +56,15 @@ const PILLARS = [
 ];
 
 const STEPS = [
-  { title: "Say what you need", body: "Type it the way you would tell a friend, or pick a goal. No special words needed." },
-  { title: "See what fits", body: "Every result says what it does, what it costs and who makes it. Save the ones you like." },
-  { title: "Open the official page", body: "We always link to the maker's own site, so you start in the right place." },
+  { title: "Say what you need", body: "Type it the way you would tell a friend, for example “remove the background from a photo”, or pick a goal. You need no special words." },
+  { title: "See what fits", body: "Every result says in plain words what it does, what it costs and who makes it. Save the ones you like, or put two side by side." },
+  { title: "Open the official page", body: "The button always leads to the maker's own site, so you download or sign up in the right place and not from a copy." },
 ];
 
 const ACTIONS = [
-  { href: "/start", title: "Start", body: "Pick a goal and see which AI can do it.", go: "Pick a goal" },
-  { href: "/free-apis", title: "Free", body: "AI services that cost nothing, with their limits spelled out.", go: "See what is free" },
-  { href: "/share", title: "Publish", body: "Made something? Add the link and people here can find it.", go: "Add a link" },
+  { href: "/start", title: "Start", body: "Never used AI before? Pick something you want to get done and see what can help, step by step.", go: "Pick a goal" },
+  { href: "/free-apis", title: "Free", body: "AI services that cost nothing. We tell you what you get, how long it stays free and whether you need a bank card.", go: "See what is free" },
+  { href: "/share", title: "Publish", body: "Made something yourself? Add its link, and people here can find it, save it and follow what you do next.", go: "Add a link" },
 ];
 
 /** Listings worth a look. Sent after the top of the page, which does not wait for them. */

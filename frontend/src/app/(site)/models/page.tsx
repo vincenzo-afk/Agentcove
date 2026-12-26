@@ -61,7 +61,7 @@ export default async function ModelsPage({ searchParams }: { searchParams: Promi
                 <tr>
                   <th>Model</th>
                   <th>Tests</th>
-                  <th>Weights</th>
+                  <th>Access</th>
                   <th>Size</th>
                   <th>Price</th>
                   <th>Released</th>

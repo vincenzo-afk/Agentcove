@@ -102,7 +102,7 @@ export default async function ModelHistory({ searchParams }: { searchParams: Pro
           </tbody>
         </table>
       ) : (
-        <p className="s-empty">No model families yet. They appear after Hugging Face models are ingested.</p>
+        <p className="s-empty">No model families to show yet. Please come back later.</p>
       )}
     </div>
   );

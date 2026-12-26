@@ -32,11 +32,11 @@ export default async function PublishersPage() {
         <span className="s-eyebrow">Publishers</span>
         <h1>Who builds it.</h1>
         <p className="s-lead">
-          The {data.publishers.length.toLocaleString("en-GB")} publishers with the most listings. Publishers can{" "}
+          The {data.publishers.length.toLocaleString("en-GB")} companies and people with the most listings. Pick one to see everything it made. Is one of them you?{" "}
           <Link href="/explore/claim" className="s-link">
-            claim their listings
+            Claim your page
           </Link>{" "}
-          and keep them current.
+          and keep it up to date.
         </p>
       </section>
       <nav className="s-letters" aria-label="First letter">

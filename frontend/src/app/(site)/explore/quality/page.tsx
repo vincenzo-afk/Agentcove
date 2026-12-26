@@ -27,11 +27,11 @@ export default async function QualityPage() {
   return (
     <div className="s-page">
       <section className="s-page-head">
-        <span className="s-eyebrow">Transparency</span>
-        <h1>Catalogue quality.</h1>
+        <span className="s-eyebrow">About our data</span>
+        <h1>How complete is our list?</h1>
         <p className="s-lead">
-          Counted from the data on {new Date(q.generated_at).toUTCString().slice(0, 16)}. A listing being here does not
-          mean it is safe or endorsed; the checks below say exactly what was verified.
+          Counted from the data on {new Date(q.generated_at).toUTCString().slice(0, 16)}. This page shows how much we
+          know, how fresh it is and what we have really checked. Being listed does not mean that something is safe or recommended.
         </p>
       </section>
 

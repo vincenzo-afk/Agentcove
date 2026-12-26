@@ -32,7 +32,7 @@ export default async function CompareModelsPage({ searchParams }: { searchParams
   const facts: [string, (m: (typeof models)[number]) => React.ReactNode][] = [
     ["Maker", (m) => m.maker],
     ["Released", (m) => m.released && day(m.released)],
-    ["Weights", (m) => (m.open == null ? null : m.open ? "Open" : "Closed")],
+    ["Access", (m) => (m.open == null ? null : m.open ? "Open" : "Closed")],
     ["Licence", (m) => m.license],
     ["Size", (m) => m.params_b && `${m.params_b.toLocaleString("en-GB", { maximumSignificantDigits: 3 })} billion`],
     ["Context", (m) => m.context && `${m.context.toLocaleString("en-GB")} tokens`],

@@ -37,6 +37,8 @@ const SOURCES: Record<string, string> = {
   papercli: "papercli",
   neuronto: "Neuronto",
   agentskillshub: "Agent Skills Hub",
+  "models-dev-hosts": "models.dev",
+  gpurentalprices: "gpurentalprices.com",
   "plugins-atlas": "Plugins Atlas",
   github: "GitHub",
   "github-new": "GitHub",

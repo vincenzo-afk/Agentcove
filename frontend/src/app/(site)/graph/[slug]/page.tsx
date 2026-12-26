@@ -54,7 +54,7 @@ export default async function GraphPage({ params, searchParams }: Props) {
       </section>
 
       {g.edges.length === 0 ? (
-        <p className="s-muted">No relations are recorded for this resource yet.</p>
+        <p className="s-muted">We do not know of anything connected to this one yet.</p>
       ) : (
         <>
           <svg className="s-graph" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Graph of ${g.nodes.length} resources`}>
@@ -75,7 +75,7 @@ export default async function GraphPage({ params, searchParams }: Props) {
               );
             })}
           </svg>
-          {g.truncated && <p className="s-muted">Showing the first 60 resources; more are linked.</p>}
+          {g.truncated && <p className="s-muted">These are the first 60. More are connected.</p>}
           <div className="s-itable-wrap">
             <table className="s-itable">
               <thead>

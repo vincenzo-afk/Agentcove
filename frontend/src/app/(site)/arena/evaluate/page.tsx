@@ -14,7 +14,7 @@ export default function EvaluatePage() {
       <section className="s-page-head">
         <span className="s-eyebrow">Score</span>
         <h1>Test on your own questions.</h1>
-        <p className="s-lead">Bring the answers your models already gave. They are scored here in your browser with a fixed rule. Nothing is uploaded and no AI is asked.</p>
+        <p className="s-lead">Ask several models the same questions, put their answers in a table and drop it here. You will see who was right most often. Everything happens in your browser: nothing is uploaded and no AI is asked.</p>
       </section>
       <ArenaTabs here="/arena/evaluate" />
       <Evaluate />

@@ -149,7 +149,7 @@ export function ModelFilters({ base, params, makers, counts }: { base: string; p
   const left = (name: string, options: [string, string][]) => options.map(([v, l]): [string, string, number?] => [v, l, counts?.[name] ? (counts[name][v] ?? 0) : undefined]);
   return (
     <>
-      <Chips base={base} params={params} name="access" label="Weights" options={left("access", [["open", "Open"], ["closed", "Closed"]])} />
+      <Chips base={base} params={params} name="access" label="Access" options={left("access", [["open", "Open"], ["closed", "Closed"]])} />
       <Chips base={base} params={params} name="since" label="Released" options={left("since", [[`${year}`, `${year}`], [`${year - 1}`, `Since ${year - 1}`], [`${year - 2}`, `Since ${year - 2}`]])} />
       <Chips base={base} params={params} name="max_price" label="Price" options={left("max_price", [["1", "Up to $1"], ["5", "Up to $5"], ["15", "Up to $15"]])} />
       <Chips base={base} params={params} name="max_params" label="Size" options={left("max_params", [["4", "Up to 4 billion"], ["10", "Up to 10 billion"], ["35", "Up to 35 billion"], ["100", "Up to 100 billion"]])} />
