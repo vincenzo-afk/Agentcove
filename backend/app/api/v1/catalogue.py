@@ -20,6 +20,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
+from app.api.shared import SHARED, shared
 from app.catalogue import archive, extras, service
 from app.catalogue.identity import VERIFICATION_CHECKS, normalize_url
 from app.catalogue.query import parse_query, typed_words
@@ -74,15 +75,6 @@ def parse_facet_params(
             bounds = ranges.setdefault(key, [None, None])
             bounds[0 if prefix == "min" else 1] = number
     return filters, {k: (v[0], v[1]) for k, v in ranges.items()}
-
-
-async def _shared(response: Response) -> None:
-    """The same for everyone: caches near the visitors may keep it for a few minutes, and show it while they fetch the next."""
-    response.headers["Cache-Control"] = "public, max-age=0, s-maxage=300, stale-while-revalidate=86400"
-    response.headers["Vary"] = "Origin"
-
-
-SHARED = [Depends(_shared)]
 
 
 @router.get("/categories", dependencies=SHARED)
@@ -144,9 +136,8 @@ async def search_resources(
         with_facets=facets,
     )
     result = await run_in_threadpool(archive.go_on, result, subcategory, sort)
-    if not q.strip():
-        await _shared(response)
-    elif page == 1:
+    await shared(response)
+    if q.strip() and page == 1:
         from app.catalogue import insights
 
         await insights.log_search(db, q.strip(), category, result["total"])
@@ -202,18 +193,18 @@ async def live_batch(
     return {**batch, "items": await save(records, db)}
 
 
-@router.get("/interpret")
+@router.get("/interpret", dependencies=SHARED)
 async def interpret(q: Annotated[str, Query(max_length=200)]) -> dict[str, Any]:
     """How a natural-language request is turned into filters (no database access)."""
     return parse_query(q).to_dict()
 
 
-@router.get("/suggest")
+@router.get("/suggest", dependencies=SHARED)
 async def suggest(db: DB, q: Annotated[str, Query(max_length=100)] = "", limit: int = 8) -> dict[str, Any]:
     return {"suggestions": await service.suggest(db, q, limit)}
 
 
-@router.get("/compare")
+@router.get("/compare", dependencies=SHARED)
 async def compare(db: DB, slugs: Annotated[str, Query(max_length=600)]) -> dict[str, Any]:
     """Side-by-side comparison of up to four resources: ``?slugs=a,b,c``."""
     wanted = [s.strip() for s in slugs.split(",") if s.strip()]
@@ -222,7 +213,7 @@ async def compare(db: DB, slugs: Annotated[str, Query(max_length=600)]) -> dict[
     return await extras.compare(db, wanted)
 
 
-@router.get("/hardware-match")
+@router.get("/hardware-match", dependencies=SHARED)
 async def hardware_match(
     db: DB,
     device: Literal["cpu", "nvidia-gpu", "amd-gpu", "apple-silicon"],
@@ -237,12 +228,12 @@ async def hardware_match(
     return await extras.hardware_match(db, device=device, ram_gb=ram_gb, vram_gb=vram_gb, task=task)
 
 
-@router.get("/collections")
+@router.get("/collections", dependencies=SHARED)
 async def list_collections(db: DB) -> dict[str, Any]:
     return {"collections": await extras.all_collections(db)}
 
 
-@router.get("/collections/{slug}")
+@router.get("/collections/{slug}", dependencies=SHARED)
 async def get_collection(slug: str, db: DB) -> dict[str, Any]:
     data = await extras.collection(db, slug)
     if data is None:
@@ -250,7 +241,7 @@ async def get_collection(slug: str, db: DB) -> dict[str, Any]:
     return data
 
 
-@router.get("/changes")
+@router.get("/changes", dependencies=SHARED)
 async def changes(
     db: DB, category: str | None = None, limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> dict[str, Any]:
@@ -264,12 +255,15 @@ async def changes(
     return {"items": [service.card(r) for r in rows]}
 
 
-@router.get("/resources/{slug}")
+@router.get("/resources/{slug}", dependencies=SHARED)
 async def get_resource(slug: str, db: DB) -> dict[str, Any]:
-    data = await service.get_resource(db, slug) or await run_in_threadpool(archive.detail, slug)
+    r = (await db.execute(select(CatalogueResource).where(CatalogueResource.slug == slug))).scalar_one_or_none()
+    # What is only in the archive has no row here. A listing that was taken down has one, and stays away.
+    data = await service.get_resource(db, slug) if r else await run_in_threadpool(archive.detail, slug)
     if data is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Resource not found")
-    r = (await db.execute(select(CatalogueResource).where(CatalogueResource.slug == slug))).scalar_one()
+    if r is None:
+        return data
     data["works_with"] = await extras.works_with(db, r)
     from app.intel import releases
 
@@ -277,14 +271,14 @@ async def get_resource(slug: str, db: DB) -> dict[str, Any]:
     return data
 
 
-@router.get("/publishers")
+@router.get("/publishers", dependencies=SHARED)
 async def list_publishers(db: DB) -> dict[str, Any]:
     from app.catalogue import insights
 
     return {"publishers": await insights.publishers(db)}
 
 
-@router.get("/publishers/{slug}")
+@router.get("/publishers/{slug}", dependencies=SHARED)
 async def get_publisher(slug: str, db: DB) -> dict[str, Any]:
     from app.catalogue import insights
 
@@ -294,7 +288,7 @@ async def get_publisher(slug: str, db: DB) -> dict[str, Any]:
     return data
 
 
-@router.get("/highlights")
+@router.get("/highlights", dependencies=SHARED)
 async def highlights(db: DB) -> dict[str, Any]:
     """Shelves for the homepage: recently added, trending (from real clicks), popular and new."""
     from app.catalogue import insights
@@ -302,7 +296,7 @@ async def highlights(db: DB) -> dict[str, Any]:
     return await insights.highlights(db)
 
 
-@router.get("/quality")
+@router.get("/quality", dependencies=SHARED)
 async def quality(db: DB) -> dict[str, Any]:
     """Catalogue quality, counted from the data: coverage, freshness, verification, search success."""
     from app.catalogue import insights
@@ -310,7 +304,7 @@ async def quality(db: DB) -> dict[str, Any]:
     return await insights.quality(db)
 
 
-@router.get("/stack")
+@router.get("/stack", dependencies=SHARED)
 async def stack(
     db: DB, goal: str = "rag", open_source: bool = False, self_hosted: bool = False,
 ) -> dict[str, Any]:
@@ -322,7 +316,7 @@ async def stack(
     return {**data, "goals": {k: v[0] for k, v in insights.GOALS.items()}}
 
 
-@router.get("/graph/{slug}")
+@router.get("/graph/{slug}", dependencies=SHARED)
 async def graph(db: DB, slug: str, depth: Annotated[int, Query(ge=1, le=3)] = 2) -> dict[str, Any]:
     """Resources linked to this one through recorded relations, up to `depth` hops (max 60 nodes)."""
     from app.catalogue import graph as g
@@ -346,29 +340,30 @@ async def click(body: ClickIn, db: DB) -> None:
     await insights.log_click(db, body.slug, body.q)
 
 
-@router.get("/security")
+@router.get("/security", dependencies=SHARED)
 async def security_flagged(db: DB) -> dict[str, Any]:
     from app.catalogue import security
 
     return {"items": await security.flagged(db)}
 
 
-@router.get("/security/{slug}")
+@router.get("/security/{slug}", dependencies=SHARED)
 async def security_report(slug: str, db: DB) -> dict[str, Any]:
     from app.catalogue import security
 
     r = (await db.execute(select(CatalogueResource).where(CatalogueResource.slug == slug))).scalar_one_or_none()
-    if r is None:
+    r = r or await run_in_threadpool(archive.entry, slug)
+    if r is None or r.hidden:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Resource not found")
     return security.report(r)
 
 
-@router.get("/verification-checks")
+@router.get("/verification-checks", dependencies=SHARED)
 async def verification_checks() -> dict[str, Any]:
     return {"checks": [{"key": k, "label": label} for k, label in VERIFICATION_CHECKS]}
 
 
-@router.get("/sitemap")
+@router.get("/sitemap", dependencies=SHARED)
 async def sitemap(db: DB) -> dict[str, Any]:
     """Every indexable resource with its last change, for the website's sitemap.xml."""
     rows = (

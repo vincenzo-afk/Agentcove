@@ -6,9 +6,10 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query
 
+from app.api.shared import SHARED
 from app.intel import free
 
-router = APIRouter(prefix="/intel/free", tags=["free hubs"])
+router = APIRouter(prefix="/intel/free", tags=["free hubs"], dependencies=SHARED)
 Word = Annotated[str | None, Query(max_length=80)]
 
 

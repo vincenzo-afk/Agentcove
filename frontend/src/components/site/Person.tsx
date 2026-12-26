@@ -90,8 +90,13 @@ export function PersonOnly({ why, children }: { why?: string; children: ReactNod
       </div>
     );
   if (user === undefined) return <Loader text={likely ? "Opening" : "Getting the sign-in ready"} />;
-  if (user && greet) return <Welcome name={user.fullName?.split(" ")[0] || null} done={() => setGreet(false)} />;
-  if (user) return <>{children}</>;
+  if (user)
+    return (
+      <>
+        {greet && <Welcome name={user.fullName?.split(" ")[0] || null} done={() => setGreet(false)} />}
+        {children}
+      </>
+    );
   if (!canSignIn())
     return (
       <div className="s-empty">

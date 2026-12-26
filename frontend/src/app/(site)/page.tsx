@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { SearchBox } from "@/components/catalogue/SearchBox";
 import { Updated } from "@/components/catalogue/Updated";
 import { ResourceGrid } from "@/components/catalogue/ResourceCard";
@@ -66,8 +67,32 @@ const ACTIONS = [
   { href: "/share", title: "Publish", body: "Made something? Add the link and people here can find it.", go: "Add a link" },
 ];
 
+/** Listings worth a look. Sent after the top of the page, which does not wait for them. */
+async function Shelves() {
+  const highlights = await getHighlights();
+  if (!highlights?.shelves.length) return null;
+  return (
+    <section className="s-section s-shelves" aria-label="Worth a look">
+      {highlights.shelves.map((shelf) => (
+        <div key={shelf.key} className="s-shelf">
+          <div className="s-shelf-head">
+            <h2>{shelf.title}</h2>
+            {shelf.note && <span className="s-muted">{shelf.note}</span>}
+            {shelf.category && (
+              <Link href={`/explore/${shelf.category}`} className="s-link">
+                See all →
+              </Link>
+            )}
+          </div>
+          <ResourceGrid items={shelf.items.slice(0, 3)} />
+        </div>
+      ))}
+    </section>
+  );
+}
+
 export default async function Landing() {
-  const [cats, highlights] = await Promise.all([getCategories(), getHighlights()]);
+  const cats = await getCategories();
   const everyone = Object.keys(TOPICS).filter((k) => !TOPICS[k].builders);
   const count = (slug: string) => cats?.categories.find((c) => c.slug === slug)?.count;
   return (
@@ -154,28 +179,15 @@ export default async function Landing() {
         </p>
       </section>
 
-      <PublishedLately />
-
-      <LiveNow />
-
-      {highlights && highlights.shelves.length > 0 && (
-        <section className="s-section s-shelves" aria-label="Worth a look">
-          {highlights.shelves.map((shelf) => (
-            <div key={shelf.key} className="s-shelf">
-              <div className="s-shelf-head">
-                <h2>{shelf.title}</h2>
-                {shelf.note && <span className="s-muted">{shelf.note}</span>}
-                {shelf.category && (
-                  <Link href={`/explore/${shelf.category}`} className="s-link">
-                    See all →
-                  </Link>
-                )}
-              </div>
-              <ResourceGrid items={shelf.items.slice(0, 3)} />
-            </div>
-          ))}
-        </section>
-      )}
+      <Suspense fallback={null}>
+        <PublishedLately />
+      </Suspense>
+      <Suspense fallback={null}>
+        <LiveNow />
+      </Suspense>
+      <Suspense fallback={null}>
+        <Shelves />
+      </Suspense>
 
       <section className="s-section" id="protocol">
         <details className="s-under">

@@ -57,6 +57,63 @@ def test_entries_link_to_where_they_live(small):
     assert archive.detail("nothing--000000000000") is None and archive.detail("plain-slug") is None
 
 
+class _NoRows:
+    """A database that has none of the listings asked for."""
+
+    async def execute(self, *_):
+        return self
+
+    scalars = lambda self: self  # noqa: E731
+    all = lambda self: []  # noqa: E731
+    scalar_one_or_none = lambda self: None  # noqa: E731
+
+
+async def test_a_listing_that_only_the_archive_has_can_be_opened_and_compared(small):
+    from fastapi import HTTPException
+
+    from app.api.v1 import catalogue as api
+    from app.catalogue import extras
+
+    slugs = [archive.page("skills", "", at, 1)[1][0]["slug"] for at in (0, 1)]
+    assert (await api.get_resource(slugs[0], _NoRows()))["name"] == "review-0"
+    both = await extras.compare(_NoRows(), [*slugs, "nothing--000000000000"])
+    assert [r["slug"] for r in both["resources"]] == slugs and both["missing"] == ["nothing--000000000000"]
+    assert next(r for r in both["rows"] if r["key"] == "pricing")["values"] == ["free", "free"]
+    assert (await api.security_report(slugs[0], _NoRows()))["checked"] == 0
+    with pytest.raises(HTTPException):
+        await api.get_resource("nothing--000000000000", _NoRows())
+
+
+async def test_a_listing_that_was_taken_down_does_not_come_back_from_the_archive(small):
+    from fastapi import HTTPException
+
+    from app.api.v1 import catalogue as api
+
+    class Hidden(_NoRows):
+        scalar_one_or_none = lambda self: archive.Entry(hidden=True)  # noqa: E731
+
+    slug = archive.page("skills", "", 0, 1)[1][0]["slug"]
+    with pytest.raises(HTTPException):
+        await api.security_report(slug, Hidden())
+    assert await _opened(api, slug, Hidden()) == 404
+
+
+async def _opened(api, slug, db):
+    from fastapi import HTTPException
+
+    api_get, api.service.get_resource = api.service.get_resource, _nothing
+    try:
+        await api.get_resource(slug, db)
+    except HTTPException as exc:
+        return exc.status_code
+    finally:
+        api.service.get_resource = api_get
+
+
+async def _nothing(*_):
+    return None
+
+
 def test_plugins_link_to_their_own_repository_or_their_marketplace(tmp_path, monkeypatch):
     archive.write(tmp_path / "p.db", [("plugins", "plugins-atlas", 5, "lint", "o/market#lint", "Ann", "Checks your code.", ("ann/lint",)),
                                       ("plugins", "plugins-atlas", 0, "tidy", "o/market#tidy", "o", "Tidies your code.", ("",))], {})
@@ -150,3 +207,6 @@ def test_newer_collections_link_to_the_page_of_each_entry():
     assert made("research", "openreview", "x-1", None, None, None, "free")["website_url"] == "https://openreview.net/forum?id=x-1"
     assert made("skills", "skills-sh", "a/b/c", None, "https://github.com/a/b", None, "free")["source_url"] == "https://skills.sh/a/b/c"
     assert made("mcp-servers", "tanod", "io.a/b")["website_url"].endswith("?q=io.a/b")
+    assert made("research", "papercli", "https://aclanthology.org/x/", "https://aclanthology.org/x/", None, None, "free")["website_url"] == "https://aclanthology.org/x/"
+    assert made("mcp-servers", "neuronto", "a.b/c", "https://mcp.b.a")["website_url"] == "https://mcp.b.a"
+    assert made("skills", "agentskillshub", "o/r", None, "https://github.com/o/r")["repo_url"] == "https://github.com/o/r"

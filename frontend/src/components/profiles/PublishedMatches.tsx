@@ -27,7 +27,7 @@ export async function PublishedMatches({ q }: { q: string }) {
 
 /** The newest things people published, for a page that is about more than them. Hidden while there are none. */
 export async function PublishedLately() {
-  const found = await getEntries();
+  const found = await getEntries("", 60);
   if (!found?.items.length) return null;
   return (
     <section className="s-section" aria-labelledby="published-lately">

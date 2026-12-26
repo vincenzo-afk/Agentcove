@@ -7,12 +7,13 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.shared import SHARED
 from app.arena import registry as reg
 from app.arena.board import Board
 from app.arena.store import SqlBoards
 from app.core.dependencies import get_db_session
 
-router = APIRouter(prefix="/arena", tags=["model arena"])
+router = APIRouter(prefix="/arena", tags=["model arena"], dependencies=SHARED)
 _boards = SqlBoards()
 
 

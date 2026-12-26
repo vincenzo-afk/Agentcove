@@ -3,13 +3,16 @@
 import Link from "next/link";
 import { ReactNode, useEffect, useRef, useState } from "react";
 
-export type Mood = "idle" | "name" | "secret" | "code" | "in";
+import { createPortal } from "react-dom";
+
+export type Mood = "idle" | "name" | "secret" | "code" | "in" | "out";
 const SAYS: Record<Mood, string> = {
   idle: "Touch the dots. They notice.",
   name: "Hello. Who is it?",
   secret: "We are not looking.",
   code: "Check your mail for the code.",
   in: "Connected.",
+  out: "Until next time.",
 };
 const DOTS = 46;
 const REACH = 118;
@@ -31,6 +34,7 @@ function Scene({ mood, beat }: { mood: Mood; beat: number }) {
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let w = 0, h = 0, frame = 0, visible = true;
     let dots: Dot[] = [];
+    let gone = 0; // how far everybody has left, from 0 to 1
     const waves: { x: number; y: number; r: number }[] = [];
     const hand = { x: -999, y: -999 };
 
@@ -60,8 +64,17 @@ function Scene({ mood, beat }: { mood: Mood; beat: number }) {
       }
       g.clearRect(0, 0, w, h);
       const [mx, my, big] = [w / 2, h / 2, Math.min(w, h) * 0.32];
+      gone = m === "out" ? Math.min(1, gone + 0.014) : 0;
       dots.forEach((d, i) => {
-        if (m === "in") {
+        if (m === "out") {
+          // one after another they let go and drift off, the three large ones last
+          const due = i < 3 ? 0.45 : (i % 9) / 22;
+          const go = Math.max(0, gone - due) * 9;
+          const [dx, dy] = [d.x - mx, d.y - my];
+          const far = Math.hypot(dx, dy) || 1;
+          d.x += (dx / far) * go - (dy / far) * 0.9;
+          d.y += (dy / far) * go + (dx / far) * 0.9;
+        } else if (m === "in") {
           // the three large ones stand like the logo, the rest circle around them
           const a = i < 3 ? -Math.PI / 2 + (i * 2 * Math.PI) / 3 : (i / dots.length) * 2 * Math.PI + performance.now() / 2600;
           const far = i < 3 ? big * 0.55 : big * (1 + (i % 3) * 0.14);
@@ -84,7 +97,7 @@ function Scene({ mood, beat }: { mood: Mood; beat: number }) {
         }
         d.glow *= 0.965;
       });
-      const dim = m === "secret" ? 0.3 : 1;
+      const dim = m === "secret" ? 0.3 : 1 - gone;
       g.lineWidth = 1;
       for (let i = 0; i < dots.length; i++) {
         const a = dots[i];
@@ -228,18 +241,57 @@ export function justCameIn(): boolean {
   }
 }
 
-/** A moment of welcome, and then the page. */
-export function Welcome({ name, done }: { name: string | null; done: () => void }) {
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const OPENING = 700; // as long as s-curtain-open in site.css
+
+/** The whole screen for a moment. It opens like an eye onto the page that is waiting underneath. */
+function Curtain({ mood, line, ready = true, done }: { mood: Mood; line: string; ready?: boolean; done: () => void }) {
+  const [opening, setOpening] = useState(false);
+  const [seen, setSeen] = useState(false);
   const end = useRef(done);
   end.current = done;
   useEffect(() => {
-    const t = setTimeout(() => end.current(), matchMedia("(prefers-reduced-motion: reduce)").matches ? 700 : 2100);
+    const t = setTimeout(() => setSeen(true), calm() ? 700 : 1900);
+    const skip = (e: KeyboardEvent) => e.key === "Escape" && setSeen(true);
+    window.addEventListener("keydown", skip);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("keydown", skip);
+    };
+  }, []);
+  useEffect(() => {
+    if (!seen || !ready) return;
+    setOpening(true);
+    const t = setTimeout(() => end.current(), calm() ? 0 : OPENING);
+    return () => clearTimeout(t);
+  }, [seen, ready]);
+  const words = line.split(" ");
+  return createPortal(
+    <div className={`s-curtain is-${mood}${opening ? " is-opening" : ""}`} onClick={() => setSeen(true)}>
+      <Scene mood={mood} beat={0} />
+      <p role="status" aria-label={line}>
+        {words.map((w, i) => (
+          <span key={i} aria-hidden style={{ animationDelay: `${0.3 + i * 0.12}s` }}>
+            {w}{" "}
+          </span>
+        ))}
+      </p>
+    </div>,
+    document.querySelector(".s-root") ?? document.body,
+  );
+}
+
+/** A moment of welcome. The page loads underneath meanwhile. */
+export function Welcome({ name, done }: { name: string | null; done: () => void }) {
+  return <Curtain mood="in" line={name ? `Welcome, ${name}.` : "Welcome."} done={done} />;
+}
+
+/** The network lets go while somebody is signed out. It opens once that is done (`ready`). */
+export function Goodbye({ name, ready, done }: { name: string | null; ready: boolean; done: () => void }) {
+  const [mood, setMood] = useState<Mood>("in");
+  useEffect(() => {
+    const t = setTimeout(() => setMood("out"), 650);
     return () => clearTimeout(t);
   }, []);
-  return (
-    <button type="button" className="s-welcome" onClick={done}>
-      <Scene mood="in" beat={0} />
-      <span role="status">{name ? `Welcome, ${name}.` : "Welcome."}</span>
-    </button>
-  );
+  return <Curtain mood={mood} line={name ? `See you soon, ${name}.` : "See you soon."} ready={ready} done={done} />;
 }

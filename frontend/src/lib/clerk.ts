@@ -18,7 +18,7 @@ export interface ClerkApp {
   user: ClerkUser | null | undefined;
   session: { getToken(): Promise<string | null> } | null | undefined;
   addListener(fn: () => void): () => void;
-  signOut(): Promise<void>;
+  signOut(then?: () => void): Promise<void>;
   openUserProfile(props?: Record<string, unknown>): void;
   mountSignIn: Mount;
   unmountSignIn: (node: HTMLDivElement) => void;
