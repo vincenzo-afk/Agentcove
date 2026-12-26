@@ -46,7 +46,7 @@ SOURCES = (OWN, "gitskills", "skills-2m", "mcptoplist", "huggingface-spaces", "h
            "arxiv", "paperswithcode", "pluginindex", "mcp-health", "presentofai", "united-compute", "agentstack", "curated",
            "pi-plugins", "aitoolbuzz", "ossinsight", "openalex", "aclanthology", "intelloro", "fastgpu",
            "pypi-packages", "openreview", "skills-sh", "tanod",
-           "papercli", "neuronto", "agentskillshub")  # only add at the end: files hold the place in this list
+           "papercli", "neuronto", "agentskillshub", "models-dev-hosts", "gpurentalprices")  # only add at the end: files hold the place in this list
 # Collections with a page for every entry; the entry carries its site, repository, licence and price.
 PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmcp.org/{}", "allagents": "https://allagents.app/agent/{}",
          "tooldirectory": "https://tooldirectory.ai/tools/{}", "arxiv": "https://arxiv.org/abs/{}", "pluginindex": "https://aipluginindex.com/{}",
@@ -57,7 +57,8 @@ PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmc
          "openalex": "https://doi.org/{}", "aclanthology": "https://aclanthology.org/{}/", "intelloro": "https://intelloro.com/{}", "fastgpu": "https://fastgpu.co/dataset",
          "pypi-packages": "https://pypi.org/project/{}/", "openreview": "https://openreview.net/forum?id={}", "skills-sh": "https://skills.sh/{}",
          "tanod": "https://registry.modelcontextprotocol.io/?q={}", "papercli": "https://huggingface.co/datasets/GenAI4ELab/papercli-papers",
-         "neuronto": "https://huggingface.co/datasets/AgenticResourceDiscovery/verified-mcp-tools", "agentskillshub": "https://github.com/{}"}
+         "neuronto": "https://huggingface.co/datasets/AgenticResourceDiscovery/verified-mcp-tools", "agentskillshub": "https://github.com/{}",
+         "models-dev-hosts": "https://models.dev", "gpurentalprices": "https://gpurentalprices.com"}
 KINDS = tuple(sorted(BY_SLUG))
 SEP = "\x1f"
 # Shared beginnings and endings: short texts hardly shrink without a common vocabulary.

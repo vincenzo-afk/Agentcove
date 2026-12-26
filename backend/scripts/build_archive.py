@@ -36,6 +36,8 @@ Read here, each named with its listings and in docs/CATALOGUE.md:
   papercli (CC BY 4.0)             papers of fourteen conferences and journals, by GenAI4E Lab
   Neuronto (CC BY 4.0)             MCP servers with the tools they name themselves
   Agent Skills Hub (CC BY 4.0)     repositories of skills and servers, with the result of a safety scan
+  models.dev (MIT)                 which company serves which model
+  gpurentalprices.com (CC BY 4.0)  which cloud rents out which GPU
 """
 
 from __future__ import annotations
@@ -61,6 +63,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.catalogue import archive, ecosystem, shelving  # noqa: E402
 from app.catalogue.archive import tidy  # noqa: E402
 from app.catalogue.live_registries import image_belongs  # noqa: E402
+from app.intel import market  # noqa: E402
 
 HUB = "hf://datasets/cfahlgren1/hub-stats/"
 SKILLS = "hf://datasets/mvaccargiu/gitskills/data/"
@@ -490,6 +493,33 @@ def more_offers(known: Known) -> Iterator[tuple[float, Out]]:
             yield int(bool(here)), ("compute", "fastgpu", 0, tidy(f"{gpu} at {cloud}", 90), f"{cloud_id}/{ref}", cloud, text, (site, None, None, "usage-based"))
 
 
+def rented(known: Known) -> Iterator[tuple[float, Out]]:
+    seen = set()
+    for o in market.read_rent(json.loads(_get(market.ADDRESSES["rent"])))["offers"]:
+        name = f"{o['gpu_name']} at {o['cloud']}"
+        if (o["gpu"], o["cloud_id"]) not in seen and _same(name) not in known.clouds:
+            seen.add((o["gpu"], o["cloud_id"]))
+            text = f"Rent the {o['gpu_name']} {f'with {o['memory_gb']:g} GB ' if o['memory_gb'] and 'GB' not in o['gpu_name'] else ''}at {o['cloud']}."
+            yield 0, ("compute", "gpurentalprices", 0, name, f"{o['cloud_id']}/{o['gpu']}", o["cloud"], text, (o["url"], None, None, "usage-based"))
+
+
+TAKES = {"text": "text", "image": "images", "audio": "sound", "video": "video", "pdf": "PDFs"}
+
+
+def hosting(known: Known) -> Iterator[tuple[float, Out]]:
+    """One entry for every model at every company that serves it. No prices: the site reads them every few hours."""
+    for m in market.read_hosts(json.loads(_get(market.ADDRESSES["hosts"]))):
+        for o in m["offers"]:
+            if not o["docs"]:
+                continue
+            takes = [TAKES[t] for t in m["takes"] or [] if t in TAKES]
+            text = (f"Use {m['name']} through {o['host']}." + (f" It takes {' and '.join([', '.join(takes[:-1]), takes[-1]] if takes[1:] else takes)}" if takes else " It takes requests")
+                    + (f", up to {o['context']:,} tokens at once" if o["context"] else "") + "." + (" Works with programs made for OpenAI." if o["openai_compatible"] else "")
+                    + (" The model's weights are open." if m["open_weights"] else ""))
+            yield m["hosts"] / 100, ("providers", "models-dev-hosts", 0, tidy(f"{m['name']} at {o['host']}", 90), f"{o['host_id']}/{m['key']}", o["host"], text,
+                                     (o["docs"], None, None, "usage-based" if o["input"] else None))
+
+
 def intelloro(known: Known) -> Iterator[tuple[float, Out]]:
     price = {"FREE": "free", "FREEMIUM": "freemium", "PAID": "paid", "USAGE_BASED": "usage-based"}
     for r in _lines(INTELLORO):
@@ -876,7 +906,7 @@ def main(export: Path, target: Path) -> None:
         if row[1] != archive.OWN:
             found[row[0]].append((rank, row))
     log("found lately", len(late), folded)
-    for part in (hosted, plugin_index, servers, answering, hub, plugins, lists, projects, github, newer, packages, tanod, verified, graded, pi, directories, companies, intelloro, buzz, offers, more_offers, papers, articles, reviewed, venues, skills):
+    for part in (hosted, plugin_index, servers, answering, hub, plugins, lists, projects, github, newer, packages, tanod, verified, graded, pi, directories, companies, intelloro, buzz, offers, more_offers, rented, hosting, papers, articles, reviewed, venues, skills):
         n = 0
         for rank, row in part(known):
             found[row[0]].append((rank, row))

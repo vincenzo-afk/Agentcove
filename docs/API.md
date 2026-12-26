@@ -558,6 +558,13 @@ Free hubs: `GET /v1/intel/free/api` and `GET /v1/intel/free/compute`, with `q`, 
 
 Conferences: `GET /v1/intel/conferences?view=open|upcoming|past&q=&page=`.
 
+Hosts: `GET /v1/intel/hosts?q=&sort=hosts|price|context|name&weights=open|closed&page=` lists models with the number of companies that serve each and the
+cheapest of them; `GET /v1/intel/hosts/{key}` (for example `zhipuai/glm-5.3`) lists all of them, the cheapest first. Prices are US dollars per million tokens;
+`0` means no price per token, which may be part of a plan, and `null` that none is given. Data: models.dev (MIT).
+
+Rent: `GET /v1/intel/rent?q=&kind=on-demand|spot|marketplace|community|secure|serverless|reserved&memory=&page=` lists what one GPU costs by the hour at each cloud,
+the cheapest first, with the address the price was read from. Data: gpurentalprices.com (CC BY 4.0).
+
 News: `GET /v1/intel/announcements?kind=official|press&publisher=&q=&page=`.
 
 Site-wide search of both hubs: `GET /v1/intel/free/search?q=`.

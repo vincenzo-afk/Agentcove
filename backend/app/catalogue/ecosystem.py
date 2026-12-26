@@ -22,7 +22,7 @@ PER_PAGE = 100
 Row = dict[str, Any]
 
 ORDER = ("skill-packaging", "memory", "vector-databases", "observability", "security", "browsers", "ui", "voice", "evaluation", "compute",
-         "research", "low-code", "harness", "orchestration", "local-inference", "providers", "rag", "frameworks", "sdks", "tooling",
+         "research", "low-code", "harness", "orchestration", "local-inference", "providers", "integrations", "rag", "frameworks", "sdks", "tooling",
          "coding-agents")
 # What these are about counts as AI by itself; anywhere else an entry has to say that it is.
 OF_ITSELF = {"vector-databases", "voice"}
@@ -33,30 +33,43 @@ BROAD = {"agent-skills", "claude-skills", "claude-code", "sandbox", "vector", "c
 _MODELS = {"huggingface", "docker"}  # models and images, which have places of their own
 # Topics that only this source is asked for.
 MORE = {
-    "low-code": "no-code-ai ai-workflow ai-automation visual-programming llm-app app-builder agent-builder text-to-sql comfyui",
+    "low-code": "no-code-ai ai-workflow ai-automation visual-programming llm-app app-builder agent-builder text-to-sql comfyui "
+        "nocode no-code-platform low-code-platform visual-workflow flow-based-programming node-editor chatbot-builder bot-builder internal-tools appsmith "
+        "budibase nocobase dify-plugin coze botpress typebot lovable bolt-new zapier make-com activepieces power-automate power-platform node-red "
+        "comfyui-nodes comfyui-custom-nodes",
     "sdks": "openai-sdk anthropic-sdk mistral-api chatgpt-api claude-api llm-sdk ollama-api huggingface-api openai-compatible function-calling "
         "tool-calling structured-output replicate-api mistralai cohere",
     "browsers": "ai-scraper browser-mcp chrome-devtools-mcp ai-web-scraper browser-agents web-agents computer-use-agent browserbase firecrawl "
-        "crawl4ai desktop-automation",
-    "harness": "agent-infrastructure ralph-loop claude-code-hooks claude-hooks microvm firecracker e2b agentic-coding agent-tools subagents",
+        "crawl4ai desktop-automation puppeteer selenium headless-browser web-scraping webscraping rpa gui-automation ui-automation chrome-automation "
+        "web-crawler",
+    "harness": "agent-infrastructure ralph-loop claude-code-hooks claude-hooks microvm firecracker e2b agentic-coding agent-tools subagents "
+        "ai-harness code-execution agentic-loop worktree git-worktree tmux claude-code-hook spec-driven-development autonomous-coding swe-agent gvisor webcontainers",
     "orchestration": "agent-coordination agent-collaboration agent-workflow agent-protocol multiagent multi-agent-system crewai autogen "
-        "swarm-intelligence llm-agents",
-    "ui": "ai-ui chat-application llm-chat ai-chatbot chat-widget",
-    "skill-packaging": "cursorrules",
-    "memory": "ai-agent-memory context-management context-window agent-context knowledge-graphs temporal-knowledge-graph",
-    "observability": "llm-ops token-tracking claude-usage prompt-engineering-tool ai-cost",
+        "swarm-intelligence llm-agents crewai-tools agent-teams workflow-orchestration ai-orchestrator agent-orchestrator multi-agents agent-network",
+    "ui": "ai-ui chat-application llm-chat ai-chatbot chat-widget webui chatui chatgpt-app ollama-ui stable-diffusion-webui gradio-interface sillytavern",
+    "skill-packaging": "cursorrules slash-commands claude-code-commands custom-instructions copilot-instructions prompt-library prompt-templates system-prompt "
+        "system-prompts windsurf-rules",
+    "memory": "ai-agent-memory context-management context-window agent-context knowledge-graphs temporal-knowledge-graph second-brain "
+        "personal-knowledge-management session-memory claude-memory semantic-memory",
+    "observability": "llm-ops token-tracking claude-usage prompt-engineering-tool ai-cost opentelemetry cost-tracking "
+        "usage-tracker drift-detection data-drift ml-monitoring llm-analytics claude-code-usage ccusage",
     "security": "llm-jailbreak ai-red-team red-teaming adversarial-machine-learning model-security agent-guardrails deepfake-detection ai-detection "
         "privacy-preserving-machine-learning",
     "evaluation": "llm-benchmarking agent-benchmark llm-as-a-judge llm-judge humaneval ai-testing",
-    "compute": "gpu-cloud cluster-management slurm nvidia-docker tensorrt gpu-acceleration",
+    "compute": "gpu-cloud cluster-management slurm nvidia-docker tensorrt gpu-acceleration gpu-programming fpga hpc nvidia-smi model-parallelism "
+        "skypilot triton ray opencl",
     "research": "paper-list emnlp acl2024 iclr2025 neurips-2024 icml-2024 aaai literature-search systematic-review",
-    "providers": "free-llm free-llm-api bedrock vertex-ai amazon-bedrock groq-api together-ai litellm-proxy",
+    "providers": "free-llm free-llm-api bedrock vertex-ai amazon-bedrock groq-api together-ai litellm-proxy openrouter-api new-api "
+        "claude-proxy gemini-proxy qwen-api aws-bedrock free-gpt free-chatgpt gpt4free",
+    "integrations": "homeassistant home-assistant-integration wechat-bot whatsapp-chatbot whatsapp-bot telegram-bot discord-bot slack-bot raycast-extension "
+        "alfred-workflow zotero-plugin",
     "vector-databases": "ann-search vector-index vectordb opensearch vespa sqlite-vec",
-    "frameworks": "agent-sdk openai-agents langchain4j spring-ai langchain-python langchain-js agno google-adk",
+    "frameworks": "agent-sdk openai-agents langchain4j spring-ai langchain-python langchain-js agno google-adk ai-framework strands-agents "
+        "agents-sdk openai-agents-sdk",
     "voice": "tts-engine asr-model voicebot voice-chat voice-recognition kokoro piper-tts vosk coqui-tts livekit audio-generation "
         "speaker-recognition speaker-verification voice-activity-detection",
-    "local-inference": "llm-local local-llms offline-ai private-ai localai ollama-python llm-server openvino tflite webllm inference-engine",
-    "rag": "rag-pipeline rag-system knowledge-base question-answering document-ai information-retrieval pdf-chat",
+    "local-inference": "llm-local local-llms offline-ai private-ai jetson jetson-nano localai ollama-python llm-server openvino tflite webllm inference-engine",
+    "rag": "rag-pipeline rag-system knowledge-base question-answering document-ai information-retrieval pdf-chat graph-rag chunking text-splitter",
     "tooling": "finetuning-llms fine-tuning-llm model-compression knowledge-distillation automl hyperparameter-optimization experiment-tracking "
         "feature-store data-annotation dvc model-registry unsloth",
     "coding-agents": "ai-code-assistant code-generation ai-code-generation ai-developer-tools claude-code-cli ai-programming code-assistant copilot-chat "
