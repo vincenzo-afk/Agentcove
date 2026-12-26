@@ -1,3 +1,4 @@
+import uuid
 from types import SimpleNamespace
 
 import httpx
@@ -34,3 +35,16 @@ async def test_what_people_change_in_the_address_is_no_error():
 
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
         assert [(await c.get(u)).json() for u in ("/?q=a%00b&page=7", "/?page=99999", "/?page=-3", "/?page=x", "/")] == [["ab", 7], ["", 200], ["", 1], ["", 1], ["", 1]]
+
+
+@pytest.mark.parametrize(("text", "status"), [("agents", 404), ("", 500)])
+async def test_an_id_python_refuses(text, status):
+    app = FastAPI()
+    app.add_exception_handler(ValueError, unreadable)
+
+    @app.get("/{id}")
+    async def one(id: str):
+        return uuid.UUID(text) if text else int("another mistake")
+
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app, raise_app_exceptions=False), base_url="http://t") as c:
+        assert (await c.get("/x")).status_code == status
