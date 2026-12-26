@@ -7,7 +7,7 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.shared import SHARED
+from app.api.shared import SHARED, page_up_to
 from app.arena import registry as reg
 from app.arena.board import Board
 from app.arena.store import SqlBoards
@@ -22,7 +22,7 @@ async def get_board(db: Annotated[AsyncSession, Depends(get_db_session, scope="f
 
 
 Arena = Annotated[Board, Depends(get_board)]
-Page = Annotated[int, Query(ge=1, le=2000)]
+Page = page_up_to(2000)
 Size = Annotated[int, Query(ge=1, le=100)]
 Slug = Annotated[str, Query(max_length=200)]
 Q = Annotated[str, Query(max_length=100)]

@@ -12,9 +12,9 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 log = logging.getLogger(__name__)
 
 
-async def unreadable(request: Request, exc: StatementError) -> JSONResponse:
-    """PostgreSQL puts everything of this kind in class 22. Anything else goes on and is a real failure."""
-    if not str(getattr(exc.orig, "sqlstate", None) or "").startswith("22"):
+async def unreadable(request: Request, exc: StatementError | ValueError) -> JSONResponse:
+    """PostgreSQL puts everything of this kind in class 22, and Python has a sentence for an id that is none. Anything else goes on and is a real failure."""
+    if not (str(getattr(getattr(exc, "orig", None), "sqlstate", None) or "").startswith("22") or str(exc) == "badly formed hexadecimal UUID string"):
         raise exc
     log.warning("unreadable input at %s: %s", request.scope.get("route") and request.scope["route"].path, type(exc).__name__)
     if request.path_params:
