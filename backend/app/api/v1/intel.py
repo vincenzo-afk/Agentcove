@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field, HttpUrl, field_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.shared import SHARED
+from app.api.shared import SHARED, page_up_to
 from app.core.clerk import InPerson, SignedIn
 from app.core.dependencies import get_db_session, require_scope
 from app.catalogue.connectors import SourceUnavailable
@@ -89,7 +89,7 @@ async def community_news(q: Annotated[str, Query(max_length=200)] = "",
 @router.get("/conferences", dependencies=SHARED)
 async def list_conferences(view: Literal["open", "upcoming", "past"] = "open",
                            q: Annotated[str, Query(max_length=100)] = "",
-                           page: Annotated[int, Query(ge=1, le=200)] = 1) -> dict[str, Any]:
+                           page: page_up_to(200) = 1) -> dict[str, Any]:
     """AI conferences with submission deadlines, from two open lists."""
     try:
         return await conferences.listing(view, q, page)
@@ -564,7 +564,7 @@ async def prices_for_hf(hf_id: str, db: DB) -> dict[str, Any]:
 # ------------------------------------------------------------------ market --
 @router.get("/hosts", dependencies=SHARED)
 async def list_hosts(q: Annotated[str, Query(max_length=100)] = "", sort: Literal["hosts", "price", "context", "name"] = "hosts",
-                     weights: Literal["", "open", "closed"] = "", page: Annotated[int, Query(ge=1, le=500)] = 1) -> dict[str, Any]:
+                     weights: Literal["", "open", "closed"] = "", page: page_up_to(500) = 1) -> dict[str, Any]:
     """Hosted models with the number of companies that serve each, and the cheapest of them."""
     from app.intel import market
 
@@ -590,7 +590,7 @@ async def hosts_of(key: str) -> dict[str, Any]:
 
 @router.get("/rent", dependencies=SHARED)
 async def list_rent(q: Annotated[str, Query(max_length=100)] = "", kind: Literal["", "on-demand", "spot", "marketplace", "community", "secure", "serverless", "reserved"] = "",
-                    memory: Annotated[int, Query(ge=0, le=2000)] = 0, page: Annotated[int, Query(ge=1, le=200)] = 1) -> dict[str, Any]:
+                    memory: Annotated[int, Query(ge=0, le=2000)] = 0, page: page_up_to(200) = 1) -> dict[str, Any]:
     """What a GPU costs by the hour at each cloud, the cheapest first."""
     from app.intel import market
 

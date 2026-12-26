@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ago } from "@/lib/intel";
+import { Ago } from "@/components/intel/Ago";
 import { hostOf, kindName, type Entry } from "@/lib/profiles";
 
 /** Links people wrote themselves: search engines are told not to count them. */
@@ -10,7 +10,7 @@ export function EntryRow({ e, by = true }: { e: Entry; by?: boolean }) {
     <li className="s-feed-item">
       <p className="s-item-top">
         <span>{kindName(e.kind)}</span>
-        <span>Published {ago(e.created_at)}</span>
+        <span>Published <Ago at={e.created_at} /></span>
       </p>
       <h3 className="s-feed-title">
         {e.agent_id ? (

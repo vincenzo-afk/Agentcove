@@ -25,16 +25,19 @@ async def client():
         pytest.skip(f"no database: {exc.__class__.__name__}")
     finally:
         await engine.dispose()
+    from app.core.database import close_connections
     from app.main import app
 
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app, raise_app_exceptions=False), base_url="http://test") as c:
         yield c
+    await close_connections()  # they belong to the loop of the test that opened them
 
 
 @pytest.mark.parametrize(("path", "status"), [
     ("/v1/intel/releases/agents", 404), ("/v1/marketplace/listings/agents", 404), (f"/v1/intel/releases/{uuid.uuid4()}", 404),
-    ("/v1/intel/releases/compare?a=gpu&b=gpu", 422), ("/v1/catalogue/suggest?q=a%00b", 422), ("/v1/profiles?q=a%00b", 422),
-    ("/v1/intel/prompts?q=a%00b", 422), ("/v1/public/agents?capability=a%00b", 422)])
+    ("/v1/intel/releases/compare?a=gpu&b=gpu", 422), ("/v1/catalogue/suggest?q=a%00b", 200), ("/v1/profiles?q=a%00b", 200),
+    ("/v1/intel/prompts?q=a%00b", 200), ("/v1/public/agents?capability=a%00b", 200),
+    ("/v1/catalogue/resources?category=models&page=99999", 200), ("/v1/intel/releases?page=none", 200)])
 async def test_an_answer_for_what_cannot_be_read(client, path, status):
     got = await client.get(path)
     assert got.status_code == status, got.text

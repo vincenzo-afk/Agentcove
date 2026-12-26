@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from sqlalchemy.exc import StatementError
 
-from app.api.bad_input import unreadable
+from app.api.bad_input import NoZeroCharacters, unreadable
 from app.api.mcp import router as mcp_router
 from app.api.v1.agents import router as agents_router
 from app.api.v1.catalogue import router as catalogue_router
@@ -86,6 +86,7 @@ app.add_middleware(
 
 # Payload size enforcement (must be added after CORS)
 app.add_middleware(PayloadSizeMiddleware)
+app.add_middleware(NoZeroCharacters)
 
 # Rate limiting middleware (must be added after CORS and payload size)
 app.add_middleware(RateLimitMiddleware)

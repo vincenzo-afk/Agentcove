@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ReactNode } from "react";
-import { ago, day, getAnnouncements, getPapers, getReleases, getTrends, varied } from "@/lib/intel";
+import { Ago } from "@/components/intel/Ago";
+import { day, getAnnouncements, getPapers, getReleases, getTrends, varied } from "@/lib/intel";
 
 function Column({ title, href, children }: { title: string; href: string; children: ReactNode }) {
   return (
@@ -35,7 +36,7 @@ export async function LiveNow() {
           {a.title}
         </a>
         <p className="s-muted">
-          {a.publisher} · {ago(a.published_at ?? a.discovered_at)}
+          {a.publisher} · <Ago at={a.published_at ?? a.discovered_at} />
         </p>
       </li>
     ));
@@ -75,7 +76,7 @@ export async function LiveNow() {
                 <Link href={`/releases/${r.id}`}>
                   {r.resource?.name} {r.tag}
                 </Link>
-                <p className="s-muted">{ago(r.published_at)}</p>
+                <p className="s-muted"><Ago at={r.published_at} /></p>
               </li>
             ))}
           </Column>
@@ -97,7 +98,7 @@ export async function LiveNow() {
             {papers.items.slice(0, 6).map((p) => (
               <li key={p.slug}>
                 <Link href={`/research/${p.slug}`}>{p.title}</Link>
-                <p className="s-muted">{ago(p.published_at)}</p>
+                <p className="s-muted"><Ago at={p.published_at} /></p>
               </li>
             ))}
           </Column>
