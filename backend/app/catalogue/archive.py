@@ -45,7 +45,8 @@ SOURCES = (OWN, "gitskills", "skills-2m", "mcptoplist", "huggingface-spaces", "h
            "github-index", "hostedmcp", "allagents", "tooldirectory",
            "arxiv", "paperswithcode", "pluginindex", "mcp-health", "presentofai", "united-compute", "agentstack", "curated",
            "pi-plugins", "aitoolbuzz", "ossinsight", "openalex", "aclanthology", "intelloro", "fastgpu",
-           "pypi-packages", "openreview", "skills-sh", "tanod")  # only add at the end: files hold the place in this list
+           "pypi-packages", "openreview", "skills-sh", "tanod",
+           "papercli", "neuronto", "agentskillshub")  # only add at the end: files hold the place in this list
 # Collections with a page for every entry; the entry carries its site, repository, licence and price.
 PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmcp.org/{}", "allagents": "https://allagents.app/agent/{}",
          "tooldirectory": "https://tooldirectory.ai/tools/{}", "arxiv": "https://arxiv.org/abs/{}", "pluginindex": "https://aipluginindex.com/{}",
@@ -55,7 +56,8 @@ PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmc
          "aitoolbuzz": "https://aitoolbuzz.com/{}",
          "openalex": "https://doi.org/{}", "aclanthology": "https://aclanthology.org/{}/", "intelloro": "https://intelloro.com/{}", "fastgpu": "https://fastgpu.co/dataset",
          "pypi-packages": "https://pypi.org/project/{}/", "openreview": "https://openreview.net/forum?id={}", "skills-sh": "https://skills.sh/{}",
-         "tanod": "https://registry.modelcontextprotocol.io/?q={}"}
+         "tanod": "https://registry.modelcontextprotocol.io/?q={}", "papercli": "https://huggingface.co/datasets/GenAI4ELab/papercli-papers",
+         "neuronto": "https://huggingface.co/datasets/AgenticResourceDiscovery/verified-mcp-tools", "agentskillshub": "https://github.com/{}"}
 KINDS = tuple(sorted(BY_SLUG))
 SEP = "\x1f"
 # Shared beginnings and endings: short texts hardly shrink without a common vocabulary.
@@ -399,10 +401,14 @@ def go_on(result: dict[str, Any], subcategory: str | None, sort: str) -> dict[st
     return extend(result, asked["category"], asked["text"] or "", sort=sort, narrowed=narrowed)
 
 
+def entry(slug: str) -> Entry | None:
+    return next(entries([rec] if (rec := get(slug)) else []), None)
+
+
 def detail(slug: str) -> dict[str, Any] | None:
     from app.catalogue import service
 
-    found = next(entries([rec] if (rec := get(slug)) else []), None)
+    found = entry(slug)
     if found is None:
         return None
     _, alike = page(found["resource_type"], found["name"].replace("-", " "), 0, 7)

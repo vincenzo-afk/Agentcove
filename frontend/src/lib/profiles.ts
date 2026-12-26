@@ -86,10 +86,11 @@ export function guess(link: string): { name: string; kind?: string } | null {
   return { name: nice(parts[parts.length - 1].replace(/\.\w{2,5}$/, "")) };
 }
 
-/** Never cached: someone who just published expects to see it. `null` is "not found", `undefined` "no answer". */
-async function get<T>(path: string): Promise<T | null | undefined> {
+/** Not kept unless `keep` says for how many seconds: someone who just published expects to see it.
+ *  `null` is "not found", `undefined` "no answer". */
+async function get<T>(path: string, keep = 0): Promise<T | null | undefined> {
   try {
-    const resp = await fetch(`${CATALOGUE_API}/profiles${path}`, { cache: "no-store" });
+    const resp = await fetch(`${CATALOGUE_API}/profiles${path}`, keep ? { next: { revalidate: keep } } : { cache: "no-store" });
     if (resp.status === 404) return null;
     return resp.ok ? await readJson<T>(resp) : undefined;
   } catch {
@@ -98,4 +99,4 @@ async function get<T>(path: string): Promise<T | null | undefined> {
 }
 export const getProfile = (handle: string) => get<Profile>(`/${encodeURIComponent(handle)}`);
 export const getEntry = (id: string) => get<Entry>(`/entries/${encodeURIComponent(id)}`);
-export const getEntries = (query = "") => get<List<Entry>>(`/entries${query}`);
+export const getEntries = (query = "", keep = 0) => get<List<Entry>>(`/entries${query}`, keep);

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { moveOldSignIns } from "@/lib/session";
 import { ScrollEffects } from "@/components/site/Effects";
+import { Farewell, InLight } from "@/components/site/Farewell";
 import { Logo } from "@/components/site/Logo";
 import { Signs } from "@/components/site/Live";
 import { RouteProgress } from "@/components/site/Loader";
@@ -246,6 +247,7 @@ export default function SiteChrome({ children, stars }: { children: ReactNode; s
   return (
     <div className="s-root">
       <ScrollEffects />
+      <Farewell />
       <a href="#content" className="s-skip">
         Skip to the page
       </a>
@@ -271,6 +273,7 @@ export default function SiteChrome({ children, stars }: { children: ReactNode; s
               <circle cx="10" cy="6.75" r="3.5" />
               <path d="M3.25 17.25c.6-3.6 3.3-5.25 6.75-5.25s6.15 1.65 6.75 5.25" strokeLinecap="round" />
             </svg>
+            <InLight />
             <span>For you</span>
           </Link>
           <Star stars={stars} />

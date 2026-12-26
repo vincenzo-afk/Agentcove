@@ -5684,7 +5684,7 @@ ul.s-tags { list-style: none; padding: 0; }
   background: radial-gradient(circle at 50% 45%, rgb(255 255 255 / 0.07), transparent 62%);
 }
 .s-door-scene canvas,
-.s-welcome canvas {
+.s-curtain canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -5703,26 +5703,99 @@ ul.s-tags { list-style: none; padding: 0; }
   pointer-events: none;
   animation: s-rise 0.4s both;
 }
-.s-welcome {
-  position: relative;
+.s-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
   display: grid;
   place-items: end center;
-  width: 100%;
-  min-height: 26rem;
-  margin-top: 2rem;
-  padding: 2rem;
-  border: 0;
-  background: none;
-  color: #fff;
-  font: inherit;
+  padding: 2rem 1.25rem clamp(3rem, 14vh, 8rem);
+  background: radial-gradient(circle at 50% 45%, #1b1b1b, #000 62%);
   cursor: pointer;
+  animation: s-curtain-close 0.55s cubic-bezier(0.7, 0, 0.2, 1) both;
 }
-.s-welcome span {
+.s-curtain p {
   position: relative;
-  font-size: clamp(1.6rem, 4vw, 2.6rem);
+  margin: 0;
+  color: #fff;
+  font-size: clamp(2rem, 7vw, 4.5rem);
   font-weight: 800;
-  letter-spacing: -0.03em;
-  animation: s-rise 0.6s 0.35s both;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.s-curtain p span {
+  display: inline-block;
+  white-space: pre;
+  animation: s-word 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.s-curtain.is-opening {
+  pointer-events: none;
+  mask: radial-gradient(circle at 50% 45%, transparent var(--hole), #000 calc(var(--hole) + 2px));
+  animation: s-curtain-open 0.7s cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+.s-curtain.is-opening p {
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+@keyframes s-curtain-close {
+  from {
+    clip-path: circle(0 at 50% 45%);
+  }
+  to {
+    clip-path: circle(150vmax at 50% 45%);
+  }
+}
+/* a hole that grows from the middle until nothing of the curtain is left */
+@property --hole {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes s-curtain-open {
+  from {
+    --hole: 0px;
+  }
+  to {
+    --hole: 120vmax;
+    visibility: hidden;
+  }
+}
+@keyframes s-word {
+  from {
+    opacity: 0;
+    transform: translateY(0.6em) rotate(3deg);
+    filter: blur(8px);
+  }
+}
+.s-you {
+  position: relative;
+}
+.s-in-light {
+  position: absolute;
+  top: -0.2rem;
+  right: -0.3rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 2px solid #000;
+  border-radius: 50%;
+  background: #fff;
+  box-sizing: content-box;
+  animation: s-pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.s-in-light::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #fff;
+  animation: s-ping 1.2s ease-out 0.4s 2 both;
+}
+@keyframes s-pop {
+  from {
+    transform: scale(0);
+  }
 }
 @keyframes s-rise {
   from {
@@ -5749,9 +5822,19 @@ ul.s-tags { list-style: none; padding: 0; }
   .s-door-who::before,
   .s-door-steps li,
   .s-door-scene p,
-  .s-welcome span {
+  .s-door,
+  .s-door::before,
+  .s-door-form > *,
+  .s-curtain,
+  .s-curtain p span,
+  .s-in-light,
+  .s-in-light::after,
+  .s-door-form [class*="cl-"] {
     transition: none;
     animation: none;
+  }
+  .s-curtain.is-opening {
+    display: none;
   }
 }
 .s-clerk {
@@ -5909,5 +5992,76 @@ ul.s-tags { list-style: none; padding: 0; }
 @media (min-width: 821px) and (max-width: 970px) {
   .s-star {
     display: none; /* no room; the footer has the link too */
+  }
+}
+
+/* ---- the door: it comes in piece by piece, a light runs along its edge while somebody types ---- */
+@property --round {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.s-door {
+  position: relative;
+}
+.s-door::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: conic-gradient(from var(--round), transparent 0 62%, #fff 82%, transparent 96%);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+.s-door:focus-within::before {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .s-door {
+    animation: s-door-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .s-door:focus-within::before {
+    animation: s-round 3.6s linear infinite;
+  }
+  .s-door-form > * {
+    animation: s-rise 0.5s 0.15s both;
+  }
+  .s-door-form > :nth-child(2) {
+    animation-delay: 0.25s;
+  }
+  .s-door-form .cl-formFieldErrorText,
+  .s-door-form .cl-alert {
+    animation: s-shake 0.45s both;
+  }
+  .s-door-form .cl-otpCodeFieldInput {
+    transition: transform 0.2s cubic-bezier(0.2, 1.6, 0.4, 1);
+  }
+  .s-door-form .cl-otpCodeFieldInput:not([value=""]) {
+    transform: scale(1.08);
+  }
+}
+@keyframes s-round {
+  to {
+    --round: 360deg;
+  }
+}
+@keyframes s-door-in {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.985);
+  }
+}
+@keyframes s-shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
   }
 }

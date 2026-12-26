@@ -33,6 +33,9 @@ Read here, each named with its listings and in docs/CATALOGUE.md:
   ACL Anthology (CC BY 4.0)        papers about language, by KRLabsOrg
   Intelloro (CC BY 4.0)            AI products and agents
   FastGPU (CC BY 4.0)              which cloud rents out which GPU
+  papercli (CC BY 4.0)             papers of fourteen conferences and journals, by GenAI4E Lab
+  Neuronto (CC BY 4.0)             MCP servers with the tools they name themselves
+  Agent Skills Hub (CC BY 4.0)     repositories of skills and servers, with the result of a safety scan
 """
 
 from __future__ import annotations
@@ -120,6 +123,9 @@ PYPI = "hf://datasets/semvec/pypi-packages/packages_data/*.parquet"
 REVIEWED = "hf://datasets/creativityschapiro/openreview_raw/data/*.parquet"
 SKILLS_SH = "https://huggingface.co/datasets/tickleliu/all-skills-from-skills-sh/resolve/main/skills.sh.jsonl"
 TANOD = "https://huggingface.co/datasets/tanod/mcp-registry-servers/resolve/main/mcp-registry-servers.csv"
+VENUES = "hf://datasets/GenAI4ELab/papercli-papers/browse/*/*.parquet"
+VERIFIED = "https://huggingface.co/datasets/AgenticResourceDiscovery/verified-mcp-tools/resolve/main/"
+GRADES = "hf://datasets/jasonzhuyansen/agent-skills-security-grades/agent-skills-security-grades.parquet"
 ABOUT_AI = r"(^| )(cs\.(AI|CL|CV|LG|MA|NE|RO)|stat\.ML)( |$)"
 PRODUCTS = {"agents", "browsers", "coding-agents", "compute", "evaluation", "low-code", "memory", "observability", "orchestration", "providers", "rag", "security",
             "tooling", "ui", "vector-databases", "voice", "workflows"}
@@ -533,6 +539,55 @@ def tanod(known: Known) -> Iterator[tuple[float, Out]]:
             yield 0, ("mcp-servers", "tanod", 0, tidy(title or short, 90), name, repo.partition("/")[0] or maker, tidy(about), (None, link, None, None))
 
 
+def venues(known: Known) -> Iterator[tuple[float, Out]]:
+    """Papers of the large conferences, linked to the page of the conference itself."""
+    for venue, year, name, about, link in rows(f"SELECT venue, year, title, left(snippet, 500), url FROM '{VENUES}' WHERE url LIKE 'https://%' AND title NOT LIKE 'Proceedings of%' ORDER BY url"):
+        name, text = tidy(_plain(name), 200), tidy(_plain(about), 200)
+        if len(name) > 12 and year and _title(name) not in known.titles:
+            known.titles.add(_title(name))
+            yield (year - 2000) * 12, ("research", "papercli", 0, name, link, None, text if len(text) > 40 else f"Paper at {venue} {year}.", (link, None, None, "free"))
+
+
+def verified(known: Known) -> Iterator[tuple[float, Out]]:
+    """Servers that were asked which tools they have. What they answered says more than any directory."""
+    tools: defaultdict[str, list[str]] = defaultdict(list)
+    for server, tool in rows(f"SELECT server, tool FROM read_json('{whole(VERIFIED + 'tools.jsonl.gz')}', format='newline_delimited', columns={{server: 'VARCHAR', tool: 'VARCHAR'}}) WHERE length(tool) < 60"):
+        if len(tools[server]) < 5:
+            tools[server].append(tool)
+    per: Counter[str] = Counter()
+    for r in _lines(VERIFIED + "servers.jsonl.gz"):
+        _, _, maker, _, short, *_ = (*str(r["server"]).split(":"), *[""] * 5)
+        host, name, n = host_of(r["endpoint"]), tidy(r["name"].rpartition("/")[2] or short, 90), r["tools"] or 0
+        if r["outcome"] not in ("answers", "sign_in") or not maker or not name or host.endswith((".trycloudflare.com", ".ngrok-free.app", "github.com")) or f"mcp-registry|{maker}/{short}".lower() in known.ids:
+            continue
+        names = tools.get(r["server"], [])
+        if r["outcome"] == "answers" and not names:
+            continue
+        operator = ".".join(host.split(".")[-2:])
+        per[operator] += 1
+        if per[operator] > PER_REPOSITORY or not known.mark("mcp-servers", "mcp-registry", f"{maker}/{short}", name, None):
+            continue
+        about = f"MCP server at {host}. It has {n} tool{'s' if n != 1 else ''}: {', '.join(names)}{' and more' if n > len(names) else ''}." if names else f"MCP server at {host}. It answers, and asks you to sign in."
+        yield n - 10**9, ("mcp-servers", "neuronto", 0, name, f"{maker}/{short}", maker, tidy(about), (f"https://{host}", None, None, None))
+
+
+GRADED = {"mcp-server": ("mcp-servers", "an MCP server"), "claude-skill": ("skills", "a skill for Claude"), "codex-skill": ("skills", "a skill for Codex"), "agent-tool": ("tools", "a tool for AI agents")}
+SAID = {"safe": "found nothing serious", "caution": "advises care", "unsafe": "calls it UNSAFE", "reject": "warns against using it"}
+
+
+def graded(known: Known) -> Iterator[tuple[float, Out]]:
+    """Repositories of skills and servers that Agent Skills Hub scanned. Those it did not scan say nothing and are left out."""
+    for repo, category, stars, grade, language, licence in rows(
+            f"SELECT repo_full_name, category, stars, security_grade, language, license FROM '{GRADES}' WHERE security_grade IN ('safe', 'caution', 'unsafe', 'reject') ORDER BY stars DESC, repo_full_name"):
+        kind, what = GRADED.get(category, ("", ""))
+        maker, _, name = repo.partition("/")
+        link = f"https://github.com/{repo}"
+        if not kind or any(repo.lower() in seen for seen in known.repos.values()) or not known.mark(kind, "github", repo, name, link):
+            continue
+        about = f"Listed by Agent Skills Hub as {what}{f', written in {language}' if language else ''}. Its safety scan {SAID[grade]} (July 2026)."
+        yield stars / 100 - 10**6, (kind, "agentskillshub", stars, tidy(name, 90), repo, maker, about, (link, link, None if licence in (None, "NOASSERTION") else tidy(licence, 40), "free"))
+
+
 def _title(text: str) -> int:
     return hash(re.sub(r"\W+", "", text.lower()))
 
@@ -821,11 +876,11 @@ def main(export: Path, target: Path) -> None:
         if row[1] != archive.OWN:
             found[row[0]].append((rank, row))
     log("found lately", len(late), folded)
-    for part in (hosted, plugin_index, servers, answering, hub, plugins, lists, projects, github, newer, packages, tanod, pi, directories, companies, intelloro, buzz, offers, more_offers, papers, articles, reviewed, skills):
+    for part in (hosted, plugin_index, servers, answering, hub, plugins, lists, projects, github, newer, packages, tanod, verified, graded, pi, directories, companies, intelloro, buzz, offers, more_offers, papers, articles, reviewed, venues, skills):
         n = 0
         for rank, row in part(known):
             found[row[0]].append((rank, row))
-            if part not in (lists, projects, github, newer, packages, tanod, answering):
+            if part not in (lists, projects, github, newer, packages, tanod, verified, graded, answering):
                 remember(known, row)
             n += 1
         log(part.__name__, n)

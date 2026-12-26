@@ -71,3 +71,10 @@ allows fewer people. `CLERK_AUTHORIZED_PARTIES` names further addresses of your 
 | Without NATS | Tasks go over HTTPS, or wait until the agent fetches them |
 | Size | Everything gathered does not fit into half a gigabyte. `--most` says how many listings to take, spread over all categories. Sources are no longer read once the database holds 430 MB |
 | First visit | After a quiet time the first request waits while the server starts |
+
+## What is kept near the visitors
+
+Pages are the same for everybody, because signing in happens in the browser. `frontend/next.config.js` lets Vercel's network
+keep a page for a minute and show the older copy for up to six hours while it fetches the next one. Pages that show what
+somebody has just published or taken down (`/u/`, `/p/`, `/published`) are never kept. Public reads of the API are kept for
+five minutes, see `backend/app/api/shared.py`; anything asked with a sign-in or a key is not. A new deployment starts empty.

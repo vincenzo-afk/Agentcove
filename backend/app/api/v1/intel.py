@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field, HttpUrl, field_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.shared import SHARED
 from app.core.clerk import InPerson, SignedIn
 from app.core.dependencies import get_db_session, require_scope
 from app.catalogue.connectors import SourceUnavailable
@@ -36,7 +37,7 @@ def _found(value: Any, what: str) -> Any:
 
 
 # ---------------------------------------------------------------- research --
-@router.get("/papers")
+@router.get("/papers", dependencies=SHARED)
 async def list_papers(
     db: DB, q: Annotated[str, Query(max_length=200)] = "", topic: str | None = None,
     author: Annotated[str | None, Query(max_length=100)] = None, has_code: bool | None = None,
@@ -85,7 +86,7 @@ async def community_news(q: Annotated[str, Query(max_length=200)] = "",
         raise HTTPException(400, str(exc)) from exc
 
 
-@router.get("/conferences")
+@router.get("/conferences", dependencies=SHARED)
 async def list_conferences(view: Literal["open", "upcoming", "past"] = "open",
                            q: Annotated[str, Query(max_length=100)] = "",
                            page: Annotated[int, Query(ge=1, le=200)] = 1) -> dict[str, Any]:
@@ -96,13 +97,13 @@ async def list_conferences(view: Literal["open", "upcoming", "past"] = "open",
         raise HTTPException(503, "The conference list cannot be reached right now") from exc
 
 
-@router.get("/papers/{slug}")
+@router.get("/papers/{slug}", dependencies=SHARED)
 async def get_paper(slug: str, db: DB) -> dict[str, Any]:
     return _found(await papers.get(db, slug), "paper")
 
 
 # ------------------------------------------------------------------- feed --
-@router.get("/new")
+@router.get("/new", dependencies=SHARED)
 async def new_this_week(
     db: DB, window: Literal["today", "week", "month"] = "week",
     view: Literal["released", "listed", "updated", "papers", "releases", "community"] = "released",
@@ -116,13 +117,13 @@ async def new_this_week(
     return out
 
 
-@router.get("/report")
+@router.get("/report", dependencies=SHARED)
 async def ecosystem_report(db: DB, period: Literal["week", "month"] = "week") -> dict[str, Any]:
     return await feed.report(db, period)
 
 
 # --------------------------------------------------------------- releases --
-@router.get("/releases")
+@router.get("/releases", dependencies=SHARED)
 async def list_releases(
     db: DB, days: Annotated[int, Query(ge=1, le=365)] = 30, category: str | None = None,
     flag: Literal["breaking", "security", "deprecation", "migration"] | None = None,
@@ -133,7 +134,7 @@ async def list_releases(
                                  publisher=publisher, slugs=slugs.split(",") if slugs else None, latest=latest, page=page)
 
 
-@router.get("/releases/compare")
+@router.get("/releases/compare", dependencies=SHARED)
 async def compare_releases(a: str, b: str, db: DB) -> dict[str, Any]:
     try:
         out = await releases.compare(db, a, b)
@@ -144,7 +145,7 @@ async def compare_releases(a: str, b: str, db: DB) -> dict[str, Any]:
     return out
 
 
-@router.get("/releases/{release_id}")
+@router.get("/releases/{release_id}", dependencies=SHARED)
 async def get_release(release_id: str, db: DB) -> dict[str, Any]:
     try:
         out = await releases.get(db, release_id)
@@ -154,30 +155,30 @@ async def get_release(release_id: str, db: DB) -> dict[str, Any]:
 
 
 # ----------------------------------------------------------------- trends --
-@router.get("/trends")
+@router.get("/trends", dependencies=SHARED)
 async def get_trends(db: DB, days: Annotated[int, Query(ge=1, le=90)] = 7,
                      category: str | None = None) -> dict[str, Any]:
     return await trends.overview(db, days=days, category=category)
 
 
-@router.get("/trends/resource/{slug}")
+@router.get("/trends/resource/{slug}", dependencies=SHARED)
 async def resource_trend(slug: str, db: DB, days: Annotated[int, Query(ge=7, le=365)] = 180) -> dict[str, Any]:
     return {"slug": slug, "metrics": trends.METRICS, "series": await trends.history(db, slug, days)}
 
 
 # ---------------------------------------------------------- model history --
-@router.get("/model-history")
+@router.get("/model-history", dependencies=SHARED)
 async def model_families(db: DB, q: Annotated[str, Query(max_length=100)] = "") -> dict[str, Any]:
     return {"items": await feed.families(db, q)}
 
 
-@router.get("/model-history/family")
+@router.get("/model-history/family", dependencies=SHARED)
 async def model_family(db: DB, base: Annotated[str, Query(min_length=3, max_length=200)]) -> dict[str, Any]:
     return _found(await feed.family(db, base), "model family")
 
 
 # ---------------------------------------------------------------- prompts --
-@router.get("/prompts")
+@router.get("/prompts", dependencies=SHARED)
 async def list_prompts(
     db: DB, q: Annotated[str, Query(max_length=200)] = "", category: str | None = None,
     complexity: Literal["basic", "intermediate", "advanced"] | None = None, output_format: str | None = None,
@@ -190,7 +191,7 @@ async def list_prompts(
                                 min_helpful=min_helpful, page=page)
 
 
-@router.get("/prompts/{slug}/compare")
+@router.get("/prompts/{slug}/compare", dependencies=SHARED)
 async def compare_prompt_versions(slug: str, db: DB, a: Annotated[int, Query(ge=1)],
                                   b: Annotated[int, Query(ge=1)]) -> dict[str, Any]:
     p = await prompts.get(db, slug)
@@ -203,7 +204,7 @@ async def compare_prompt_versions(slug: str, db: DB, a: Annotated[int, Query(ge=
     return {"slug": slug, "title": p.title, "old": old, "new": new, "lines": prompts.diff(old["content"], new["content"])}
 
 
-@router.get("/prompts/{slug}")
+@router.get("/prompts/{slug}", dependencies=SHARED)
 async def get_prompt(slug: str, db: DB) -> dict[str, Any]:
     p = await prompts.get(db, slug)
     if p is None:
@@ -304,7 +305,7 @@ async def report_prompt(slug: str, body: ReportIn, db: DB) -> dict[str, str]:
 
 
 # ------------------------------------------------------------- hackathons --
-@router.get("/hackathons")
+@router.get("/hackathons", dependencies=SHARED)
 async def list_hackathons(
     db: DB, view: Literal["upcoming", "active", "closing-soon", "new", "past", "all"] = "upcoming",
     q: Annotated[str, Query(max_length=200)] = "", country: str | None = None, city: str | None = None,
@@ -318,7 +319,7 @@ async def list_hackathons(
                                    organizer_type=organizer_type, theme=theme, min_prize=min_prize, page=page)
 
 
-@router.get("/hackathons.ics")
+@router.get("/hackathons.ics", dependencies=SHARED)
 async def hackathons_calendar(db: DB, slug: str | None = None) -> Response:
     if slug:
         one = await hackathons.get(db, slug)
@@ -330,7 +331,7 @@ async def hackathons_calendar(db: DB, slug: str | None = None) -> Response:
                     headers={"Content-Disposition": 'attachment; filename="hackathons.ics"'})
 
 
-@router.get("/hackathons/{slug}")
+@router.get("/hackathons/{slug}", dependencies=SHARED)
 async def get_hackathon(slug: str, db: DB) -> dict[str, Any]:
     return _found(await hackathons.get(db, slug), "event")
 
@@ -528,7 +529,7 @@ async def remove_push(body: PushOut, db: DB, row: Account) -> dict[str, Any]:
 
 
 # ----------------------------------------------------------------- pricing --
-@router.get("/prices")
+@router.get("/prices", dependencies=SHARED)
 async def list_prices(db: DB, q: Annotated[str, Query(max_length=100)] = "",
                       sort: Literal["name", "input", "output", "context"] = "name") -> dict[str, Any]:
     from app.intel import pricing
@@ -536,14 +537,14 @@ async def list_prices(db: DB, q: Annotated[str, Query(max_length=100)] = "",
     return await pricing.current(db, q=q, sort=sort)
 
 
-@router.get("/prices/changes")
+@router.get("/prices/changes", dependencies=SHARED)
 async def price_changes(db: DB, limit: Annotated[int, Query(ge=1, le=200)] = 50) -> dict[str, Any]:
     from app.intel import pricing
 
     return {"items": await pricing.recent_changes(db, limit)}
 
 
-@router.get("/prices/model/{model_id:path}")
+@router.get("/prices/model/{model_id:path}", dependencies=SHARED)
 async def price_history(model_id: str, db: DB) -> dict[str, Any]:
     from app.intel import pricing
 
@@ -553,7 +554,7 @@ async def price_history(model_id: str, db: DB) -> dict[str, Any]:
     return {"model_id": model_id, "history": rows}
 
 
-@router.get("/prices/hf/{hf_id:path}")
+@router.get("/prices/hf/{hf_id:path}", dependencies=SHARED)
 async def prices_for_hf(hf_id: str, db: DB) -> dict[str, Any]:
     from app.intel import pricing
 
@@ -561,7 +562,7 @@ async def prices_for_hf(hf_id: str, db: DB) -> dict[str, Any]:
 
 
 # ----------------------------------------------------------- announcements --
-@router.get("/announcements")
+@router.get("/announcements", dependencies=SHARED)
 async def list_announcements(db: DB, publisher: str | None = None,
                              kind: Literal["official", "press"] | None = None, q: Annotated[str, Query(max_length=200)] = "",
                              page: Page = 1) -> dict[str, Any]:

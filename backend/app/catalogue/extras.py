@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.catalogue.identity import slugify, verification_summary
-from app.catalogue import facts
+from app.catalogue import archive, facts
 from app.catalogue.query import ParsedQuery
 from app.catalogue.service import _fits_first, card, facet_condition, range_condition
 from app.models.catalogue import CatalogueResource
@@ -37,7 +38,7 @@ def _attr_value(value: Any) -> Any:
     return ", ".join(map(str, value)) if isinstance(value, list) else value
 
 
-def compare_rows(resources: list[CatalogueResource]) -> list[dict[str, Any]]:
+def compare_rows(resources: Sequence[Any]) -> list[dict[str, Any]]:
     """One row per field present on any resource; `differs` marks rows worth reading."""
     rows: list[dict[str, Any]] = []
     for key, label in COMPARE_FIELDS:
@@ -61,10 +62,11 @@ def compare_rows(resources: list[CatalogueResource]) -> list[dict[str, Any]]:
 
 async def compare(db: AsyncSession, slugs: list[str]) -> dict[str, Any]:
     slugs = list(dict.fromkeys(s for s in slugs if s))[:MAX_COMPARE]
-    found = {
-        r.slug: r
-        for r in (await db.execute(select(R).where(R.slug.in_(slugs), R.hidden.is_(False)))).scalars().all()
-    }
+    rows = (await db.execute(select(R).where(R.slug.in_(slugs)))).scalars().all()
+    found: dict[str, Any] = {r.slug: r for r in rows if not r.hidden}
+    for slug in set(slugs) - {r.slug for r in rows}:
+        if e := await run_in_threadpool(archive.entry, slug):
+            found[slug] = e
     ordered = [found[s] for s in slugs if s in found]
     return {
         "resources": [card(r) for r in ordered],
