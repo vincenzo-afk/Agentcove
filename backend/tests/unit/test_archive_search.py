@@ -138,6 +138,28 @@ def test_small_clouds_once(build, monkeypatch):
     assert [r[3] for _, r in build.small_clouds(build.Known())] == ["H100 at RunPod"]
 
 
+def test_machines_of_the_clouds_themselves(build, monkeypatch):
+    def down():
+        yield {"id": "a.1", "gpu": "H100", "count": 8, "cores": 96, "memory": "768 GB", "site": "https://a.b/"}
+        raise OSError("down")
+
+    monkeypatch.setattr(build, "CLOUDS", {"aws": ("Amazon", down), "azure": ("Azure", lambda: iter([{"id": "Standard_NC24ads_A100_v4", "gpu": "A100", "cores": "24", "site": "https://c.d/"}])),
+                                          "akamai": ("Akamai", lambda: iter([{"id": "g1", "name": "RTX4000 Ada x1 Small", "gpu": "RTX4000 Ada", "count": 1, "site": "https://e.f/"}]))})
+    rows = [r for _, r in build.machines(build.Known())]
+    assert [r[3] for r in rows] == ["a.1 (H100) at Amazon", "NC24ads A100 v4 (A100) at Azure", "RTX4000 Ada x1 Small at Akamai"]  # what was read before a cloud failed is kept
+    assert rows[0][6] == "Rent a machine at Amazon with 8 H100 GPUs, 96 processor cores and 768 GB of memory. Its name there is a.1."
+    assert "one RTX4000 Ada GPU." in rows[2][6] and {r[0] for r in rows} == {"compute"}
+
+
+def test_azure_names_its_chips(build, monkeypatch):
+    names = ["Standard_NC24ads_A100_v4", "Standard_NC24ads_A100_v4", "Standard_NC16as_T4_v3", "Standard_NC128ds_xl_RTXPRO6000BSE_v6", "Standard_NC12_Promo", "Standard_NC6s_v3", "Standard_ND96isr_MI300X_v5"]
+    pages = [{"Items": [{"armSkuName": n} for n in names], "NextPageLink": "https://prices.azure.com/api?$filter=a b&$skip=1000"}, {"Items": [], "NextPageLink": None}]
+    asked = []
+    monkeypatch.setattr(build, "_get", lambda url: asked.append(url) or json.dumps(pages.pop(0)).encode())
+    assert [x["gpu"] for x in build._azure()] == ["A100", "T4", "RTX PRO 6000", "MI300X"]
+    assert " " not in asked[1]
+
+
 def test_whole_shops(build, monkeypatch):
     def x(ref, about, **more):
         return {"id": ref, "name": ref, "about": about, "rank": 1, **more}

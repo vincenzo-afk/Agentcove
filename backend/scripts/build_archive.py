@@ -1046,6 +1046,101 @@ def small_clouds(known: Known) -> Iterator[tuple[float, Out]]:
             yield 0, ("compute", source, 0, tidy(name, 90), re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-"), r["provider"], f"Rent the {r['gpu']} at {r['provider']}, paid by the hour.", (site, None, None, "usage-based"))
 
 
+AMAZON = "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.csv"
+AZURE = "https://prices.azure.com/api/retail/prices?$filter=serviceName%20eq%20%27Virtual%20Machines%27%20and%20priceType%20eq%20%27Consumption%27%20and%20contains(armSkuName,%27Standard_N%27)"
+AMAZON_CHIPS = {"p2": "K80", "p3": "V100", "p3dn": "V100", "p4d": "A100", "p4de": "A100", "p5": "H100", "p5e": "H200", "p5en": "H200", "p6-b200": "B200", "p6-b300": "B300", "g3": "M60", "g3s": "M60",
+                "g4dn": "T4", "g4ad": "Radeon Pro V520", "g5": "A10G", "g5g": "T4G", "g6": "L4", "gr6": "L4", "g6e": "L40S", "trn1": "Trainium", "trn1n": "Trainium", "trn2": "Trainium2",
+                "inf1": "Inferentia", "inf2": "Inferentia2"}
+
+
+def _amazon() -> Iterator[dict]:
+    """Amazon has one file for everything it rents out in a region, too long to hold at once."""
+    import csv
+    import io
+    import urllib.request
+
+    with urllib.request.urlopen(urllib.request.Request(AMAZON, headers={"User-Agent": "InterAgentProtocol-catalogue"}), timeout=120) as answer:  # noqa: S310 - a fixed https address
+        lines = io.TextIOWrapper(answer, "utf-8")
+        for _ in range(5):  # about the file itself
+            lines.readline()
+        seen = set()
+        for r in csv.DictReader(lines):
+            name = str(r.get("Instance Type") or "")
+            family = name.partition(".")[0]
+            if "." not in name or name in seen or not re.fullmatch(r"[1-9]\d*", r.get("GPU") or ""):
+                continue
+            seen.add(name)
+            yield {"id": name, "gpu": AMAZON_CHIPS.get(family, ""), "count": int(r["GPU"]), "cores": r["vCPU"], "memory": r["Memory"].replace(".0 ", " ").replace("GiB", "GB"), "site": f"https://aws.amazon.com/ec2/instance-types/{family.partition('-')[0]}/"}
+
+
+def _azure() -> Iterator[dict]:
+    address, seen = AZURE, set()
+    for _ in range(60):
+        page = json.loads(_get(address))
+        for x in page["Items"]:
+            name = str(x["armSkuName"])
+            chip = re.search(r"_(RTXPRO6000|GB\d+|MI\d+X|[AHTVB]\d{1,3})(?=[A-Z_]|$)", name)
+            if chip and name not in seen and not name.endswith("_Promo"):
+                seen.add(name)
+                cores = re.search(r"_N[A-Z]+(\d+)", name)
+                yield {"id": name, "gpu": chip[1].replace("RTXPRO", "RTX PRO "), "cores": cores[1] if cores else None,
+                       "site": "https://learn.microsoft.com/azure/virtual-machines/sizes/overview"}
+        address = str(page.get("NextPageLink") or "").replace(" ", "%20")
+        if not address.startswith("https://prices.azure.com/"):
+            return
+
+
+def _akamai() -> Iterator[dict]:
+    for x in json.loads(_get("https://api.linode.com/v4/linode/types?page_size=500"))["data"]:
+        if x["gpus"]:
+            chip = re.search(r"RTX\s?\w+(?: Ada)?", x["label"])
+            yield {"id": x["id"], "name": x["label"], "gpu": chip[0] if chip else "", "count": x["gpus"], "cores": x["vcpus"], "memory": f"{x['memory'] // 1024} GB", "site": "https://www.linode.com/pricing/"}
+
+
+def _scaleway() -> Iterator[dict]:
+    seen = set()
+    for zone in ("fr-par-1", "fr-par-2", "nl-ams-1", "pl-waw-2"):
+        for name, x in json.loads(_get(f"https://api.scaleway.com/instance/v1/zones/{zone}/products/servers?per_page=100"))["servers"].items():
+            if x.get("gpu") and name not in seen and not x.get("end_of_service"):
+                seen.add(name)
+                yield {"id": name, "gpu": (x.get("gpu_info") or {}).get("gpu_name") or "", "count": x["gpu"], "cores": x["ncpus"], "memory": f"{x['ram'] // 2**30} GB", "site": "https://www.scaleway.com/en/gpu-instances/"}
+
+
+def _vultr() -> Iterator[dict]:
+    for x in json.loads(_get("https://api.vultr.com/v2/plans?type=vcg&per_page=500"))["plans"]:
+        yield {"id": x["id"], "gpu": x["gpu_type"].replace("NVIDIA_", "").replace("_", " "), "count": x.get("gpu_count") or 0, "cores": x["vcpu_count"], "memory": f"{x['ram'] // 1024} GB", "site": "https://www.vultr.com/products/cloud-gpu/"}
+
+
+CLOUDS = {"aws": ("Amazon", _amazon), "azure": ("Azure", _azure), "akamai": ("Akamai", _akamai), "scaleway": ("Scaleway", _scaleway), "vultr": ("Vultr", _vultr)}
+
+
+def ask_clouds() -> dict[str, list[dict]]:
+    def read(cloud: str) -> list[dict]:
+        out: list[dict] = []
+        try:
+            out.extend(CLOUDS[cloud][1]())
+        except (OSError, ValueError, KeyError, TypeError, HTTPException) as exc:
+            log("not all of", cloud, exc)
+        return out
+
+    with ThreadPoolExecutor(len(CLOUDS)) as each:
+        return dict(zip(CLOUDS, each.map(read, CLOUDS), strict=True))
+
+
+def machines(known: Known) -> Iterator[tuple[float, Out]]:
+    """Every machine with GPUs, from the price lists of the clouds themselves. No prices: they differ by region and change."""
+    for cloud, found in _result(ask_clouds).items():
+        where = CLOUDS[cloud][0]
+        for x in found:
+            count = x.get("count") or 0
+            chips = f"{count} {x['gpu']} {'chips' if x['gpu'].startswith(('Trainium', 'Inferentia')) else 'GPUs'}" if count > 1 else f"{'one ' if count else ''}{x['gpu']} {'chip' if x['gpu'].startswith(('Trainium', 'Inferentia')) else 'GPU' if count else 'GPUs'}"
+            rest = " and ".join(t for t in (f"{x['cores']} processor cores" if x.get("cores") else "", f"{x['memory']} of memory" if x.get("memory") else "") if t)
+            text = f"Rent a machine at {where} with {re.sub(' +', ' ', chips)}{f', {rest}' if rest else ''}. Its name there is {x['id']}."
+            yield 0, ("compute", cloud, 0, tidy(f"{x.get('name') or x['id'].removeprefix('Standard_').replace('_', ' ')}{f' ({x['gpu']})' if x['gpu'] and not x.get('name') else ''} at {where}", 90),
+                      x["id"], where, text, (x["site"], None, None, "usage-based"))
+        log(cloud, len(found))
+
+
 def ask_github(minutes: int = 75) -> dict[str, dict]:
     """Each build asks for the phrases it has the oldest answers to."""
     new, now, end = {}, datetime.now(UTC).date(), time.time() + minutes * 60
@@ -1232,9 +1327,35 @@ def _nextcloud() -> Iterator[dict]:
         yield {"id": x["id"], "name": about.get("name") or x["id"], "about": about.get("summary"), "by": ((x.get("authors") or [{}])[0] or {}).get("name"), "rank": 2}
 
 
+def _bioconda() -> Iterator[dict]:
+    for name, x in json.loads(_get("https://conda.anaconda.org/bioconda/channeldata.json"))["packages"].items():
+        code = next((str(u) for u in (x.get("dev_url"), x.get("home")) if repository(u)), None)
+        yield {"id": name, "name": name, "about": x.get("summary"), "code": code, "licence": x.get("license"), "rank": 1}
+
+
+def _nvidia() -> Iterator[dict]:
+    """NVIDIA's own catalogue: models, and programs and charts ready to run. Its models are all AI, the rest is sorted."""
+    from urllib.parse import quote
+
+    for sort, path in (("MODEL", "models"), ("CONTAINER", "containers"), ("HELM_CHART", "helm-charts")):
+        for page in range(40):
+            ask = quote(json.dumps({"query": "", "page": page, "pageSize": 100}))
+            found = [x for group in _ask(f"https://api.ngc.nvidia.com/v2/search/catalog/resources/{sort}?q={ask}").get("results") or [] for x in group.get("resources") or []]
+            for x in found:
+                org, *team = str(x["resourceId"]).split("/")[:-1]
+                labels = [v for label in x.get("labels") or [] if label.get("key") in ("general", "useCase", "framework") for v in label.get("values") or []]
+                yield {"id": f"{path}/{x['resourceId']}", "name": x.get("displayName") or x["name"], "about": re.sub(r"[#*`_]+", "", str(x.get("description") or "")), "tags": labels,
+                       "by": next((v for label in x.get("labels") or [] if label.get("key") == "publisher" for v in label.get("values") or []), "NVIDIA"), "kind": "models" if sort == "MODEL" else None,
+                       "site": f"https://catalog.ngc.nvidia.com/orgs/{org}/{f'teams/{team[0]}/' if team else ''}{path}/{x['name']}", "price": "unknown", "rank": float(x.get("weightPopular") or 0) / 5000}
+            if not found:
+                break
+            time.sleep(0.5)
+
+
 SHOPS = {"nuget": _nuget, "packagist": _packagist, "open-vsx": _editors, "wordpress": _wordpress, "aur": _arch,
          "homebrew": _brew, "conda-forge": _conda, "hex": _hex, "jetbrains": _jetbrains, "artifact-hub": _charts,
-         "node-red": _node_red, "hacs": _home_assistant, "grafana": _grafana, "snapcraft": _snap, "f-droid": _f_droid, "nextcloud": _nextcloud}
+         "node-red": _node_red, "hacs": _home_assistant, "grafana": _grafana, "snapcraft": _snap, "f-droid": _f_droid, "nextcloud": _nextcloud,
+         "bioconda": _bioconda, "ngc": _nvidia}
 LIBRARIES = {"nuget": "nuget", "packagist": "packagist", "conda-forge": "conda", "hex": "hex"}  # what ecosyste.ms calls the shops of things to build with
 
 
@@ -1393,9 +1514,9 @@ def main(export: Path, target: Path) -> None:
         if row[1] != archive.OWN:
             found[row[0]].append((rank, row))
     log("found lately", len(late), folded)
-    aside = ThreadPoolExecutor(3)
-    RUNNING.update({work.__name__: aside.submit(work) for work in (ask_github, ask_elsewhere, ask_shops)})
-    for part in (hosted, plugin_index, servers, answering, hub, plugins, lists, projects, github, newer, packages, tanod, verified, graded, phrased, blocks, elsewhere, shops, screens, software, pi, directories, companies, intelloro, buzz, offers, more_offers, rented, small_clouds, hosting, papers, articles, reviewed, venues, skills):
+    aside = ThreadPoolExecutor(4)
+    RUNNING.update({work.__name__: aside.submit(work) for work in (ask_github, ask_elsewhere, ask_shops, ask_clouds)})
+    for part in (hosted, plugin_index, servers, answering, hub, plugins, lists, projects, github, newer, packages, tanod, verified, graded, phrased, blocks, elsewhere, shops, screens, software, pi, directories, companies, intelloro, buzz, offers, more_offers, rented, small_clouds, machines, hosting, papers, articles, reviewed, venues, skills):
         n = 0
         for rank, row in part(known):
             found[row[0]].append((rank, row))

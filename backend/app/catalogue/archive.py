@@ -49,7 +49,8 @@ SOURCES = (OWN, "gitskills", "skills-2m", "mcptoplist", "huggingface-spaces", "h
            "papercli", "neuronto", "agentskillshub", "models-dev-hosts", "gpurentalprices",
            "github-search", "datacite", "npm-search", "gitlab-search", "awesomecua", "bestneoclouds", "kingy",
            "nuget", "packagist", "open-vsx", "wordpress", "aur", "homebrew", "conda-forge", "hex", "jetbrains", "artifact-hub",
-           "node-red", "hacs", "grafana", "snapcraft", "f-droid", "nextcloud")  # only add at the end: files hold the place in this list
+           "node-red", "hacs", "grafana", "snapcraft", "f-droid", "nextcloud",
+           "bioconda", "ngc", "aws", "azure", "akamai", "scaleway", "vultr")  # only add at the end: files hold the place in this list
 # Collections with a page for every entry; the entry carries its site, repository, licence and price.
 PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmcp.org/{}", "allagents": "https://allagents.app/agent/{}",
          "tooldirectory": "https://tooldirectory.ai/tools/{}", "arxiv": "https://arxiv.org/abs/{}", "pluginindex": "https://aipluginindex.com/{}",
@@ -69,7 +70,10 @@ PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmc
          "homebrew": "https://formulae.brew.sh/{}", "conda-forge": "https://anaconda.org/conda-forge/{}", "hex": "https://hex.pm/packages/{}",
          "jetbrains": "https://plugins.jetbrains.com", "artifact-hub": "https://artifacthub.io/packages/helm/{}",
          "node-red": "https://flows.nodered.org/node/{}", "hacs": "https://github.com/{}", "grafana": "https://grafana.com/grafana/dashboards/{}",
-         "snapcraft": "https://snapcraft.io/{}", "f-droid": "https://f-droid.org/packages/{}/", "nextcloud": "https://apps.nextcloud.com/apps/{}"}
+         "snapcraft": "https://snapcraft.io/{}", "f-droid": "https://f-droid.org/packages/{}/", "nextcloud": "https://apps.nextcloud.com/apps/{}",
+         "bioconda": "https://anaconda.org/bioconda/{}", "ngc": "https://catalog.ngc.nvidia.com", "aws": "https://aws.amazon.com/ec2/instance-types/",
+         "azure": "https://learn.microsoft.com/azure/virtual-machines/sizes/overview", "akamai": "https://www.linode.com/pricing/",
+         "scaleway": "https://www.scaleway.com/en/gpu-instances/", "vultr": "https://www.vultr.com/products/cloud-gpu/"}
 KINDS = tuple(sorted(BY_SLUG))
 SEP = "\x1f"
 # Shared beginnings and endings: short texts hardly shrink without a common vocabulary.

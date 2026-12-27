@@ -206,6 +206,13 @@ const SOURCES: Record<string, string> = {
   webllm: "WebLLM",
   toolhive: "ToolHive",
   "awesome-selfhosted": "Awesome Self-Hosted",
+  bioconda: "Bioconda",
+  ngc: "NVIDIA NGC",
+  aws: "Amazon Web Services",
+  azure: "Microsoft Azure",
+  akamai: "Akamai Cloud",
+  scaleway: "Scaleway",
+  vultr: "Vultr",
 };
 
 export const sourceName = (id: string) => SOURCES[id] ?? label(id);
