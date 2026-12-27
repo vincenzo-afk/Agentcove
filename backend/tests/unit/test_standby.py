@@ -33,6 +33,15 @@ def site(monkeypatch):
     return site
 
 
+def test_a_full_database_counts_as_away():
+    from asyncpg.exceptions import TooManyConnectionsError
+    from sqlalchemy.exc import TimeoutError as NoneFree
+
+    from app.main import app
+
+    assert all(app.exception_handlers.get(e) is standby.database_away for e in (NoneFree, TooManyConnectionsError))
+
+
 def test_listings_come_from_the_file(site):
     assert site.client.get("/v1/catalogue/resources").json() == {"from": "database"}
     site.up = False
