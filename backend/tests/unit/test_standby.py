@@ -44,6 +44,11 @@ def test_listings_come_from_the_file(site):
     assert site.client.get("/v1/catalogue/resources").json() == {"from": "database"}
 
 
+@pytest.mark.parametrize("path", ["intel/hosts/zhipuai/glm-5.3", "intel/free/api", "intel/conferences", "intel/papers/live", "catalogue/categories/voice"])
+def test_what_needs_no_database(path):
+    assert standby.WITHOUT.match(f"/v1/{path}") and not standby.WITHOUT.match(f"/v1/profiles/{path}")
+
+
 @pytest.mark.parametrize(("method", "path"), [("GET", "/v1/profiles/me"), ("GET", "/v1/intel/news"), ("POST", "/v1/catalogue/resources"), ("GET", "/v1/catalogue/resources/only-in-the-database")])
 def test_the_rest_says_that_it_is_away(site, method, path):
     site.up = False
