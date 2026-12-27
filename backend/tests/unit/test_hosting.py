@@ -32,6 +32,7 @@ def test_a_pooler_or_a_sleeping_host_gets_few_connections_and_no_fixed_names():
         o = database.engine_options(url, serverless)
         name = o["connect_args"]["prepared_statement_name_func"]
         assert o["pool_size"] < 5 and o["connect_args"]["statement_cache_size"] == 0 and name() != name()
+        assert ("server_settings" in o["connect_args"]) == ("-pooler." not in url)  # a pooler refuses settings
 
 
 async def test_without_redis_every_process_still_counts(monkeypatch):

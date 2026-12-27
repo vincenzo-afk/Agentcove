@@ -20,10 +20,13 @@ def engine_options(url: str, serverless: bool) -> dict[str, Any]:
     """How to connect. A pooler in front of the database gives each transaction another connection, so nothing may be prepared under a fixed name."""
     if not serverless and "-pooler." not in url:
         return {"pool_size": 20, "max_overflow": 10}
-    return {
-        "pool_size": 3, "max_overflow": 4, "pool_pre_ping": True, "pool_recycle": 240,  # the process may have slept in between
-        "connect_args": {"statement_cache_size": 0, "prepared_statement_cache_size": 0, "prepared_statement_name_func": lambda: f"__iap_{uuid.uuid4().hex}__"},
-    }
+    connect: dict[str, Any] = {"statement_cache_size": 0, "prepared_statement_cache_size": 0, "prepared_statement_name_func": lambda: f"__iap_{uuid.uuid4().hex}__"}
+    if "-pooler." in url:
+        return {"pool_size": 3, "max_overflow": 4, "pool_pre_ping": True, "pool_recycle": 240, "connect_args": connect}  # the process may have slept in between
+    # Every copy of the server takes from the few connections the database has (20 on Aiven's free plan). A copy that was put
+    # to sleep cannot give its own back, so the database takes them.
+    connect["server_settings"] = {"idle_session_timeout": "60000"}
+    return {"pool_size": 2, "max_overflow": 1, "pool_timeout": 10, "pool_pre_ping": True, "pool_recycle": 50, "connect_args": connect}
 
 
 _engine = None

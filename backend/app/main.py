@@ -8,7 +8,9 @@ from socket import gaierror
 from fastapi import FastAPI, Request
 from fastapi.responses import PlainTextResponse
 from fastapi.middleware.cors import CORSMiddleware
+from asyncpg.exceptions import CannotConnectNowError, TooManyConnectionsError
 from sqlalchemy.exc import InterfaceError, OperationalError, StatementError
+from sqlalchemy.exc import TimeoutError as NoneFree
 
 from app.api.bad_input import NoZeroCharacters, unreadable
 from app.api.mcp import router as mcp_router
@@ -133,7 +135,7 @@ app.include_router(security_open_router, prefix=prefix)
 app.include_router(security_router, prefix=prefix)
 app.add_exception_handler(StatementError, unreadable)
 app.add_exception_handler(ValueError, unreadable)
-for away in (OperationalError, InterfaceError, ConnectionRefusedError, gaierror):
+for away in (OperationalError, InterfaceError, ConnectionRefusedError, gaierror, NoneFree, CannotConnectNowError, TooManyConnectionsError):
     app.add_exception_handler(away, database_away)
 app.add_exception_handler(NotAllowed, security_answer)
 app.add_exception_handler(NotFound, security_answer)

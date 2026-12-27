@@ -18,9 +18,9 @@ vercel deploy --prod
 
 ## With everything
 
-You need a PostgreSQL database with the `vector` and `pg_trgm` extensions. Neon has a free plan with about half a gigabyte.
+You need a PostgreSQL database with the `vector` and `pg_trgm` extensions. The live site uses Aiven's free plan: 1 GB, 20 connections, traffic included; it can be switched off after a time without use. Neon's free plan stops for the rest of the month after 5 GB of traffic.
 
-1. `vercel integration add neon --billing-plan free_v3 --meta auth=false`. This sets `DATABASE_URL`.
+1. Make a free PostgreSQL service at [aiven.io](https://aiven.io/free-postgresql-database) and set its Service URI as `DATABASE_URL` (`vercel env add DATABASE_URL production`; if a database connected on Vercel sets that name already, use `MAIN_DATABASE_URL`, which goes before it). Put the region next to it into `regions` in `vercel.json`: every request asks the database a few times. Or `vercel integration add neon --billing-plan free_v3 --meta auth=false`, which sets `DATABASE_URL` itself.
 2. Set these for production with `vercel env add NAME production`:
 
 | Name | What |
