@@ -50,3 +50,8 @@ keys/
 # Live data saved by python -m app.local
 backend/.local-data/
 .vercel/
+
+# keys of services, never uploaded
+.env.*
+!.env.example
+!.env.*.example
