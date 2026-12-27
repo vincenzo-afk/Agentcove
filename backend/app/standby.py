@@ -21,7 +21,7 @@ AWAY = {"detail": "Accounts, profiles and messages are away for the moment. You 
 MARK = b"x-database-away"
 AGAIN = 60.0  # seconds before the database is tried again
 # Answered from the file and from lists read on the web. The rest of the look-only server would be empty here.
-WITHOUT = re.compile(r"/v1/(catalogue/(categories|resources|live)(/[^/]+)?|intel/(hosts|rent)|free(/.*)?)/?$")
+WITHOUT = re.compile(r"/v1/(catalogue/(categories|resources|live)(/[^/]+)?|intel/(hosts(/.+)?|rent|conferences|free(/.*)?|(papers|news)/live))/?$")
 _away = {"until": 0.0}
 
 

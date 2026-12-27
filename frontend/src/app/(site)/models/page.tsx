@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ArenaTabs, Model, MODEL_FILTERS, ModelFilters } from "@/components/arena/Bits";
 import { Unavailable } from "@/components/catalogue/Unavailable";
 import { Browse, Chips, Pager, ResultsBar, SearchForm } from "@/components/intel/Pager";
 import { getArena, getModels, money } from "@/lib/arena";
-import { day, first, pages, type Search } from "@/lib/intel";
+import { day, first, pages, qs, type Search } from "@/lib/intel";
 
 export const metadata: Metadata = {
   title: "AI models with test results — InterAgent Protocol",
@@ -15,6 +16,7 @@ export const metadata: Metadata = {
 export default async function ModelsPage({ searchParams }: { searchParams: Promise<Search> }) {
   const params = await searchParams;
   const [data, arena] = await Promise.all([getModels(params), getArena()]);
+  if (data === undefined) redirect(`/explore/models${qs(params, ["q"])}`); // the full list needs no database
   if (!data) return <Unavailable />;
   const base = "/models";
   const category = first(params.category);
