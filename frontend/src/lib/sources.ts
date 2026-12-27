@@ -39,6 +39,7 @@ const SOURCES: Record<string, string> = {
   agentskillshub: "Agent Skills Hub",
   "models-dev-hosts": "models.dev",
   gpurentalprices: "gpurentalprices.com",
+  "github-search": "GitHub",
   "plugins-atlas": "Plugins Atlas",
   github: "GitHub",
   "github-new": "GitHub",

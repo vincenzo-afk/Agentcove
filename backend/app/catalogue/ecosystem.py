@@ -75,6 +75,57 @@ MORE = {
     "coding-agents": "ai-code-assistant code-generation ai-code-generation ai-developer-tools claude-code-cli ai-programming code-assistant copilot-chat "
         "ai-ide",
 }
+# What projects of the smaller categories say they are. Half of the repositories that say it have no topic, so no list by topic has them.
+# GitHub's own search is asked for these, the smallest category first.
+PHRASES = {
+    "low-code": "no-code ai|low-code ai|no-code agent|visual agent builder|ai workflow builder|ai app builder|agent builder|chatbot builder|n8n nodes|n8n ai|dify plugin|"
+        "comfyui custom nodes|comfyui nodes|flowise|langflow|text to app|ai website builder|drag and drop ai|visual llm",
+    "harness": "agent harness|coding agent harness|agent loop|ralph loop|agent sandbox|sandbox for ai agents|code execution sandbox|agent runtime|claude code hooks|"
+        "autonomous coding|spec-driven development|agent worktrees|parallel agents|llm harness|agent scaffold|context engineering",
+    "browsers": "browser agent|browser automation agent|ai browser automation|browser use|browser mcp|computer use agent|computer-use|web agent|ai web scraper|llm scraper|"
+        "ai scraper|playwright ai|playwright agent|gui agent|desktop agent|ai crawler|headless browser for ai",
+    "compute": "gpu cluster|gpu cloud|gpu scheduler|gpu sharing|serverless gpu|distributed training|llm training cluster|gpu monitoring|model parallelism|"
+        "gpu kernels|cuda kernels|ai infrastructure|gpu orchestration|kubernetes gpu|ai accelerator|deep learning cluster",
+    "observability": "llm observability|agent observability|llm monitoring|ai observability|agent monitoring|llm tracing|agent tracing|token usage tracker|claude code usage|"
+        "llm cost|ai cost tracking|llm analytics|model drift|ml monitoring|agent dashboard|agent telemetry",
+    "ui": "chat ui|llm ui|ai chat interface|chatgpt clone|chatgpt ui|ollama ui|ollama web|generative ui|ai chat app|chat interface for|webui for|llm frontend|ai chat widget|"
+        "agent ui",
+    "memory": "agent memory|memory for ai agents|llm memory|long-term memory|persistent memory|memory layer|memory mcp|ai second brain|context management|"
+        "knowledge graph memory|claude memory|semantic memory|memory server",
+    "orchestration": "agent orchestration|multi-agent orchestration|multi-agent system|multi-agent framework|agent swarm|agent orchestrator|ai orchestrator|agent team|"
+        "agent coordination|crewai agents|langgraph agents|agent workflow|agent mesh",
+    "integrations": "chatgpt bot|ai telegram bot|ai discord bot|ai slack bot|ai whatsapp bot|gpt telegram bot|claude telegram|claude slack|claude discord|home assistant ai|"
+        "obsidian ai|notion ai|raycast ai|mcp client|openai integration|ai chrome extension",
+    "evaluation": "llm evaluation|agent evaluation|llm benchmark|agent benchmark|rag evaluation|llm as a judge|prompt testing|eval framework|ai evaluation|evals for|"
+        "benchmark for agents|benchmarking llms",
+    "frameworks": "agent framework|ai agent framework|llm framework|agentic framework|framework for ai agents|framework for building agents|agent sdk|agent toolkit",
+    "skill-packaging": "cursor rules|claude code commands|slash commands for|prompt library|system prompts|agent instructions|copilot instructions|skill manager|"
+        "agents.md|claude.md|prompt templates|skills registry",
+    "rag": "rag pipeline|rag system|rag chatbot|rag application|chat with pdf|chat with documents|document question answering|graph rag|agentic rag|rag api|hybrid search rag",
+    "workflows": "ai workflow|agentic workflow|n8n workflow|n8n workflows|comfyui workflow|ai automation|llm workflow|ai pipeline",
+    "tooling": "fine-tuning llm|llm fine-tuning|lora training|llm training|dataset generation llm|llm quantization|prompt management|mlops pipeline",
+    "providers": "llm gateway|ai gateway|llm proxy|llm router|openai compatible|openai proxy|claude proxy|model router|free llm api",
+    "security": "prompt injection|llm security|ai security|agent security|llm guardrails|ai red team|llm firewall|mcp security|jailbreak llm|agent permissions",
+    "local-inference": "local llm|run llm locally|llama.cpp|ollama|mlx|llm inference engine|on-device ai|offline ai|local ai",
+}
+SEARCH = "https://api.github.com/search/repositories"
+
+
+def phrases() -> Iterator[tuple[str, str]]:
+    """(category, phrase), taking turns, so that every category gets something when time runs out."""
+    lines = [[(c, p) for p in some.split("|")] for c, some in PHRASES.items()]
+    for i in range(max(map(len, lines))):
+        yield from (some[i] for some in lines if i < len(some))
+
+
+def searched(x: Row, category: str) -> Row | None:
+    """A repository the way GitHub itself describes it."""
+    licence = x.get("license") if isinstance(x.get("license"), dict) else {}
+    spdx = licence.get("spdx_id")
+    row = repository({**x, "license": None if spdx == "NOASSERTION" else spdx}, category)
+    return {**row, "source": "github-search", "id": row["id"].partition("/")[2]} if row else None
+
+
 # Homework and copies: thousands of them, and nobody looks for one.
 _EMPTY = re.compile(r"^(my |a |the )?(first|test|testing|demo|hello world|homework|assignment|practice|untitled|todo|tbd|coming soon|fork of|mirror of|"
                     r"created with|this is my|repository for my)\b", re.I)
