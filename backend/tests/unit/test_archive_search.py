@@ -205,3 +205,8 @@ def test_a_library_that_learns_is_not_a_paper(build, monkeypatch):
 def test_every_shop_has_a_page_and_a_place(build):
     assert set(build.SHOPS) <= set(build.archive.SOURCES) and set(build.SHOPS) <= set(build.archive.PAGES)
     assert len(set(build.archive.SOURCES)) == len(build.archive.SOURCES)
+
+
+def test_a_chip_is_not_a_protocol(build, monkeypatch):
+    assert not build._of_ai("node-red-node-pi-mcp3008", "A node to read from the MCP3008 Analogue to Digital Converter")
+    assert build._of_ai("node-red-contrib-llm", "Asks an LLM of your choice and hands on what it said")

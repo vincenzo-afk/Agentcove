@@ -48,7 +48,8 @@ SOURCES = (OWN, "gitskills", "skills-2m", "mcptoplist", "huggingface-spaces", "h
            "pypi-packages", "openreview", "skills-sh", "tanod",
            "papercli", "neuronto", "agentskillshub", "models-dev-hosts", "gpurentalprices",
            "github-search", "datacite", "npm-search", "gitlab-search", "awesomecua", "bestneoclouds", "kingy",
-           "nuget", "packagist", "open-vsx", "wordpress", "aur", "homebrew", "conda-forge", "hex", "jetbrains", "artifact-hub")  # only add at the end: files hold the place in this list
+           "nuget", "packagist", "open-vsx", "wordpress", "aur", "homebrew", "conda-forge", "hex", "jetbrains", "artifact-hub",
+           "node-red", "hacs", "grafana", "snapcraft", "f-droid", "nextcloud")  # only add at the end: files hold the place in this list
 # Collections with a page for every entry; the entry carries its site, repository, licence and price.
 PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmcp.org/{}", "allagents": "https://allagents.app/agent/{}",
          "tooldirectory": "https://tooldirectory.ai/tools/{}", "arxiv": "https://arxiv.org/abs/{}", "pluginindex": "https://aipluginindex.com/{}",
@@ -66,7 +67,9 @@ PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmc
          "nuget": "https://www.nuget.org/packages/{}", "packagist": "https://packagist.org/packages/{}", "open-vsx": "https://open-vsx.org",
          "wordpress": "https://wordpress.org/plugins/{}/", "aur": "https://aur.archlinux.org/packages/{}",
          "homebrew": "https://formulae.brew.sh/{}", "conda-forge": "https://anaconda.org/conda-forge/{}", "hex": "https://hex.pm/packages/{}",
-         "jetbrains": "https://plugins.jetbrains.com", "artifact-hub": "https://artifacthub.io/packages/helm/{}"}
+         "jetbrains": "https://plugins.jetbrains.com", "artifact-hub": "https://artifacthub.io/packages/helm/{}",
+         "node-red": "https://flows.nodered.org/node/{}", "hacs": "https://github.com/{}", "grafana": "https://grafana.com/grafana/dashboards/{}",
+         "snapcraft": "https://snapcraft.io/{}", "f-droid": "https://f-droid.org/packages/{}/", "nextcloud": "https://apps.nextcloud.com/apps/{}"}
 KINDS = tuple(sorted(BY_SLUG))
 SEP = "\x1f"
 # Shared beginnings and endings: short texts hardly shrink without a common vocabulary.
@@ -252,6 +255,10 @@ def reset() -> None:
 
 def leave_out_own() -> None:
     _Open.own, _Open.main = False, None
+
+
+def with_own() -> None:
+    _Open.own, _Open.main = True, None
 
 
 def _main() -> File | None:

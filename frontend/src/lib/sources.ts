@@ -45,6 +45,8 @@ const SOURCES: Record<string, string> = {
   awesomecua: "AwesomeCUA",
   bestneoclouds: "bestneoclouds",
   kingy: "Kingy",
+  hacs: "HACS",
+  snapcraft: "Snapcraft",
   "plugins-atlas": "Plugins Atlas",
   github: "GitHub",
   "github-new": "GitHub",

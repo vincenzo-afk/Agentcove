@@ -3,12 +3,12 @@ from __future__ import annotations
 import hmac
 import uuid
 from contextlib import asynccontextmanager
+from socket import gaierror
 
 from fastapi import FastAPI, Request
 from fastapi.responses import PlainTextResponse
 from fastapi.middleware.cors import CORSMiddleware
-
-from sqlalchemy.exc import StatementError
+from sqlalchemy.exc import InterfaceError, OperationalError, StatementError
 
 from app.api.bad_input import NoZeroCharacters, unreadable
 from app.api.mcp import router as mcp_router
@@ -47,6 +47,7 @@ from app.core.nats_client import disconnect_nats
 from app.core.observability import configure_json_logging, configure_tracing, metrics, observe_http
 from app.core.rate_limit import PayloadSizeMiddleware, RateLimitMiddleware, SecurityHeadersMiddleware
 from app.core.workers import start_background_workers
+from app.standby import database_away
 from app.security.events import request_id as security_request_id
 from app.security.policy import platform_policy
 from app.security.rules import NotAllowed
@@ -132,6 +133,8 @@ app.include_router(security_open_router, prefix=prefix)
 app.include_router(security_router, prefix=prefix)
 app.add_exception_handler(StatementError, unreadable)
 app.add_exception_handler(ValueError, unreadable)
+for away in (OperationalError, InterfaceError, ConnectionRefusedError, gaierror):
+    app.add_exception_handler(away, database_away)
 app.add_exception_handler(NotAllowed, security_answer)
 app.add_exception_handler(NotFound, security_answer)
 app.include_router(public_router, prefix=prefix)

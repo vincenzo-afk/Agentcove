@@ -40,7 +40,7 @@ Read here, each named with its listings and in docs/CATALOGUE.md:
   gpurentalprices.com (CC BY 4.0)  which cloud rents out which GPU
   GitHub search                    projects of the smaller categories that say what they are but have no topic
   npm and GitLab search            the same, among packages for JavaScript and on GitLab
-  Ten whole shops (SHOPS)          packages, programs, charts and add-ons for editors and WordPress, whatever has to do with AI
+  Sixteen whole shops (SHOPS)      packages, programs, charts and add-ons for editors and WordPress, whatever has to do with AI
   AwesomeCUA (MIT), by TIGER-Lab   projects where an AI uses a browser or a computer, found by their scans and sorted by us
   bestneoclouds, Kingy (CC BY 4.0) which cloud rents out which GPU
   DataCite (CC0)                   research software about AI that Zenodo and others keep
@@ -1175,8 +1175,66 @@ def _charts() -> Iterator[dict]:
                        "by": shelf.get("organization_display_name") or shelf.get("display_name") or shelf["name"], "rank": int(x.get("stars") or 0)}
 
 
+def _of_ai(name: str, about: object) -> bool:
+    """For shops about homes and machines, where MCP3008 is a chip and "voice" a keyword of everything."""
+    return shelving.about_ai(re.sub(r"(?i)mcp[-_ ]?\d+\w*", "", name), re.sub(r"(?i)\bmcp[-_ ]?\d+\w*", "", str(about or "")))
+
+
+def _node_red() -> Iterator[dict]:
+    """Blocks for the automation builder Node-RED."""
+    for x in json.loads(_get("https://catalogue.nodered.org/catalogue.json"))["modules"]:
+        if _of_ai(x["id"], x.get("description")):
+            yield {"id": x["id"], "name": x["id"], "about": x.get("description"), "tags": x.get("keywords"), "rank": 2}
+
+
+def _home_assistant() -> Iterator[dict]:
+    """What HACS, the shop most Home Assistants use, has."""
+    for kind in ("integration", "plugin"):
+        for x in json.loads(_get(f"https://data-v2.hacs.xyz/{kind}/data.json")).values():
+            full = str(x.get("full_name") or "")
+            if repository(f"https://github.com/{full}") and _of_ai(full.partition("/")[2], x.get("description")):
+                yield {"id": full, "name": (x.get("manifest") or {}).get("name") or full.partition("/")[2], "about": x.get("description"), "by": full.partition("/")[0],
+                       "code": f"https://github.com/{full}", "rank": int(x.get("stargazers_count") or 0)}
+
+
+def _grafana() -> Iterator[dict]:
+    """Dashboards that show how models, agents and GPUs do."""
+    for word in "llm gpu openai ollama vllm langfuse nvidia dcgm claude gemini mcp agent token".split():
+        for x in _pages(f"https://grafana.com/api/dashboards?orderBy=downloads&direction=desc&pageSize=100&filter={word}&page=", "items", 100, 3):
+            about = re.sub(r"[#*`_]+|\[([^\]]*)\]\([^)]*\)", r"\1", str(x.get("description") or ""))
+            if re.search(r"\b(llms?|gpus?|openai|ollama|vllm|langfuse|nvidia|dcgm|claude|gemini|mcp|ai|agentic|inference)\b", f"{x['name']} {about}", re.I) and len(about) >= 20:
+                yield {"id": str(x["id"]), "name": x["name"], "about": about, "kind": "observability", "by": x.get("orgName") or x.get("orgSlug"), "rank": int(x.get("downloads") or 0) / 5000}
+
+
+def _snap() -> Iterator[dict]:
+    import urllib.request
+
+    for word in "llm ai agent mcp chatgpt ollama claude gpu voice".split():
+        ask = urllib.request.Request(f"https://api.snapcraft.io/v2/snaps/find?q={word}&fields=title,summary,publisher", headers={"Snap-Device-Series": "16", "User-Agent": "InterAgentProtocol-catalogue"})  # noqa: S310 - a fixed https address
+        with urllib.request.urlopen(ask, timeout=60) as answer:  # noqa: S310
+            for x in json.load(answer)["results"]:
+                yield {"id": x["name"], "name": x["snap"].get("title") or x["name"], "about": x["snap"].get("summary"), "by": (x["snap"].get("publisher") or {}).get("display-name"), "rank": 1}
+
+
+def _english(texts: object) -> str:
+    return str(texts.get("en-US") or texts.get("en") or "") if isinstance(texts, dict) else ""
+
+
+def _f_droid() -> Iterator[dict]:
+    for ref, x in json.loads(_get("https://f-droid.org/repo/index-v2.json"))["packages"].items():
+        about = x["metadata"]
+        yield {"id": ref, "name": _english(about.get("name")), "about": _english(about.get("summary")), "by": about.get("authorName"), "code": about.get("sourceCode"), "licence": about.get("license"), "rank": 2}
+
+
+def _nextcloud() -> Iterator[dict]:
+    for x in json.loads(_get("https://apps.nextcloud.com/api/v1/apps.json")):
+        about = (x.get("translations") or {}).get("en") or {}
+        yield {"id": x["id"], "name": about.get("name") or x["id"], "about": about.get("summary"), "by": ((x.get("authors") or [{}])[0] or {}).get("name"), "rank": 2}
+
+
 SHOPS = {"nuget": _nuget, "packagist": _packagist, "open-vsx": _editors, "wordpress": _wordpress, "aur": _arch,
-         "homebrew": _brew, "conda-forge": _conda, "hex": _hex, "jetbrains": _jetbrains, "artifact-hub": _charts}
+         "homebrew": _brew, "conda-forge": _conda, "hex": _hex, "jetbrains": _jetbrains, "artifact-hub": _charts,
+         "node-red": _node_red, "hacs": _home_assistant, "grafana": _grafana, "snapcraft": _snap, "f-droid": _f_droid, "nextcloud": _nextcloud}
 LIBRARIES = {"nuget": "nuget", "packagist": "packagist", "conda-forge": "conda", "hex": "hex"}  # what ecosyste.ms calls the shops of things to build with
 
 
@@ -1202,7 +1260,7 @@ def shops(known: Known) -> Iterator[tuple[float, Out]]:
         n = 0
         for x in sorted(entries.values(), key=lambda x: -x["rank"]):
             name, about = tidy(html.unescape(str(x["name"] or "")), 90), tidy(html.unescape(str(x["about"] or "")))
-            kind = shelving.shelf(name, about, [str(t).lower().replace(" ", "-") for t in x.get("tags") or []])
+            kind = x.get("kind") or shelving.shelf(name, about, [str(t).lower().replace(" ", "-") for t in x.get("tags") or []])
             same, repo = str(x.get("same") or x["id"]), repository(x.get("code"))
             if not kind or f"{shop}|{same}".lower() in known.ids or ecosystem._CHEAT.search(f"{name} {about}".replace("-", " ")) or copied(about):
                 continue
@@ -1213,7 +1271,7 @@ def shops(known: Known) -> Iterator[tuple[float, Out]]:
             if known.mark(kind, ecosystem.SOURCE if library else shop, f"{library}/{same}" if library else same, name, link):
                 n += 1
                 by = tidy(html.unescape(re.sub(r"<[^>]*>", "", str(x.get("by") or repo.partition("/")[0]))), 80)
-                yield x["rank"], (kind, shop, 0, name, str(x["id"]), by, about, (x.get("site"), link, tidy(x.get("licence"), 40) or None, x.get("price") or ("unknown" if not x.get("licence") and shop in ("open-vsx", "jetbrains", "homebrew") else "free")))
+                yield x["rank"], (kind, shop, 0, name, str(x["id"]), by, about, (x.get("site"), link, tidy(x.get("licence"), 40) or None, x.get("price") or ("unknown" if not x.get("licence") and shop in ("open-vsx", "jetbrains", "homebrew", "snapcraft") else "free")))
         log(shop, len(entries), "new", n)
 
 

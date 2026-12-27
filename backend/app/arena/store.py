@@ -32,7 +32,8 @@ from app.models.intel import ModelPrice
 
 log = logging.getLogger(__name__)
 Doc = dict[str, Any]
-KEEP_BOARD = 600.0  # seconds before the catalogue's facts and prices are read again
+KEEP_BOARD = 6 * 3600.0  # seconds before the catalogue's facts and prices are read again: a board is many megabytes, and databases count what leaves them
+AT_LEAST = 3600.0  # seconds a board is kept, whatever was read since
 # What makes a result a different result. Dates, links and vote counts may be corrected without that.
 IDENTITY = ("kind", "track", "name", "hf", "paper", "score", "lo", "hi", "setup", "hardware", "unit", "rate")
 
@@ -201,7 +202,7 @@ async def refresh(db: AsyncSession, names: Iterable[str] | None = None) -> dict[
 
 
 class SqlBoards:
-    """One board per process, built again when a source was read or after ten minutes."""
+    """One board per process, built again an hour later when a source was read, or after six."""
 
     def __init__(self) -> None:
         self.current: Board | None = None
@@ -210,10 +211,10 @@ class SqlBoards:
         self.lock = asyncio.Lock()
 
     async def get(self, db: AsyncSession) -> Board:
-        if self.current and time.monotonic() - self.built < 60:
+        if self.current and time.monotonic() - self.built < AT_LEAST:
             return self.current
         async with self.lock:
-            if self.current and time.monotonic() - self.built < 60:
+            if self.current and time.monotonic() - self.built < AT_LEAST:
                 return self.current
             stamp = (await db.execute(select(func.max(ArenaRun.at)))).scalar()
             if self.current is None or stamp != self.stamp or time.monotonic() - self.built >= KEEP_BOARD:
