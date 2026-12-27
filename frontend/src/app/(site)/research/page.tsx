@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { FollowList } from "@/components/intel/FollowList";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Unavailable } from "@/components/catalogue/Unavailable";
 import { Browse, Chips, Pager, ResultsBar, SearchForm } from "@/components/intel/Pager";
 import { Endless } from "@/components/site/Endless";
@@ -20,6 +21,7 @@ export default async function ResearchPage({ searchParams }: Props) {
   const keep = ["q", "topic", "author", "institution", "venue", "new_code", "has_code", "since_days", "sort", "paper_type"];
   const data = await getPapers(qs(params, [...keep, "page"]));
   const path = `/intel/papers${qs(params, keep)}`;
+  if (data === undefined) redirect(`/explore/research${qs(params, ["q"])}`); // the full list needs no database
   if (!data) return <Unavailable />;
   const topic = first(params.topic);
   return (
