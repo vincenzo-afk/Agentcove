@@ -33,6 +33,15 @@ def site(monkeypatch):
     return site
 
 
+def test_a_full_database_counts_as_away():
+    from asyncpg.exceptions import TooManyConnectionsError
+    from sqlalchemy.exc import TimeoutError as NoneFree
+
+    from app.main import app
+
+    assert all(app.exception_handlers.get(e) is standby.database_away for e in (NoneFree, TooManyConnectionsError))
+
+
 def test_listings_come_from_the_file(site):
     assert site.client.get("/v1/catalogue/resources").json() == {"from": "database"}
     site.up = False
@@ -42,6 +51,11 @@ def test_listings_come_from_the_file(site):
     standby._away["until"] = 0.0
     site.up = True
     assert site.client.get("/v1/catalogue/resources").json() == {"from": "database"}
+
+
+@pytest.mark.parametrize("path", ["intel/hosts/zhipuai/glm-5.3", "intel/free/api", "intel/conferences", "intel/papers/live", "catalogue/categories/voice"])
+def test_what_needs_no_database(path):
+    assert standby.WITHOUT.match(f"/v1/{path}") and not standby.WITHOUT.match(f"/v1/profiles/{path}")
 
 
 @pytest.mark.parametrize(("method", "path"), [("GET", "/v1/profiles/me"), ("GET", "/v1/intel/news"), ("POST", "/v1/catalogue/resources"), ("GET", "/v1/catalogue/resources/only-in-the-database")])
