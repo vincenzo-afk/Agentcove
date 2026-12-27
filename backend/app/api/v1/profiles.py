@@ -14,6 +14,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.shared import page_up_to
 from app.core.clerk import InPerson, SignedIn
 from app.core.config import get_settings
 from app.core.dependencies import get_current_subject, get_db_session, require_scope
@@ -34,7 +35,7 @@ async def get_store(db: Annotated[AsyncSession, Depends(get_db_session, scope="f
 
 
 Store = Annotated[SqlStore | FileStore, Depends(get_store)]
-Page = Annotated[int, Query(ge=1, le=200)]
+Page = page_up_to(200)
 
 
 def _public(p: Doc) -> Doc:

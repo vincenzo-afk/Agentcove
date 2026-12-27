@@ -103,3 +103,110 @@ def test_software_with_a_doi_needs_its_code(build, monkeypatch):
     rows = [r for _, r in build.software(build.Known())]
     assert len(rows) == 1
     assert rows[0][1:6] == ("datacite", 0, "bench", "10.5281/zenodo.1", "o") and rows[0][7][:2] == ("https://doi.org/10.5281/zenodo.1", "https://github.com/o/bench")
+
+
+def test_the_same_phrases_on_npm_and_gitlab(build, monkeypatch):
+    monkeypatch.setattr(build.ecosystem, "phrases", lambda: iter([("memory", "agent memory")]))
+    monkeypatch.setattr(build.time, "sleep", lambda _: None)
+
+    def package(name, about, monthly=500):
+        return {"package": {"name": name, "description": about, "links": {"repository": f"git+https://github.com/x/{name}.git"}, "license": "MIT"}, "downloads": {"monthly": monthly}}
+
+    def ask(url):
+        if "npmjs" in url:
+            return {"objects": [package("agent-memory-kit", "Keeps what LLM agents learned"), package("unrelated", "Reads memory of an AI agent"), package("agent-memory-new", "Agent memory for LLMs, nobody uses it", 2)]}
+        return [{"web_url": "https://gitlab.com/g/mem", "path_with_namespace": "g/mem", "description": "Agent memory for LLM assistants", "topics": [], "star_count": 4}, {"star_count": 0}]
+
+    monkeypatch.setattr(build, "_ask", ask)
+    rows = [r for _, r in build.elsewhere(build.Known())]
+    assert {(r[0], r[1], r[4]) for r in rows} == {("memory", "npm-search", "npm/agent-memory-kit"), ("memory", "gitlab-search", "gitlab/g/mem")}
+    monkeypatch.setattr(build, "_ask", lambda url: pytest.fail("asked again"))
+    assert len(list(build.elsewhere(build.Known()))) == 2
+
+
+def test_projects_that_use_a_screen(build, monkeypatch):
+    def x(name, about, **more):
+        return json.dumps({"full_name": name, "source_description": about, "github_topics": [], "archived": False, "fork": False, "private": False, **more})
+
+    monkeypatch.setattr(build, "_get", lambda url: "\n".join([x("a/clicker", "A browser agent that clicks for you, with AI"), x("b/webmock", "Library for stubbing HTTP requests in Ruby"),
+                                                              x("c/old", "Browser automation with an LLM agent", archived=True)]).encode())
+    assert [(r[0], r[4]) for _, r in build.screens(build.Known())] == [("browsers", "a/clicker")]
+
+
+def test_small_clouds_once(build, monkeypatch):
+    monkeypatch.setattr(build, "_get", lambda url: b"provider,gpu,source_url,status\nRunPod,H100,https://r.io,current\nRunPod,H100,https://r.io,current\nOld,A100,https://o.io,stale\n")
+    assert [r[3] for _, r in build.small_clouds(build.Known())] == ["H100 at RunPod"]
+
+
+def test_whole_shops(build, monkeypatch):
+    def x(ref, about, **more):
+        return {"id": ref, "name": ref, "about": about, "rank": 1, **more}
+
+    monkeypatch.setattr(build, "SHOPS", {
+        "nuget": lambda: iter([x("Some.Llm", "Client for LLMs of many companies", code="https://github.com/a/some"), x("Shoes", "Sizes of shoes in every country"), x("Had.It", "Calls LLMs of many companies for you")]),
+        "wordpress": lambda: iter([x("ai-chat", "Chat with an AI &amp; your posts", by='<a href="https://x.y">Ann</a>')]),
+        "aur": lambda: (_ for _ in ()).throw(OSError("down"))})
+    known = build.Known()
+    known.ids.add("nuget|had.it")
+    rows = {r[1]: r for _, r in build.shops(known)}
+    assert set(rows) == {"nuget", "wordpress"}  # a shop that is down does not stop the others
+    assert rows["nuget"][4] == "Some.Llm" and rows["nuget"][7][1] == "https://github.com/a/some"
+    assert rows["wordpress"][5] == "Ann" and "&amp;" not in rows["wordpress"][6]
+    assert not list(build.shops(known))
+
+
+def test_pages_until_the_last(build, monkeypatch):
+    asked = []
+    monkeypatch.setattr(build.time, "sleep", lambda _: None)
+    monkeypatch.setattr(build, "_ask", lambda url: asked.append(url) or {"rows": [1, 2] if len(asked) < 3 else [3]})
+    assert list(build._pages("https://a.b/?skip={}", "rows", 2, 9)) == [1, 2, 1, 2, 3] and asked[-1].endswith("skip=4")
+    asked.clear()
+    assert len(list(build._pages("https://a.b/?page=", "rows", 2, 2))) == 4 and asked[-1].endswith("page=2")
+
+
+def test_one_arch_package_for_each_program(build, monkeypatch):
+    some = [{"Name": n, "Description": "Runs LLMs", "NumVotes": v, "Maintainer": m, "OutOfDate": o, "URL": None} for n, v, m, o in (
+        ("runner-git", 9, "a", None), ("runner", 3, "a", None), ("old", 5, "a", 1), ("nobody", 5, None, None))]
+    monkeypatch.setattr(build, "_get", lambda url: gzip.compress(json.dumps(some).encode()))
+    assert [(r["id"], r["same"]) for r in build._arch()] == [("runner-git", "runner")]
+
+
+def test_what_was_asked_for_meanwhile_is_used(build):
+    from concurrent.futures import Future
+
+    done: Future = Future()
+    done.set_result({"agent memory": {"rows": []}})
+    build.RUNNING["ask_github"] = done
+    assert build._result(build.ask_github) == {"agent memory": {"rows": []}} and not build.RUNNING
+
+
+def test_an_answer_cut_off_halfway_is_asked_for_again(build, monkeypatch):
+    from http.client import IncompleteRead
+
+    turns = [IncompleteRead(b"{"), Answer({"rows": [1]})]
+
+    def urlopen(*_, **__):
+        turn = turns.pop(0)
+        if isinstance(turn, Exception):
+            raise turn
+        return turn
+
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    monkeypatch.setattr(build.time, "sleep", lambda _: None)
+    assert build._ask("https://a.b") == {"rows": [1]}
+
+
+def test_a_library_that_learns_is_not_a_paper(build, monkeypatch):
+    about = "MAchine Learning for LanguagE Toolkit"
+    monkeypatch.setattr(build, "SHOPS", {shop: lambda shop=shop: iter([{"id": shop, "name": shop, "about": f"{about} and {shop}", "rank": 1}]) for shop in ("conda-forge", "homebrew")})
+    assert {r[1]: r[0] for _, r in build.shops(build.Known())} == {"conda-forge": "sdks", "homebrew": "tools"}
+
+
+def test_every_shop_has_a_page_and_a_place(build):
+    assert set(build.SHOPS) <= set(build.archive.SOURCES) and set(build.SHOPS) <= set(build.archive.PAGES)
+    assert len(set(build.archive.SOURCES)) == len(build.archive.SOURCES)
+
+
+def test_a_chip_is_not_a_protocol(build, monkeypatch):
+    assert not build._of_ai("node-red-node-pi-mcp3008", "A node to read from the MCP3008 Analogue to Digital Converter")
+    assert build._of_ai("node-red-contrib-llm", "Asks an LLM of your choice and hands on what it said")

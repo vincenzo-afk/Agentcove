@@ -9,9 +9,10 @@ from fastapi import FastAPI, Request
 from fastapi.responses import PlainTextResponse
 from fastapi.middleware.cors import CORSMiddleware
 from asyncpg.exceptions import CannotConnectNowError, TooManyConnectionsError
-from sqlalchemy.exc import InterfaceError, OperationalError
+from sqlalchemy.exc import InterfaceError, OperationalError, StatementError
 from sqlalchemy.exc import TimeoutError as NoneFree
 
+from app.api.bad_input import NoZeroCharacters, unreadable
 from app.api.mcp import router as mcp_router
 from app.api.v1.agents import router as agents_router
 from app.api.v1.catalogue import router as catalogue_router
@@ -88,6 +89,7 @@ app.add_middleware(
 
 # Payload size enforcement (must be added after CORS)
 app.add_middleware(PayloadSizeMiddleware)
+app.add_middleware(NoZeroCharacters)
 
 # Rate limiting middleware (must be added after CORS and payload size)
 app.add_middleware(RateLimitMiddleware)
@@ -131,6 +133,8 @@ app.include_router(privacy_router, prefix=prefix)
 app.include_router(common_router, prefix=prefix)
 app.include_router(security_open_router, prefix=prefix)
 app.include_router(security_router, prefix=prefix)
+app.add_exception_handler(StatementError, unreadable)
+app.add_exception_handler(ValueError, unreadable)
 for away in (OperationalError, InterfaceError, ConnectionRefusedError, gaierror, NoneFree, CannotConnectNowError, TooManyConnectionsError):
     app.add_exception_handler(away, database_away)
 app.add_exception_handler(NotAllowed, security_answer)

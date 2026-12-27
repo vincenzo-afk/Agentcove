@@ -6,7 +6,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query
 
-from app.api.shared import SHARED
+from app.api.shared import SHARED, page_up_to
 from app.intel import free
 
 router = APIRouter(prefix="/intel/free", tags=["free hubs"], dependencies=SHARED)
@@ -42,7 +42,7 @@ async def hub_page(
     modality: Word = None, audience: Word = None, country: Word = None,
     card: Literal["needed", "not-needed", "unknown"] | None = None, status: Word = None,
     sort: Literal["fit", "checked", "name", "type"] = "fit",
-    page: Annotated[int, Query(ge=1, le=200)] = 1,
+    page: page_up_to(200) = 1,
     per_page: Annotated[int, Query(ge=1, le=100)] = 24,
 ) -> dict[str, Any]:
     """Free AI APIs or free compute, with filters. Unknown details are null."""

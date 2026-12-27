@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { SaveButton } from "@/components/intel/Tracking";
 import { oneOf } from "@/lib/plain";
-import { ago, day, PHASE_TEXT, type AnnouncementRow, type EventCard, type FeedItem, type PaperCard, type ReleaseRow } from "@/lib/intel";
+import { Ago } from "@/components/intel/Ago";
+import { day, PHASE_TEXT, type AnnouncementRow, type EventCard, type FeedItem, type PaperCard, type ReleaseRow } from "@/lib/intel";
 
 /** Every entry has the same four parts, each on its own line: where it is from and when, title, text, facts. */
 function Item({ from, when, title, children, facts = [], save }: { save?: ReactNode; from: ReactNode; when?: ReactNode; title: ReactNode; children?: ReactNode; facts?: ReactNode[] }) {
@@ -126,7 +127,7 @@ export function NewsRow({ a }: { a: AnnouncementRow }) {
   return (
     <Item
       from={a.publisher}
-      when={a.published_at ? ago(a.published_at) : `seen ${ago(a.discovered_at)}`}
+      when={a.published_at ? <Ago at={a.published_at} /> : <>seen <Ago at={a.discovered_at} /></>}
       title={
         <a href={a.url} rel="noopener noreferrer" target="_blank">
           {a.title}

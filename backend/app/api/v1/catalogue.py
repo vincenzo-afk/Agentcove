@@ -20,7 +20,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
-from app.api.shared import SHARED, shared
+from app.api.shared import SHARED, shared, page_up_to
 from app.catalogue import archive, extras, service
 from app.catalogue.identity import VERIFICATION_CHECKS, normalize_url
 from app.catalogue.query import parse_query, typed_words
@@ -114,7 +114,7 @@ async def search_resources(
     category: str | None = None,
     subcategory: str | None = None,
     sort: str = "relevance",
-    page: Annotated[int, Query(ge=1, le=1000)] = 1,
+    page: page_up_to(1000) = 1,
     per_page: Annotated[int, Query(ge=1, le=50)] = 24,
     understand: bool = True,
     facets: bool = False,

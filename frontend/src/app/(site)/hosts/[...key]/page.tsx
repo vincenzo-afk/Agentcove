@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /** Nothing per token often means a monthly plan, so it is not called free. */
-const price = (v: number | null) => (v === null ? "Not given" : v === 0 ? "None" : usd(v));
+const price = (v: number | null) => (v === null ? "Not given" : v === 0 ? "$0" : usd(v));
 
 function Row({ o, model }: { o: Offer; model: string }) {
   return (
