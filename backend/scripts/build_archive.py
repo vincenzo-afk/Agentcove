@@ -40,8 +40,7 @@ Read here, each named with its listings and in docs/CATALOGUE.md:
   gpurentalprices.com (CC BY 4.0)  which cloud rents out which GPU
   GitHub search                    projects of the smaller categories that say what they are but have no topic
   npm and GitLab search            the same, among packages for JavaScript and on GitLab
-  NuGet, Packagist, Open VSX,      packages for .NET, PHP and Arch Linux, and add-ons for editors and WordPress, whatever has to do with AI
-  WordPress and the AUR
+  Ten whole shops (SHOPS)          packages, programs, charts and add-ons for editors and WordPress, whatever has to do with AI
   AwesomeCUA (MIT), by TIGER-Lab   projects where an AI uses a browser or a computer, found by their scans and sorted by us
   bestneoclouds, Kingy (CC BY 4.0) which cloud rents out which GPU
   DataCite (CC0)                   research software about AI that Zenodo and others keep
@@ -1078,9 +1077,10 @@ def phrased(known: Known) -> Iterator[tuple[float, Out]]:
 
 
 def _pages(address: str, field: str, size: int, most: int) -> Iterator[dict]:
-    """The entries of one question. {} in the address is where a page begins, or its number when there are none."""
+    """The entries of one question. {} in the address is where a page begins; without it the number of the page goes at the end."""
     for page in range(most):
-        found = (_ask(address.format(page * size) if "{}" in address else address + str(page + 1)) or {}).get(field) or []
+        data = _ask(address.format(page * size) if "{}" in address else address + str(page + 1))
+        found = data if isinstance(data, list) else data.get(field) or []
         yield from found
         if len(found) < size:
             return
@@ -1134,7 +1134,50 @@ def _arch() -> Iterator[dict]:
         yield {"id": x["Name"], "same": name, "name": name, "about": x.get("Description"), "code": x.get("URL"), "rank": (x.get("NumVotes") or 0) / 5}
 
 
-SHOPS = {"nuget": _nuget, "packagist": _packagist, "open-vsx": _editors, "wordpress": _wordpress, "aur": _arch}
+def _brew() -> Iterator[dict]:
+    for kind in ("cask", "formula"):
+        for x in json.loads(_get(f"https://formulae.brew.sh/api/{kind}.json")):
+            if not x.get("deprecated") and not x.get("disabled"):
+                ref = x["token"] if kind == "cask" else x["name"]
+                yield {"id": f"{kind}/{ref}", "name": (x["name"] or [ref])[0] if kind == "cask" else ref, "about": x.get("desc"), "code": x.get("homepage"), "site": x.get("homepage"), "licence": x.get("license"), "rank": 5}
+
+
+def _conda() -> Iterator[dict]:
+    for name, x in json.loads(_get("https://conda.anaconda.org/conda-forge/channeldata.json"))["packages"].items():
+        code = next((str(u) for u in (x.get("dev_url"), x.get("home")) if repository(u)), None)
+        yield {"id": name, "name": name, "about": x.get("summary"), "code": code, "licence": x.get("license"), "rank": 3}
+
+
+def _hex() -> Iterator[dict]:
+    for word in "llm ai agent mcp openai rag anthropic claude ollama embedding prompt nx".split():
+        for x in _pages(f"https://hex.pm/api/packages?search={word}&sort=recent_downloads&page=", "", 100, 10):
+            meta, loads = x.get("meta") or {}, int((x.get("downloads") or {}).get("all") or 0)
+            if loads >= 50 and not x.get("retirements", {}).get(x.get("latest_version")):
+                yield {"id": x["name"], "name": x["name"], "about": meta.get("description"), "code": next((u for u in (meta.get("links") or {}).values() if repository(u)), None),
+                       "licence": (meta.get("licenses") or [None])[0], "rank": loads / 5000}
+
+
+def _jetbrains() -> Iterator[dict]:
+    for word in "ai llm agent mcp claude copilot chatgpt codex ollama prompt token".split():
+        for x in _pages(f"https://plugins.jetbrains.com/api/searchPlugins?search={word}&max=20&offset={{}}", "plugins", 20, 110):
+            if str(x.get("link") or "").startswith("/plugin/") and int(x.get("downloads") or 0) >= 50:
+                yield {"id": str(x.get("xmlId") or x["id"]), "name": x["name"], "about": x.get("preview"), "tags": x.get("tags"), "by": (x.get("vendor") or {}).get("name"),
+                       "site": f"https://plugins.jetbrains.com{x['link']}", "price": {"FREE": "free", "FREEMIUM": "freemium", "PAID": "paid"}.get(str(x.get("pricingModel"))), "rank": int(x["downloads"]) / 5000}
+
+
+def _charts() -> Iterator[dict]:
+    """What runs on Kubernetes. The first question is for everything its makers filed under AI."""
+    for ask in ("category=1", *(f"ts_query_web={w}" for w in "ai llm gpu agent mcp ollama vector inference rag".split())):
+        for x in _pages(f"https://artifacthub.io/api/v1/packages/search?{ask}&kind=0&limit=60&offset={{}}", "packages", 60, 25):
+            shelf = x.get("repository") or {}
+            if not x.get("deprecated") and shelf.get("name"):
+                yield {"id": f"{shelf['name']}/{x['normalized_name']}", "name": f"{x['name']} Helm chart", "about": x.get("description"), "tags": ["helm", "kubernetes"],
+                       "by": shelf.get("organization_display_name") or shelf.get("display_name") or shelf["name"], "rank": int(x.get("stars") or 0)}
+
+
+SHOPS = {"nuget": _nuget, "packagist": _packagist, "open-vsx": _editors, "wordpress": _wordpress, "aur": _arch,
+         "homebrew": _brew, "conda-forge": _conda, "hex": _hex, "jetbrains": _jetbrains, "artifact-hub": _charts}
+LIBRARIES = {"nuget": "nuget", "packagist": "packagist", "conda-forge": "conda", "hex": "hex"}  # what ecosyste.ms calls the shops of things to build with
 
 
 def ask_shops() -> dict[str, dict[str, dict]]:
@@ -1153,7 +1196,7 @@ def ask_shops() -> dict[str, dict[str, dict]]:
 
 
 def shops(known: Known) -> Iterator[tuple[float, Out]]:
-    """Packages for .NET, PHP and Arch Linux, and add-ons for editors and WordPress. Sorted by what each says, because they are found by broad words."""
+    """Packages, programs and add-ons of whole shops. Sorted by what each says, because they are found by broad words."""
     copied = Copies()
     for shop, entries in _result(ask_shops).items():
         n = 0
@@ -1163,13 +1206,14 @@ def shops(known: Known) -> Iterator[tuple[float, Out]]:
             same, repo = str(x.get("same") or x["id"]), repository(x.get("code"))
             if not kind or f"{shop}|{same}".lower() in known.ids or ecosystem._CHEAT.search(f"{name} {about}".replace("-", " ")) or copied(about):
                 continue
-            package = shop in ("nuget", "packagist")
-            kind = "sdks" if package and kind == "tools" else kind  # something to build with, not an app
+            library = LIBRARIES.get(shop)
+            if kind in ("tools", "research"):  # software that mentions machine learning is not a paper
+                kind = "sdks" if library else "tools"
             link = f"https://github.com/{repo}" if repo else None
-            if known.mark(kind, ecosystem.SOURCE if package else shop, f"{shop}/{same}" if package else same, name, link):
+            if known.mark(kind, ecosystem.SOURCE if library else shop, f"{library}/{same}" if library else same, name, link):
                 n += 1
                 by = tidy(html.unescape(re.sub(r"<[^>]*>", "", str(x.get("by") or repo.partition("/")[0]))), 80)
-                yield x["rank"], (kind, shop, 0, name, str(x["id"]), by, about, (x.get("site"), link, None, "unknown" if shop == "open-vsx" else "free"))
+                yield x["rank"], (kind, shop, 0, name, str(x["id"]), by, about, (x.get("site"), link, tidy(x.get("licence"), 40) or None, x.get("price") or ("unknown" if not x.get("licence") and shop in ("open-vsx", "jetbrains", "homebrew") else "free")))
         log(shop, len(entries), "new", n)
 
 

@@ -194,3 +194,14 @@ def test_an_answer_cut_off_halfway_is_asked_for_again(build, monkeypatch):
     monkeypatch.setattr("urllib.request.urlopen", urlopen)
     monkeypatch.setattr(build.time, "sleep", lambda _: None)
     assert build._ask("https://a.b") == {"rows": [1]}
+
+
+def test_a_library_that_learns_is_not_a_paper(build, monkeypatch):
+    about = "MAchine Learning for LanguagE Toolkit"
+    monkeypatch.setattr(build, "SHOPS", {shop: lambda shop=shop: iter([{"id": shop, "name": shop, "about": f"{about} and {shop}", "rank": 1}]) for shop in ("conda-forge", "homebrew")})
+    assert {r[1]: r[0] for _, r in build.shops(build.Known())} == {"conda-forge": "sdks", "homebrew": "tools"}
+
+
+def test_every_shop_has_a_page_and_a_place(build):
+    assert set(build.SHOPS) <= set(build.archive.SOURCES) and set(build.SHOPS) <= set(build.archive.PAGES)
+    assert len(set(build.archive.SOURCES)) == len(build.archive.SOURCES)
