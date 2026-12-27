@@ -248,6 +248,10 @@ def leave_out_own() -> None:
     _Open.own, _Open.main = False, None
 
 
+def with_own() -> None:
+    _Open.own, _Open.main = True, None
+
+
 def _main() -> File | None:
     if _Open.main is None and path().exists():
         _Open.main = File(path(), own=_Open.own)
