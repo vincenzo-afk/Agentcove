@@ -40,6 +40,8 @@ Read here, each named with its listings and in docs/CATALOGUE.md:
   gpurentalprices.com (CC BY 4.0)  which cloud rents out which GPU
   GitHub search                    projects of the smaller categories that say what they are but have no topic
   npm and GitLab search            the same, among packages for JavaScript and on GitLab
+  NuGet, Packagist, Open VSX,      packages for .NET, PHP and Arch Linux, and add-ons for editors and WordPress, whatever has to do with AI
+  WordPress and the AUR
   AwesomeCUA (MIT), by TIGER-Lab   projects where an AI uses a browser or a computer, found by their scans and sorted by us
   bestneoclouds, Kingy (CC BY 4.0) which cloud rents out which GPU
   DataCite (CC0)                   research software about AI that Zenodo and others keep
@@ -48,6 +50,7 @@ Read here, each named with its listings and in docs/CATALOGUE.md:
 from __future__ import annotations
 
 import gzip
+import html
 import json
 import os
 import re
@@ -56,11 +59,14 @@ import sys
 import tempfile
 import time
 import unicodedata
+import zlib
 from array import array
 from collections import Counter, defaultdict
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
 from functools import lru_cache
+from http.client import HTTPException
 from pathlib import Path
 
 import duckdb
@@ -68,6 +74,7 @@ import duckdb
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.catalogue import archive, ecosystem, shelving  # noqa: E402
 from app.catalogue.archive import tidy  # noqa: E402
+from app.catalogue.live_addons import stem  # noqa: E402
 from app.catalogue.live_registries import image_belongs  # noqa: E402
 from app.intel import market  # noqa: E402
 
@@ -384,7 +391,7 @@ def _get(url: str) -> bytes:
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "InterAgentProtocol-catalogue"}), timeout=120) as answer:  # noqa: S310 - fixed https addresses
                 return answer.read()
-        except OSError as exc:  # HTTPError is one too
+        except (OSError, HTTPException) as exc:  # HTTPError is one too
             if turn == 4 or (isinstance(exc, HTTPError) and exc.code < 500 and exc.code != 429):
                 raise
             time.sleep(10 * (turn + 1))
@@ -844,7 +851,7 @@ def _ask(url: str) -> dict:
             if exc.code == 404:
                 return {}
             time.sleep(min(3700, max(60, int(exc.headers.get("x-ratelimit-reset") or 0) - time.time() + 5)) if exc.code == 429 else 5 * (turn + 1))
-        except (OSError, ValueError):
+        except (OSError, ValueError, HTTPException):  # the last: an answer cut off halfway
             time.sleep(5 * (turn + 1))
     return {}
 
@@ -854,8 +861,6 @@ def _projects(read: set[str]) -> Iterator[dict]:
     Of the broad words the newest 3,000 repositories, because the better known ones are in the GitHub index.
 
     A line {"word": …} follows the entries of each."""
-    from concurrent.futures import ThreadPoolExecutor
-
     def word_(job: tuple[str, str, str]) -> list[dict]:
         kind, category, word = job
         out: list[dict] = []
@@ -898,7 +903,7 @@ def _search(phrase: str, since: str, until: str, until_time: float) -> Iterator[
                 raise
             time.sleep(int(exc.headers.get("retry-after") or 0) or 61)
             continue
-        except (OSError, ValueError):
+        except (OSError, ValueError, HTTPException):  # the last: an answer cut off halfway
             time.sleep(10)
             continue
         if left < 1:
@@ -981,15 +986,28 @@ def _of_gitlab(phrase: str, category: str) -> list[dict]:
         {"html_url": x["web_url"], "full_name": x["path_with_namespace"], "description": x.get("description"), "topics": x.get("topics"), "stargazers_count": x["star_count"]}, category, ecosystem.repository))]
 
 
-def elsewhere(known: Known, minutes: int = 25) -> Iterator[tuple[float, Out]]:
-    """The same phrases on npm and GitLab."""
-    every, end = _answers(), time.time() + minutes * 60
+RUNNING: dict[str, Future] = {}  # what is asked for while the rest of the build goes on
+
+
+def _result(work: Callable) -> object:
+    """What was asked for meanwhile, or the answers now when nobody began."""
+    return RUNNING.pop(work.__name__).result() if work.__name__ in RUNNING else work()
+
+
+def ask_elsewhere(minutes: int = 40) -> dict[str, dict]:
+    every, new, end = _answers(), {}, time.time() + minutes * 60
     for prefix, ask in (("npm:", _of_npm), ("gitlab:", _of_gitlab)):
         for category, phrase in _due(every, prefix):
             if time.time() >= end:
                 break
-            every[prefix + phrase] = {"phrase": prefix + phrase, "at": str(datetime.now(UTC).date()), "rows": ask(phrase, category)}
+            new[prefix + phrase] = {"phrase": prefix + phrase, "at": str(datetime.now(UTC).date()), "rows": ask(phrase, category)}
             time.sleep(0.3)
+    return new
+
+
+def elsewhere(known: Known) -> Iterator[tuple[float, Out]]:
+    """The same phrases on npm and GitLab."""
+    every = _answers() | _result(ask_elsewhere)
     _keep(every)
     copied = Copies()
     first: dict[str, tuple[str, dict]] = {}
@@ -1029,21 +1047,25 @@ def small_clouds(known: Known) -> Iterator[tuple[float, Out]]:
             yield 0, ("compute", source, 0, tidy(name, 90), re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-"), r["provider"], f"Rent the {r['gpu']} at {r['provider']}, paid by the hour.", (site, None, None, "usage-based"))
 
 
-def phrased(known: Known, minutes: int = 45) -> Iterator[tuple[float, Out]]:
-    """Projects of the smaller categories, found by what they say they are. Each build asks for the phrases it has the oldest answers to."""
-    every, now, end = _answers(), datetime.now(UTC).date(), time.time() + minutes * 60
-    due = _due(every)
-    asked = 0
-    for category, phrase in due if os.environ.get("GH_TOKEN") else []:
+def ask_github(minutes: int = 75) -> dict[str, dict]:
+    """Each build asks for the phrases it has the oldest answers to."""
+    new, now, end = {}, datetime.now(UTC).date(), time.time() + minutes * 60
+    for category, phrase in _due(_answers()) if os.environ.get("GH_TOKEN") else []:
         if time.time() >= end:
             break
         rows = list(_search(phrase, "2015-01-01", str(now), end))
         if any("unfinished" in r for r in rows):  # the next build begins with it
             break
-        every[phrase] = {"phrase": phrase, "at": str(now), "rows": [row for r in rows if (row := _shelved(r, category))]}
-        asked += 1
+        new[phrase] = {"phrase": phrase, "at": str(now), "rows": [row for r in rows if (row := _shelved(r, category))]}
+    return new
+
+
+def phrased(known: Known) -> Iterator[tuple[float, Out]]:
+    """Projects of the smaller categories, found by what they say they are."""
+    new = _result(ask_github)
+    every = _answers() | new
     _keep(every)
-    log("phrases asked", asked, "of", len(due), "answers", sum(len(r["rows"]) for r in every.values()))
+    log("phrases asked", len(new), "answers", sum(len(r["rows"]) for r in every.values()))
     copied = Copies()
     order = [p for _, p in ecosystem.phrases() if p in every]
     first: dict[str, dict] = {}
@@ -1053,6 +1075,102 @@ def phrased(known: Known, minutes: int = 45) -> Iterator[tuple[float, Out]]:
     for r in sorted(first.values(), key=lambda r: -r["count"]):
         if not copied(r["summary"]) and known.mark(r["kind"], r["source"], r["id"], r["name"], r["repo"]):
             yield r["count"], (r["kind"], r["source"], r["count"], r["name"], r["id"], r["publisher"] or "", tidy(r["summary"]), (None, r["repo"], r["license"], "free" if r["license"] else "unknown"))
+
+
+def _pages(address: str, field: str, size: int, most: int) -> Iterator[dict]:
+    """The entries of one question. {} in the address is where a page begins, or its number when there are none."""
+    for page in range(most):
+        found = (_ask(address.format(page * size) if "{}" in address else address + str(page + 1)) or {}).get(field) or []
+        yield from found
+        if len(found) < size:
+            return
+        time.sleep(0.5)
+
+
+NUGET = "llm openai mcp rag semantic-kernel ai-agent anthropic claude chatgpt gpt embeddings machine-learning onnx ollama gemini whisper langchain vector-search copilot prompt chatbot".split()
+PACKAGIST = "llm openai mcp ai agent rag chatgpt claude anthropic gemini ollama embeddings vector chatbot prompt neuron langchain".split()
+EDITORS = "ai agent llm mcp claude copilot chatgpt codex ollama prompt token memory".split()
+WORDPRESS = "ai chatgpt openai mcp llm chatbot ai-agent claude gemini llms.txt".split()
+
+
+def _nuget() -> Iterator[dict]:
+    for word in NUGET:  # it stops at 3,000
+        for x in _pages(f"https://azuresearch-usnc.nuget.org/query?q={word}&take=1000&prerelease=true&skip={{}}", "data", 1000, 3):
+            if not x.get("vulnerabilities") and not x.get("deprecation") and int(x.get("totalDownloads") or 0) >= 100:
+                owners = x.get("owners") or x.get("authors") or [""]
+                yield {"id": x["id"], "name": x["id"], "about": x.get("description"), "tags": x.get("tags"), "by": owners[0] if isinstance(owners, list) else owners, "code": x.get("projectUrl"), "rank": int(x["totalDownloads"]) / 5000}
+
+
+def _packagist() -> Iterator[dict]:
+    for word in PACKAGIST:
+        for x in _pages(f"https://packagist.org/search.json?q={word}&per_page=100&page=", "results", 100, 30):
+            if not x.get("abandoned") and int(x.get("downloads") or 0) >= 5:
+                yield {"id": x["name"], "name": x["name"], "about": x.get("description"), "by": x["name"].partition("/")[0], "code": x.get("repository"), "rank": int(x["downloads"]) / 1000}
+
+
+def _editors() -> Iterator[dict]:
+    for word in EDITORS:
+        for x in _pages(f"https://open-vsx.org/api/-/search?query={word}&size=100&offset={{}}", "extensions", 100, 60):
+            if not x.get("deprecated") and int(x.get("downloadCount") or 0) >= 50:
+                yield {"id": f"{x['namespace']}.{x['name']}", "name": x.get("displayName") or x["name"], "about": x.get("description"), "by": x["namespace"], "rank": int(x["downloadCount"]) / 5000,
+                       "site": f"https://open-vsx.org/extension/{x['namespace']}/{x['name']}"}
+
+
+def _wordpress() -> Iterator[dict]:
+    less = "".join(f"&request[fields][{f}]=0" for f in ("sections", "description", "screenshots", "versions", "contributors", "ratings", "icons", "banners"))
+    for word in WORDPRESS:
+        for x in _pages(f"https://api.wordpress.org/plugins/info/1.2/?action=query_plugins&request[search]={word}&request[per_page]=250{less}&request[page]=", "plugins", 250, 14):
+            if int(x.get("active_installs") or 0) >= 10:
+                yield {"id": x["slug"], "name": x.get("name"), "about": x.get("short_description"), "tags": list(x["tags"].values()) if isinstance(x.get("tags"), dict) else [], "by": x.get("author"), "rank": int(x["active_installs"]) / 1000}
+
+
+def _arch() -> Iterator[dict]:
+    """One program often has a package per way to build it. The one most people voted for counts."""
+    best: dict[str, dict] = {}
+    for x in sorted(json.loads(gzip.decompress(_get("https://aur.archlinux.org/packages-meta-v1.json.gz"))), key=lambda x: (-(x.get("NumVotes") or 0), len(x["Name"]))):
+        if x.get("Maintainer") and not x.get("OutOfDate"):
+            best.setdefault(stem(x["Name"]), x)
+    for name, x in best.items():
+        yield {"id": x["Name"], "same": name, "name": name, "about": x.get("Description"), "code": x.get("URL"), "rank": (x.get("NumVotes") or 0) / 5}
+
+
+SHOPS = {"nuget": _nuget, "packagist": _packagist, "open-vsx": _editors, "wordpress": _wordpress, "aur": _arch}
+
+
+def ask_shops() -> dict[str, dict[str, dict]]:
+    """What the shops have under these words, each shop by itself. One that is down is left out this time."""
+    def read(shop: str) -> dict[str, dict]:
+        out: dict[str, dict] = {}
+        try:
+            for x in SHOPS[shop]():
+                out.setdefault(str(x["id"]).lower(), x)
+        except (OSError, ValueError, KeyError, TypeError, EOFError, zlib.error, HTTPException) as exc:
+            log("no more of", shop, exc)
+        return out
+
+    with ThreadPoolExecutor(len(SHOPS)) as each:
+        return dict(zip(SHOPS, each.map(read, SHOPS), strict=True))
+
+
+def shops(known: Known) -> Iterator[tuple[float, Out]]:
+    """Packages for .NET, PHP and Arch Linux, and add-ons for editors and WordPress. Sorted by what each says, because they are found by broad words."""
+    copied = Copies()
+    for shop, entries in _result(ask_shops).items():
+        n = 0
+        for x in sorted(entries.values(), key=lambda x: -x["rank"]):
+            name, about = tidy(html.unescape(str(x["name"] or "")), 90), tidy(html.unescape(str(x["about"] or "")))
+            kind = shelving.shelf(name, about, [str(t).lower().replace(" ", "-") for t in x.get("tags") or []])
+            same, repo = str(x.get("same") or x["id"]), repository(x.get("code"))
+            if not kind or f"{shop}|{same}".lower() in known.ids or ecosystem._CHEAT.search(f"{name} {about}".replace("-", " ")) or copied(about):
+                continue
+            package = shop in ("nuget", "packagist")
+            kind = "sdks" if package and kind == "tools" else kind  # something to build with, not an app
+            link = f"https://github.com/{repo}" if repo else None
+            if known.mark(kind, ecosystem.SOURCE if package else shop, f"{shop}/{same}" if package else same, name, link):
+                n += 1
+                by = tidy(html.unescape(re.sub(r"<[^>]*>", "", str(x.get("by") or repo.partition("/")[0]))), 80)
+                yield x["rank"], (kind, shop, 0, name, str(x["id"]), by, about, (x.get("site"), link, None, "unknown" if shop == "open-vsx" else "free"))
+        log(shop, len(entries), "new", n)
 
 
 def blocks(known: Known) -> Iterator[tuple[float, Out]]:
@@ -1173,11 +1291,13 @@ def main(export: Path, target: Path) -> None:
         if row[1] != archive.OWN:
             found[row[0]].append((rank, row))
     log("found lately", len(late), folded)
-    for part in (hosted, plugin_index, servers, answering, hub, plugins, lists, projects, github, newer, packages, tanod, verified, graded, phrased, blocks, elsewhere, screens, software, pi, directories, companies, intelloro, buzz, offers, more_offers, rented, small_clouds, hosting, papers, articles, reviewed, venues, skills):
+    aside = ThreadPoolExecutor(3)
+    RUNNING.update({work.__name__: aside.submit(work) for work in (ask_github, ask_elsewhere, ask_shops)})
+    for part in (hosted, plugin_index, servers, answering, hub, plugins, lists, projects, github, newer, packages, tanod, verified, graded, phrased, blocks, elsewhere, shops, screens, software, pi, directories, companies, intelloro, buzz, offers, more_offers, rented, small_clouds, hosting, papers, articles, reviewed, venues, skills):
         n = 0
         for rank, row in part(known):
             found[row[0]].append((rank, row))
-            if part not in (lists, projects, github, newer, packages, tanod, verified, graded, phrased, blocks, elsewhere, screens, software, answering):
+            if part not in (lists, projects, github, newer, packages, tanod, verified, graded, phrased, blocks, elsewhere, shops, screens, software, answering):
                 remember(known, row)
             n += 1
         log(part.__name__, n)

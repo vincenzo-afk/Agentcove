@@ -136,3 +136,61 @@ def test_projects_that_use_a_screen(build, monkeypatch):
 def test_small_clouds_once(build, monkeypatch):
     monkeypatch.setattr(build, "_get", lambda url: b"provider,gpu,source_url,status\nRunPod,H100,https://r.io,current\nRunPod,H100,https://r.io,current\nOld,A100,https://o.io,stale\n")
     assert [r[3] for _, r in build.small_clouds(build.Known())] == ["H100 at RunPod"]
+
+
+def test_whole_shops(build, monkeypatch):
+    def x(ref, about, **more):
+        return {"id": ref, "name": ref, "about": about, "rank": 1, **more}
+
+    monkeypatch.setattr(build, "SHOPS", {
+        "nuget": lambda: iter([x("Some.Llm", "Client for LLMs of many companies", code="https://github.com/a/some"), x("Shoes", "Sizes of shoes in every country"), x("Had.It", "Calls LLMs of many companies for you")]),
+        "wordpress": lambda: iter([x("ai-chat", "Chat with an AI &amp; your posts", by='<a href="https://x.y">Ann</a>')]),
+        "aur": lambda: (_ for _ in ()).throw(OSError("down"))})
+    known = build.Known()
+    known.ids.add("nuget|had.it")
+    rows = {r[1]: r for _, r in build.shops(known)}
+    assert set(rows) == {"nuget", "wordpress"}  # a shop that is down does not stop the others
+    assert rows["nuget"][4] == "Some.Llm" and rows["nuget"][7][1] == "https://github.com/a/some"
+    assert rows["wordpress"][5] == "Ann" and "&amp;" not in rows["wordpress"][6]
+    assert not list(build.shops(known))
+
+
+def test_pages_until_the_last(build, monkeypatch):
+    asked = []
+    monkeypatch.setattr(build.time, "sleep", lambda _: None)
+    monkeypatch.setattr(build, "_ask", lambda url: asked.append(url) or {"rows": [1, 2] if len(asked) < 3 else [3]})
+    assert list(build._pages("https://a.b/?skip={}", "rows", 2, 9)) == [1, 2, 1, 2, 3] and asked[-1].endswith("skip=4")
+    asked.clear()
+    assert len(list(build._pages("https://a.b/?page=", "rows", 2, 2))) == 4 and asked[-1].endswith("page=2")
+
+
+def test_one_arch_package_for_each_program(build, monkeypatch):
+    some = [{"Name": n, "Description": "Runs LLMs", "NumVotes": v, "Maintainer": m, "OutOfDate": o, "URL": None} for n, v, m, o in (
+        ("runner-git", 9, "a", None), ("runner", 3, "a", None), ("old", 5, "a", 1), ("nobody", 5, None, None))]
+    monkeypatch.setattr(build, "_get", lambda url: gzip.compress(json.dumps(some).encode()))
+    assert [(r["id"], r["same"]) for r in build._arch()] == [("runner-git", "runner")]
+
+
+def test_what_was_asked_for_meanwhile_is_used(build):
+    from concurrent.futures import Future
+
+    done: Future = Future()
+    done.set_result({"agent memory": {"rows": []}})
+    build.RUNNING["ask_github"] = done
+    assert build._result(build.ask_github) == {"agent memory": {"rows": []}} and not build.RUNNING
+
+
+def test_an_answer_cut_off_halfway_is_asked_for_again(build, monkeypatch):
+    from http.client import IncompleteRead
+
+    turns = [IncompleteRead(b"{"), Answer({"rows": [1]})]
+
+    def urlopen(*_, **__):
+        turn = turns.pop(0)
+        if isinstance(turn, Exception):
+            raise turn
+        return turn
+
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    monkeypatch.setattr(build.time, "sleep", lambda _: None)
+    assert build._ask("https://a.b") == {"rows": [1]}

@@ -23,7 +23,7 @@ concurrency: archive
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 350  # reading everything again took 227 at the end of 2026
     env:
       GH_TOKEN: ${{ github.token }}
     steps:

@@ -162,10 +162,11 @@ topics and the orders "updated" and "name" use only the database, because the ar
 | [Agent Skills Hub](https://huggingface.co/datasets/jasonzhuyansen/agent-skills-security-grades) | CC BY 4.0 | Repositories of skills and MCP servers with the result of its safety scan, also when that is bad; those it did not scan are left out |
 | [models.dev](https://models.dev) | MIT | One entry for each model at each company that serves it, without prices; the prices are on the page `/hosts`, read every six hours |
 | [gpurentalprices.com](https://gpurentalprices.com) | CC BY 4.0 | GPUs at clouds that United Compute and FastGPU do not have; the prices are on the page `/rent`, read every six hours |
-| [GitHub search](https://github.com/search) | GitHub's API | Repositories of the smaller categories that say what they are ("browser agent", "llm observability") but have no topic. Each build asks for the phrases with the oldest answers for 45 minutes and keeps the answers in `searched.jsonl.gz` |
+| [GitHub search](https://github.com/search) | GitHub's API | Repositories of the smaller categories that say what they are ("browser agent", "llm observability") but have no topic. Each build asks for the phrases with the oldest answers for 75 minutes, while it reads the other sources, and keeps the answers in `searched.jsonl.gz` |
 | [DataCite](https://datacite.org) | CC0 | Research software about AI with a DOI, only what links to its code |
 | n8n community nodes, from [ecosyste.ms](https://ecosyste.ms) | CC BY-SA 4.0 | Blocks for the automation builder n8n |
 | npm and GitLab search | Their public APIs | The same phrases among packages for JavaScript and on GitLab |
+| [NuGet](https://www.nuget.org), [Packagist](https://packagist.org), [Open VSX](https://open-vsx.org), [WordPress](https://wordpress.org/plugins/), [AUR](https://aur.archlinux.org) | Their public APIs | Packages for .NET, PHP and Arch Linux and add-ons for editors and WordPress, whatever they say about AI; the live search reads only a part of them |
 | [AwesomeCUA](https://awesomecua.com), by TIGER-Lab | MIT | Projects where an AI uses a browser or a computer. The candidates of their scans, sorted by what each says about itself |
 | [bestneoclouds](https://bestneoclouds.com), [Kingy](https://kingy.ai) | CC BY 4.0 | GPUs at clouds the other price lists do not have |
 | 44 more lists on GitHub | CC0, MIT, Apache-2.0 | Named one by one with their licence in `LISTS` of `backend/scripts/build_archive.py`. A list that disappears is skipped |

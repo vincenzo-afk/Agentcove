@@ -79,28 +79,38 @@ MORE = {
 # GitHub's own search is asked for these, the smallest category first.
 PHRASES = {
     "low-code": "no-code ai|low-code ai|no-code agent|visual agent builder|ai workflow builder|ai app builder|agent builder|chatbot builder|n8n nodes|n8n ai|dify plugin|"
-        "comfyui custom nodes|comfyui nodes|flowise|langflow|text to app|ai website builder|drag and drop ai|visual llm",
+        "comfyui custom nodes|comfyui nodes|flowise|langflow|text to app|ai website builder|drag and drop ai|visual llm|"
+        "prompt to app|ai agent studio|node-based ai|no-code chatbot|n8n community node|ai form builder|visual ai|coze",
     "harness": "agent harness|coding agent harness|agent loop|ralph loop|agent sandbox|sandbox for ai agents|code execution sandbox|agent runtime|claude code hooks|"
-        "autonomous coding|spec-driven development|agent worktrees|parallel agents|llm harness|agent scaffold|context engineering",
+        "autonomous coding|spec-driven development|agent worktrees|parallel agents|llm harness|agent scaffold|context engineering|"
+        "agentic coding|codex cli|claude code wrapper|sandboxed agents|agent cli|microvm|autonomous agent loop|coding agent orchestrator",
     "browsers": "browser agent|browser automation agent|ai browser automation|browser use|browser mcp|computer use agent|computer-use|web agent|ai web scraper|llm scraper|"
-        "ai scraper|playwright ai|playwright agent|gui agent|desktop agent|ai crawler|headless browser for ai",
+        "ai scraper|playwright ai|playwright agent|gui agent|desktop agent|ai crawler|headless browser for ai|"
+        "stagehand|puppeteer ai|web automation llm|android agent|mobile agent|web browsing agent|ai browser extension|screen agent",
     "compute": "gpu cluster|gpu cloud|gpu scheduler|gpu sharing|serverless gpu|distributed training|llm training cluster|gpu monitoring|model parallelism|"
-        "gpu kernels|cuda kernels|ai infrastructure|gpu orchestration|kubernetes gpu|ai accelerator|deep learning cluster",
+        "gpu kernels|cuda kernels|ai infrastructure|gpu orchestration|kubernetes gpu|ai accelerator|deep learning cluster|"
+        "multi-gpu|gpu passthrough|slurm gpu|gpu benchmark|gpu utilization|model serving kubernetes|gpu operator|gpu rental",
     "observability": "llm observability|agent observability|llm monitoring|ai observability|agent monitoring|llm tracing|agent tracing|token usage tracker|claude code usage|"
-        "llm cost|ai cost tracking|llm analytics|model drift|ml monitoring|agent dashboard|agent telemetry",
+        "llm cost|ai cost tracking|llm analytics|model drift|ml monitoring|agent dashboard|agent telemetry|"
+        "langfuse|opentelemetry llm|claude usage|codex usage|ai usage tracker|llm logging|agent replay|llm telemetry",
     "ui": "chat ui|llm ui|ai chat interface|chatgpt clone|chatgpt ui|ollama ui|ollama web|generative ui|ai chat app|chat interface for|webui for|llm frontend|ai chat widget|"
         "agent ui",
     "memory": "agent memory|memory for ai agents|llm memory|long-term memory|persistent memory|memory layer|memory mcp|ai second brain|context management|"
-        "knowledge graph memory|claude memory|semantic memory|memory server",
+        "knowledge graph memory|claude memory|semantic memory|memory server|"
+        "session memory|vector memory|ai memory|remember across sessions|agent recall|obsidian memory",
     "orchestration": "agent orchestration|multi-agent orchestration|multi-agent system|multi-agent framework|agent swarm|agent orchestrator|ai orchestrator|agent team|"
         "agent coordination|crewai agents|langgraph agents|agent workflow|agent mesh",
     "integrations": "chatgpt bot|ai telegram bot|ai discord bot|ai slack bot|ai whatsapp bot|gpt telegram bot|claude telegram|claude slack|claude discord|home assistant ai|"
-        "obsidian ai|notion ai|raycast ai|mcp client|openai integration|ai chrome extension",
+        "obsidian ai|notion ai|raycast ai|mcp client|openai integration|ai chrome extension|"
+        "chatgpt telegram|llm discord|wechat ai|feishu ai|ai email assistant|google sheets ai|jira ai|vscode ai extension",
     "evaluation": "llm evaluation|agent evaluation|llm benchmark|agent benchmark|rag evaluation|llm as a judge|prompt testing|eval framework|ai evaluation|evals for|"
-        "benchmark for agents|benchmarking llms",
-    "frameworks": "agent framework|ai agent framework|llm framework|agentic framework|framework for ai agents|framework for building agents|agent sdk|agent toolkit",
+        "benchmark for agents|benchmarking llms|"
+        "llm leaderboard|hallucination detection|prompt evaluation|swe-bench|model evaluation llm",
+    "frameworks": "agent framework|ai agent framework|llm framework|agentic framework|framework for ai agents|framework for building agents|agent sdk|agent toolkit|"
+        "build ai agents|llm library|agent library|agents in rust|agents in go",
     "skill-packaging": "cursor rules|claude code commands|slash commands for|prompt library|system prompts|agent instructions|copilot instructions|skill manager|"
-        "agents.md|claude.md|prompt templates|skills registry",
+        "agents.md|claude.md|prompt templates|skills registry|"
+        "cursorrules|ai rules|prompt collection|awesome prompts|subagents for|plugin marketplace|agent config",
     "rag": "rag pipeline|rag system|rag chatbot|rag application|chat with pdf|chat with documents|document question answering|graph rag|agentic rag|rag api|hybrid search rag",
     "workflows": "ai workflow|agentic workflow|n8n workflow|n8n workflows|comfyui workflow|ai automation|llm workflow|ai pipeline",
     "tooling": "fine-tuning llm|llm fine-tuning|lora training|llm training|dataset generation llm|llm quantization|prompt management|mlops pipeline",
