@@ -365,7 +365,7 @@ def test_extensions_from_their_public_code(build, monkeypatch):
     code = {"ask-gpt": {"name": "ask-gpt", "title": "Ask", "author": "ann", "description": "Ask ChatGPT from anywhere."}, "gpt-timer": {"name": "gpt-timer", "title": "Timer", "author": "bo", "description": "Counts down."}}
 
     def answer(url, headers=None):
-        if "api.github.com" in url:
+        if url.startswith("https://api.github.com/"):
             return json.dumps({"tree": [{"path": n} for n in names]}).encode()
         assert "/extensions/timer/" not in url  # nothing in its name says that it is worth a look
         return json.dumps(code[url.split("/")[-2]]).encode()
