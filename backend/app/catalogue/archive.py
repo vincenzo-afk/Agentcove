@@ -55,7 +55,9 @@ SOURCES = (OWN, "gitskills", "skills-2m", "mcptoplist", "huggingface-spaces", "h
            "firefox-addons", "apify", "r-universe", "typo3", "thunderbird",
            "verda", "ibm-cloud", "exoscale", "oracle-cloud", "runpod", "cudo", "ovhcloud",
            "spack", "scoop", "nixpkgs", "opentelemetry", "elastic", "macports", "metacpan", "clojars",
-           "debian", "alpine", "arduino", "guix", "vcpkg", "raycast", "chocolatey", "google-cloud", "upcloud", "thunder-compute")  # only add at the end: files hold the place in this list
+           "debian", "alpine", "arduino", "guix", "vcpkg", "raycast", "chocolatey", "google-cloud", "upcloud", "thunder-compute",
+           "power-platform", "datadog", "new-relic", "coreweave", "crusoe", "nebius", "digitalocean", "lambda", "hyperstack", "alibaba-cloud")  # only add at the end: files hold the place in this list
+# Not read any more, as their terms or robots.txt ask for: ngc, snapcraft, metacpan and chocolatey. They keep their place.
 # Collections with a page for every entry; the entry carries its site, repository, licence and price.
 PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmcp.org/{}", "allagents": "https://allagents.app/agent/{}",
          "tooldirectory": "https://tooldirectory.ai/tools/{}", "arxiv": "https://arxiv.org/abs/{}", "pluginindex": "https://aipluginindex.com/{}",
@@ -89,7 +91,12 @@ PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmc
          "macports": "https://ports.macports.org/port/{}/", "metacpan": "https://metacpan.org/dist/{}", "clojars": "https://clojars.org/{}",
          "debian": "https://packages.debian.org/sid/{}", "alpine": "https://pkgs.alpinelinux.org/package/edge/{}", "arduino": "https://docs.arduino.cc/libraries/{}/",
          "guix": "https://packages.guix.gnu.org/packages/{}/", "vcpkg": "https://vcpkg.io/en/package/{}", "raycast": "https://www.raycast.com/{}",
-         "chocolatey": "https://community.chocolatey.org/packages/{}", "google-cloud": "https://cloud.google.com/compute/docs/accelerator-optimized-machines",
+         "chocolatey": "https://community.chocolatey.org/packages/{}", "power-platform": "https://github.com/microsoft/PowerPlatformConnectors/tree/dev/{}", "datadog": "https://docs.datadoghq.com/integrations/",
+         "new-relic": "https://github.com/newrelic/newrelic-quickstarts/tree/main/{}", "coreweave": "https://docs.coreweave.com/platform/instances/gpu-instances",
+         "crusoe": "https://docs.crusoe.ai/compute/virtual-machines/overview/", "nebius": "https://docs.nebius.com/compute/virtual-machines/types",
+         "digitalocean": "https://docs.digitalocean.com/products/droplets/details/features/", "lambda": "https://docs.lambda.com/products/instances/",
+         "hyperstack": "https://docs.hyperstack.cloud/docs/hardware/flavors/", "alibaba-cloud": "https://www.alibabacloud.com/help/en/ecs/user-guide/gpu-accelerated-compute-optimized-and-vgpu-accelerated-instance-families-1",
+         "google-cloud": "https://cloud.google.com/compute/docs/accelerator-optimized-machines",
          "upcloud": "https://upcloud.com/pricing/", "thunder-compute": "https://www.thundercompute.com/pricing"}
 KINDS = tuple(sorted(BY_SLUG))
 Row = tuple[str, str, int, str, str, str | None, str, tuple[str | None, ...]]  # kind, source, count, name, ref, publisher, summary, more
@@ -209,6 +216,26 @@ def _plain(name: str) -> str:
 NAMED, RARE = 3, 200  # how many of the same name go to the front, and with how many matches words still are a name and not a topic
 
 
+# "google cloud a100": a card, and somebody who rents it out.
+_CHIP = re.compile(r"\b(?:\d\s*x\s*)?(?:(?:rtx|gtx)\s*(?:pro\s*)?)?((?:gh|gb|mi|[abhlptv])\d{1,4}[sx]?|a\d000|[2-6]0[5-9]0|[456]000)\b")
+_AROUND = frozenset("gpu gpus cloud clouds server servers instance instances machine machines vm vms node nodes rent renting rental rentals hire price prices pricing cost costs cheap cheapest "
+                    "nvidia amd rtx gtx pro compute hosting provider providers hour hourly per on at in from with for a an the of to and best buy get x".split())
+_ALSO = {"aws": ("aws", "amazon"), "amazon": ("amazon", "aws"), "ec2": ("amazon", "aws"), "gcp": ("google", "gcp"), "oci": ("oracle", "oci"), "linode": ("linode", "akamai"), "akamai": ("akamai", "linode"),
+         "microsoft": ("microsoft", "azure")}
+RENTED = 12  # how many machines go to the front
+
+
+def _rental(text: str) -> tuple[str | None, list[tuple[str, ...]]] | None:
+    """The card and the words for who rents it out. None when it is not about that."""
+    text = re.sub(r"\b(rtx|gtx)(?=\d)", r"\1 ", fold(text.lower()))
+    chip = _CHIP.search(text)
+    rest = re.findall(r"[^\W_]+", _CHIP.sub(" ", text))
+    where = [w for w in rest if w not in _AROUND and not re.fullmatch(r"\d+(gb)?", w)]
+    if not where or len(where) > 3 or not (chip or {"gpu", "gpus"} & set(rest)):
+        return None
+    return chip[1] if chip else None, [_ALSO.get(w, (w,)) for w in where]
+
+
 class File:
     """One file that is read and never changed. ``since``: leave out what another file has taken over by then."""
 
@@ -283,6 +310,19 @@ class File:
                 self._named.clear()
             self._named[key] = rows[:NAMED]
         return [self._record(x) for x in self._named[key]]
+
+    def rented(self, chip: str | None, where: list[tuple[str, ...]]) -> list[dict[str, Any]]:
+        """Machines with this card at this cloud. They are called "H100 at RunPod"."""
+        match = " AND ".join([f'"{chip}"'] * bool(chip) + ["(" + " OR ".join(f'"{w}"' for w in names) + ")" for names in where])
+        out = []
+        for first, last in self.spans.get("compute", []):
+            for row in self.db.execute("SELECT id, code, source, count, doc FROM entry WHERE id IN (SELECT rowid FROM words WHERE words MATCH ? AND rowid BETWEEN ? AND ? "
+                                       "ORDER BY rowid LIMIT 400) ORDER BY id", (match, first, last)):
+                what, at, place = unpack(row[4], self.words.get("compute", VOCABULARY))[0].lower().rpartition(" at ")
+                at_place = set(re.findall(r"[^\W_]+", fold(place)))
+                if at and (not chip or chip in re.findall(r"[^\W_]+", what)) and all(at_place & set(names) for names in where):
+                    out.append(row)
+        return [self._record(x) for x in out[:RENTED]]
 
     def mixed(self, offset: int, limit: int) -> list[dict[str, Any]]:
         """Entries of every kind in turn, so that the largest does not fill the whole page."""
@@ -440,6 +480,11 @@ def named(category: str | None, text: str) -> list[dict[str, Any]]:
     return list({rec["slug"]: rec for f in _files() for rec in f.named(category, text)}.values())[:NAMED]
 
 
+def rented(category: str | None, text: str) -> list[dict[str, Any]]:
+    asked = _rental(text) if category in (None, "compute") else None
+    return list({rec["slug"]: rec for f in _files() for rec in f.rented(*asked)}.values())[:RENTED] if asked else []
+
+
 def entries(records: Iterable[dict[str, Any]]) -> Iterator[Entry]:
     from app.catalogue import service
 
@@ -473,8 +518,8 @@ def extend(result: dict[str, Any], category: str | None, text: str, *, sort: str
         return result
     size, page_no, have = result["per_page"], result["page"], result["total"]
     more, records = page(category, text, max(0, (page_no - 1) * size - have), size - len(result["items"]) if page_no * size > have else 0)
-    exact = named(category, typed or text) if sort == "relevance" else []
-    if exact:  # what is called just like that goes to the front of the first page and is not shown again further on
+    exact = named(category, typed or text) or rented(category, typed or text) if sort == "relevance" else []
+    if exact:  # what is called just like that, or the machines asked for, goes to the front of the first page and is not shown again further on
         ahead = {rec["slug"] for rec in exact}
         records, more = [rec for rec in records if rec["slug"] not in ahead], max(more, len(exact))
         if page_no == 1:

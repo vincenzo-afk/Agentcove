@@ -58,6 +58,25 @@ def test_what_is_called_just_like_that_comes_first_and_once(small, monkeypatch):
     assert ask("review-20")["items"][0]["name"] == "review-0"  # words that many listings share are a topic: the most used come first
 
 
+def test_a_card_at_a_cloud_shows_its_machines_first(tmp_path, monkeypatch):
+    def machine(name, by, n):
+        return ("compute", "fastgpu", 0, name, str(n), by, f"Rent a machine at {by}.", ("https://a.b/", None, None, "usage-based"))
+
+    rows = [machine("A100 80GB at Google Cloud", "Google Cloud", 1), machine("H100 at Google Cloud", "Google Cloud", 2), machine("p4d.24xlarge (A100) at Amazon", "Amazon", 3), machine("RTX 4090 at RunPod", "RunPod", 4),
+            ("compute", "fastgpu", 0, "Google A100 notes", "5", "x", "Notes about the A100 of Google.", ("https://a.b/", None, None, "free"))]
+    archive.write(tmp_path / "a.db", rows, {"built": "today"})
+    monkeypatch.setenv("IAP_ARCHIVE", str(tmp_path / "a.db"))
+    archive.reset()
+    ask = lambda q, kind=None: [x["name"] for x in archive.rented(kind, q)]  # noqa: E731
+    assert ask("google cloud a100") == ask("GCP A100 price") == ask("rent an a100 on google", "compute") == ["A100 80GB at Google Cloud"]
+    assert ask("aws a100") == ["p4d.24xlarge (A100) at Amazon"] and ask("runpod rtx4090") == ["RTX 4090 at RunPod"]
+    assert ask("google cloud gpu") == ["A100 80GB at Google Cloud", "H100 at Google Cloud"]
+    assert ask("a100") == ask("llama a100") == ask("google cloud") == ask("google a100", "models") == []
+    page = archive.extend({"page": 1, "per_page": 10, "total": 1, "pages": 1, "items": [{"slug": "g", "name": "Google Ads"}]}, None, "google cloud a100", sort="relevance", narrowed=False)
+    assert [x["name"] for x in page["items"]] == ["A100 80GB at Google Cloud", "Google Ads"]
+    archive.reset()
+
+
 def test_words_find_entries_of_every_kind(small):
     assert archive.page(None, "resume", 0, 5)[1][0]["website_url"] == "https://huggingface.co/spaces/x/cv"
     assert archive.page("skills", "reviewing pull request", 38, 5)[0] == 40 and len(archive.page("skills", "review", 38, 5)[1]) == 2
