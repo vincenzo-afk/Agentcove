@@ -52,10 +52,12 @@ import gzip
 import html
 import io
 import json
+import lzma
 import os
 import re
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 import unicodedata
@@ -1178,9 +1180,51 @@ def _ovh() -> Iterator[dict]:
                    "memory": f"{has['memory']['size']} GB" if has.get("memory") else "", "site": "https://www.ovhcloud.com/en/public-cloud/gpu/"}
 
 
+def _google() -> Iterator[dict]:
+    """Google's guide has a table for every series, with the number of GPUs in one column and their name in its title."""
+    seen, columns = set(), []
+    for row in _cells(_get("https://cloud.google.com/compute/docs/accelerator-optimized-machines").decode("utf-8")):
+        if row and row[0].startswith("Machine type"):  # the tables about disks have the same machines
+            columns = row
+        chip = next((i for i, c in enumerate(columns) if c.endswith("GPU count")), 0)
+        if not chip or len(row) != len(columns) or not re.fullmatch(r"[a-z]\d\w*(-\w+)+", row[0]) or row[0] in seen or "/" in row[chip]:  # a part of a GPU is not one
+            continue
+        seen.add(row[0])
+        gpu = re.sub(r"^NVIDIA |( Blackwell)? GPU count$", "", columns[chip])
+        cores, memory = (next((row[i] for i, c in enumerate(columns) if t in c), "") for t in ("vCPU count", "nstance memory"))
+        yield {"id": row[0], "gpu": gpu, "count": int(row[chip]) if row[chip].isdigit() else 0, "cores": cores, "memory": f"{memory} GB" if memory else "",
+               "site": "https://cloud.google.com/compute/docs/accelerator-optimized-machines"}
+
+
+def _upcloud() -> Iterator[dict]:
+    seen = set()
+    for row in _cells(_get("https://upcloud.com/pricing/").decode("utf-8")):
+        if len(row) > 2 and (m := re.fullmatch(r"(\d+) x (?:NVIDIA|AMD) (.+)", row[0])) and re.fullmatch(r"\d+ cores", row[1]) and re.fullmatch(r"[\d,]+ GB", row[2]):
+            what = f"{m[1]}x {m[2]}, {row[1]}, {row[2]}"
+            if what not in seen:
+                seen.add(what)
+                yield {"id": what, "name": what, "gpu": m[2], "count": int(m[1]), "cores": row[1].split()[0], "memory": row[2], "site": "https://upcloud.com/pricing/"}
+
+
+THUNDER = {"a6000": "RTX A6000", "a100xl": "A100 80 GB", "h100": "H100", "l40": "L40"}
+
+
+def _thunder() -> Iterator[dict]:
+    for ref in json.loads(_get("https://api.thundercompute.com:8443/pricing"))["pricing"]:
+        if (m := re.fullmatch(r"(\w+)_x(\d)", ref)) and m[1] in THUNDER:
+            yield {"id": ref, "name": f"{m[2]}x {THUNDER[m[1]]}", "gpu": THUNDER[m[1]], "count": int(m[2]), "site": "https://www.thundercompute.com/pricing"}
+
+
+def _cells(page: str) -> Iterator[list[str]]:
+    """The rows of the tables of a page, as texts."""
+    for row in re.findall(r"(?s)<tr\b[^>]*>(.*?)</tr>", page):
+        yield [re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", c))).strip() for c in re.findall(r"(?s)<t[dh]\b[^>]*>(.*?)</t[dh]>", row)]
+
+
 CLOUDS = {"aws": ("Amazon", _amazon), "azure": ("Azure", _azure), "akamai": ("Akamai", _akamai), "scaleway": ("Scaleway", _scaleway), "vultr": ("Vultr", _vultr),
           "verda": ("Verda", _verda), "ibm-cloud": ("IBM Cloud", _ibm), "exoscale": ("Exoscale", _exoscale), "oracle-cloud": ("Oracle Cloud", _oracle),
-          "runpod": ("RunPod", _runpod), "cudo": ("CUDO Compute", _cudo), "ovhcloud": ("OVHcloud", _ovh)}
+          "runpod": ("RunPod", _runpod), "cudo": ("CUDO Compute", _cudo), "ovhcloud": ("OVHcloud", _ovh),
+          "google-cloud": ("Google Cloud", _google), "upcloud": ("UpCloud", _upcloud), "thunder-compute": ("Thunder Compute", _thunder)}
 
 
 def ask_clouds() -> dict[str, list[dict]]:
@@ -1204,7 +1248,7 @@ def machines(known: Known) -> Iterator[tuple[float, Out]]:
             count = x.get("count") or 0
             chips = f"{count} {x['gpu']} {'chips' if x['gpu'].startswith(('Trainium', 'Inferentia')) else 'GPUs'}" if count > 1 else f"{'one ' if count else ''}{x['gpu']} {'chip' if x['gpu'].startswith(('Trainium', 'Inferentia')) else 'GPU' if count else 'GPUs'}"
             rest = " and ".join(t for t in (f"{x['cores']} processor cores" if x.get("cores") else "", f"{x['memory']} of memory" if x.get("memory") else "") if t)
-            text = f"Rent a machine at {where} with {re.sub(' +', ' ', chips)}{f', {rest}' if rest else ''}. Its name there is {x['id']}."
+            text = f"Rent a machine at {where} with {re.sub(' +', ' ', chips)}{f', {rest}' if rest else ''}.{f" Its name there is {x['id']}." if x['id'] != x.get('name') else ''}"
             yield 0, ("compute", cloud, 0, tidy(f"{x.get('name') or x['id'].removeprefix('Standard_').replace('_', ' ')}{f' ({x['gpu']})' if x['gpu'] and not x.get('name') else ''} at {where}", 90),
                       x["id"], where, text, (x["site"], None, None, "usage-based"))
         log(cloud, len(found))
@@ -1339,9 +1383,19 @@ def _charts() -> Iterator[dict]:
                        "by": shelf.get("organization_display_name") or shelf.get("display_name") or shelf["name"], "rank": int(x.get("stars") or 0)}
 
 
+# Words that mean something else beside these: GPT is also a table of partitions and a timer, Mistral a part of OpenStack.
+OTHERWISE = ((re.compile(r"(?i)partition|fdisk|\bdisks?\b|\bmbr\b|\btimers?\b|\bguid\b|\bpwm\b|chromium ?os|bootloader"), re.compile(r"(?i)\b[cg]?gpt\b")),
+             (re.compile(r"(?i)openstack"), re.compile(r"(?i)mistral")), (re.compile(r"(?i)ladspa|synth\b|\bcan[- ]?(bus|2\.0|protocol|controller)"), re.compile(r"(?i)(?<![a-z])mcp(?![a-z])")),
+             (re.compile(r"(?i)ai[- ]thinker"), re.compile(r"(?i)ai[- ]thinker")))
+
+
 def _of_ai(name: str, about: object) -> bool:
     """For shops about homes and machines, where MCP3008 is a chip and "voice" a keyword of everything."""
-    return shelving.about_ai(re.sub(r"(?i)mcp[-_ ]?\d+\w*", "", name), re.sub(r"(?i)\bmcp[-_ ]?\d+\w*", "", str(about or "")))
+    name, about = re.sub(r"(?i)mcp[-_ ]?\d+\w*", "", name), re.sub(r"(?i)\bmcp[-_ ]?\d+\w*", "", str(about or ""))
+    for where, word in OTHERWISE:
+        if where.search(f"{name} {about}"):
+            name, about = word.sub("", name), word.sub("", about)
+    return shelving.about_ai(name, about)
 
 
 def _node_red() -> Iterator[dict]:
@@ -1481,8 +1535,6 @@ def _typo3() -> Iterator[dict]:
 
 def _inside(repo: str, branch: str, wanted: str) -> Iterator[tuple[str, bytes]]:
     """The files of a repository whose path fits, read from one download instead of a question for each."""
-    import tarfile
-
     with tarfile.open(fileobj=io.BytesIO(_get(f"https://codeload.github.com/{repo}/tar.gz/refs/heads/{branch}")), mode="r:gz") as files:
         for f in files:
             path = f.name.partition("/")[2]
@@ -1577,12 +1629,92 @@ def _clojars() -> Iterator[dict]:
             yield {"id": ref, "name": x["jar_name"], "about": x.get("description"), "by": x["group_name"], "rank": 2}
 
 
+PIECES = re.compile(r"^(lib|python3?-|py3-|r-|node-|ruby-|golang-|perl-|php-|gir1|texlive|task-|fonts-)|-(dev|doc|docs|data|common|dbg|dbgsym|examples|tools-dev|openrc|pyc|(ba|z|fi)sh-completion|lang)$")
+
+
+def _debian() -> Iterator[dict]:
+    """Programs of Debian. Most of its packages are pieces of others, or libraries that other shops have first."""
+    for entry in lzma.decompress(_get("https://deb.debian.org/debian/dists/sid/main/binary-amd64/Packages.xz")).decode("utf-8", "replace").split("\n\n"):
+        x = dict(line.split(": ", 1) for line in entry.split("\n") if ": " in line and line[0] != " ")
+        name, about = x.get("Package", ""), x.get("Description", "")
+        if name and not PIECES.search(name) and not re.search(r"transitional|metapackage|dummy", about) and _of_ai(name, about):
+            yield {"id": name, "name": name, "about": about, "same": x.get("Source", name).partition(" ")[0], "code": x.get("Homepage"), "site": x.get("Homepage") if x.get("Homepage", "").startswith("https://") else None, "rank": 2}
+
+
+def _alpine() -> Iterator[dict]:
+    for shelf in ("community", "testing"):
+        with tarfile.open(fileobj=io.BytesIO(_get(f"https://dl-cdn.alpinelinux.org/alpine/edge/{shelf}/x86_64/APKINDEX.tar.gz")), mode="r:gz") as files:
+            index = files.extractfile("APKINDEX")
+            for entry in (index.read().decode("utf-8", "replace") if index else "").split("\n\n"):
+                x = dict(line.split(":", 1) for line in entry.split("\n") if ":" in line)
+                name = x.get("P", "")
+                if name and name == x.get("o") and not PIECES.search(name) and _of_ai(name, x.get("T")):
+                    yield {"id": f"{shelf}/x86_64/{name}", "name": name, "about": x["T"], "same": name, "code": x.get("U"), "site": x.get("U") if x.get("U", "").startswith("https://") else None, "licence": x.get("L"), "rank": 2}
+
+
+def _arduino() -> Iterator[dict]:
+    """Libraries for small boards that hear, see and learn. The newest version of each comes last."""
+    for x in {x["name"]: x for x in json.loads(_get("https://downloads.arduino.cc/libraries/library_index.json"))["libraries"]}.values():
+        about = f"{str(x.get('sentence') or '').rstrip('.')}. {x.get('paragraph') or ''}"
+        if _of_ai(x["name"], x.get("sentence")):  # the paragraph after it names every chip and timer
+            yield {"id": re.sub(r"[^a-z0-9.-]+", "-", x["name"].lower()).strip("-"), "name": f"{x['name']} for Arduino", "about": about, "kind": "sdks", "by": x.get("author"), "code": x.get("repository"), "rank": 2}
+
+
+def _guix() -> Iterator[dict]:
+    data = _get("https://guix.gnu.org/packages.json")  # packed, whether asked for or not
+    for x in json.loads(gzip.decompress(data) if data[:2] == b"\x1f\x8b" else data):
+        if not PIECES.search(x["name"]) and not re.match(r"(ghc|julia|rust|emacs|ocaml|go|sbcl|cl|ecl)-", x["name"]) and _of_ai(x["name"], x.get("synopsis")):
+            home = str(x.get("homepage") or "")
+            yield {"id": x["name"], "name": x["name"], "about": x["synopsis"], "code": home, "site": home if home.startswith("https://") else None, "rank": 1}
+
+
+def _vcpkg() -> Iterator[dict]:
+    """Libraries for C++."""
+    for _, data in _inside("microsoft/vcpkg", "master", r"ports/[^/]+/vcpkg\.json"):
+        x = json.loads(data)
+        about = " ".join(x["description"]) if isinstance(x.get("description"), list) else x.get("description")
+        if _of_ai(x["name"], about):
+            yield {"id": x["name"], "name": x["name"], "about": about, "kind": "sdks", "code": x.get("homepage"), "licence": x.get("license"), "rank": 2}
+
+
+def _raycast() -> Iterator[dict]:
+    """Extensions of Raycast, a launcher for the Mac and Windows."""
+    for page in range(1, 81):
+        found = json.loads(_get(f"https://www.raycast.com/api/v1/store_listings?per_page=100&page={page}"))["data"]
+        for x in found:
+            by = (x.get("owner") or x.get("author") or {}).get("handle")
+            if by and x.get("status") == "active" and x.get("access") == "public" and not x.get("kill_listed_at") and (x.get("provides_models") or x.get("has_mcp") or _of_ai(x["title"], x.get("description"))):
+                yield {"id": f"{by}/{x['name']}", "name": f"{x['title']} for Raycast", "about": x["description"], "kind": "plugins", "by": (x.get("author") or {}).get("name"), "licence": "MIT", "rank": int(x.get("download_count") or 0) / 500}
+        if len(found) < 100:
+            break
+
+
+def _chocolatey() -> Iterator[dict]:
+    """Programs for Windows. What packs them is a script, so the licence stays with the program and is not known here."""
+    import xml.etree.ElementTree as xml
+
+    atom, data = "{http://www.w3.org/2005/Atom}", "{http://schemas.microsoft.com/ado/2007/08/dataservices}"
+    for word in "llm chatgpt openai claude ollama whisper speech mcp agent copilot gemini".split():
+        for skip in range(0, 200, 40):
+            address = f"https://community.chocolatey.org/api/v2/Search()?$filter=IsLatestVersion&searchTerm=%27{word}%27&targetFramework=%27%27&includePrerelease=false&$top=40&$skip={skip}"
+            found = xml.fromstring(_get(address)).findall(f"{atom}entry")  # noqa: S314 - one fixed address over https
+            for e in found:
+                x = {t.tag.removeprefix(data): t.text for t in e.iter() if t.tag.startswith(data)}
+                ref, about = e.findtext(f"{atom}title") or "", e.findtext(f"{atom}summary")
+                if ref and not re.search(r"\.(install|portable|extension)$", ref) and _of_ai(f"{ref} {x.get('Title') or ''}", about):
+                    yield {"id": ref, "name": re.sub(r"\s*\((Install|Portable)\)", "", x.get("Title") or ref), "about": about, "by": e.findtext(f"{atom}author/{atom}name"), "code": x.get("ProjectSourceUrl") or x.get("ProjectUrl"),
+                           "site": x.get("ProjectUrl") if str(x.get("ProjectUrl")).startswith("https://") else None, "price": "unknown", "rank": int(x.get("DownloadCount") or 0) / 5000}
+            if len(found) < 40:
+                break
+
+
 SHOPS = {"nuget": _nuget, "packagist": _packagist, "open-vsx": _editors, "wordpress": _wordpress, "aur": _arch,
          "homebrew": _brew, "conda-forge": _conda, "hex": _hex, "jetbrains": _jetbrains, "artifact-hub": _charts,
          "node-red": _node_red, "hacs": _home_assistant, "grafana": _grafana, "snapcraft": _snap, "f-droid": _f_droid, "nextcloud": _nextcloud,
          "bioconda": _bioconda, "ngc": _nvidia, "firefox-addons": _firefox, "thunderbird": _thunderbird, "apify": _apify, "r-universe": _r_universe, "typo3": _typo3,
-         "spack": _spack, "scoop": _scoop, "nixpkgs": _nix, "opentelemetry": _telemetry, "elastic": _elastic, "macports": _macports, "metacpan": _cpan, "clojars": _clojars}
-LIBRARIES = {"nuget": "nuget", "packagist": "packagist", "conda-forge": "conda", "hex": "hex", "r-universe": "cran", "metacpan": "cpan", "clojars": "clojars"}  # what ecosyste.ms calls the shops of things to build with
+         "spack": _spack, "scoop": _scoop, "nixpkgs": _nix, "opentelemetry": _telemetry, "elastic": _elastic, "macports": _macports, "metacpan": _cpan, "clojars": _clojars,
+         "debian": _debian, "alpine": _alpine, "arduino": _arduino, "guix": _guix, "vcpkg": _vcpkg, "raycast": _raycast, "chocolatey": _chocolatey}
+LIBRARIES = {"nuget": "nuget", "packagist": "packagist", "conda-forge": "conda", "hex": "hex", "r-universe": "cran", "metacpan": "cpan", "clojars": "clojars", "vcpkg": "vcpkg"}  # what ecosyste.ms calls the shops of things to build with
 
 
 def ask_shops() -> dict[str, dict[str, dict]]:
@@ -1592,7 +1724,7 @@ def ask_shops() -> dict[str, dict[str, dict]]:
         try:
             for x in SHOPS[shop]():
                 out.setdefault(str(x["id"]).lower(), x)
-        except (OSError, ValueError, KeyError, TypeError, EOFError, zlib.error, HTTPException, ImportError) as exc:
+        except (OSError, ValueError, KeyError, TypeError, EOFError, zlib.error, HTTPException, ImportError, lzma.LZMAError, tarfile.TarError, SyntaxError) as exc:  # the last one is damaged XML
             log("no more of", shop, exc)
         return out
 
