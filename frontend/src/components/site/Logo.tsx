@@ -21,17 +21,17 @@ export function Logo({ busy = false }: { busy?: boolean }) {
     <svg className={busy ? "s-mark is-busy" : "s-mark"} viewBox="-240 -240 480 480" aria-hidden>
       <defs>
         <linearGradient id={`${id}a`} x1="1" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff" />
-          <stop offset="1" stopColor="#8a8a8a" />
+          <stop offset="0" stopColor="var(--m1, #fff)" />
+          <stop offset="1" stopColor="var(--m2, #8a8a8a)" />
         </linearGradient>
         <linearGradient id={`${id}b`} x1="0" y1="0" x2="0.4" y2="1">
-          <stop offset="0" stopColor="#8f8f8f" />
-          <stop offset="1" stopColor="#4a4a4a" />
+          <stop offset="0" stopColor="var(--m3, #8f8f8f)" />
+          <stop offset="1" stopColor="var(--m4, #4a4a4a)" />
         </linearGradient>
         <radialGradient id={`${id}g`}>
-          <stop offset="0.3" stopColor="#fff" stopOpacity="0.7" />
-          <stop offset="0.6" stopColor="#fff" stopOpacity="0.2" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+          <stop offset="0.3" stopColor="var(--m1, #fff)" stopOpacity="0.7" />
+          <stop offset="0.6" stopColor="var(--m1, #fff)" stopOpacity="0.2" />
+          <stop offset="1" stopColor="var(--m1, #fff)" stopOpacity="0" />
         </radialGradient>
       </defs>
       {THIRDS.map((turn) => (
@@ -39,16 +39,16 @@ export function Logo({ busy = false }: { busy?: boolean }) {
           <path d={ARM.outer} fill={`url(#${id}a)`} />
           <path d={ARM.inner} fill={`url(#${id}a)`} opacity="0.75" />
           <path d={ARM.broad} fill={`url(#${id}b)`} />
-          <path d={ARM.light} fill="#e8e8e8" />
-          <path d={ARM.cap} fill="#e0e0e0" />
+          <path d={ARM.light} fill="var(--m5, #e8e8e8)" />
+          <path d={ARM.cap} fill="var(--m5, #e0e0e0)" />
         </g>
       ))}
       {THIRDS.map((turn) => (
         <g key={turn} transform={`rotate(${turn}) translate(0 -168)`}>
           <g className="s-mark-node">
             <circle className="s-mark-glow" r="88" fill={`url(#${id}g)`} />
-            <circle r="35" fill="#a3a3a3" />
-            <circle r="22" fill="#fff" />
+            <circle r="35" fill="var(--m2, #a3a3a3)" />
+            <circle r="22" fill="var(--m1, #fff)" />
           </g>
         </g>
       ))}

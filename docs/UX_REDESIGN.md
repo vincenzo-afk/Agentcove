@@ -147,3 +147,28 @@ Coming back ─► bell (what changed) · messages · For you
 
 These were checked by us in a browser at desktop and phone width. They have not been tested with newcomers yet; watching five people
 who do not work in software find an AI for a task of their own is the next step worth taking.
+
+## 8. Look: the visitor's own settings
+
+The half-filled circle in the menu ("Look" on a phone) opens a panel beside the page. Every change shows at once.
+
+| Setting | Choices | What changes |
+|---|---|---|
+| Colours | Dark, Light, Auto | Black or white page. Auto follows the computer or phone |
+| Text | Normal, Large, Huge | Everything, not only the letters: 100, 112.5 or 125 percent |
+| Spacing | Roomy, Tight | Room around sections and cards |
+| Results | Cards, Rows | Lists of listings. On a phone, rows stay cards |
+| Movement | Full, Calm | Calm stops the dots and effects, as the setting for less motion of the computer does |
+| Pointer | Ours, Plain | The arrow drawn for this site, or the computer's own |
+| Topics | Up to 8 | Shown first on the home page, under *Yours* |
+| History | On, Off | The last 6 listings opened, on the home page. *Clear* empties it |
+
+It is all kept in the browser (`oan.look.v1` and `oan.seen.v1` in localStorage). Nothing is sent to the server.
+
+For whoever changes the design:
+
+- `lib/look.ts` puts the choices on `<html>` as `data-theme`, `data-size` and so on; the end of `site.css` does the rest. A small script in the
+  layout does the same before the first paint, so the wrong colours never flash by.
+- Use the variables, never a fixed colour: `--white` is the colour of text and `--black` of the page, and they change places in the light theme.
+  Lines and glows are `rgb(var(--ink) / 0.14)`. On a canvas, ask `ink()`.
+- Ask `calm()` before moving anything from a script.

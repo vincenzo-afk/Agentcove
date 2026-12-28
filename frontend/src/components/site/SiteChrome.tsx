@@ -4,6 +4,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { ReactNode, useEffect, useRef, useState } from "react";
+import { useLook } from "@/lib/look";
 import { moveOldSignIns } from "@/lib/session";
 import { ScrollEffects } from "@/components/site/Effects";
 import { Farewell, InLight } from "@/components/site/Farewell";
@@ -13,6 +14,7 @@ import { RouteProgress } from "@/components/site/Loader";
 
 const REPO = "https://github.com/vincenzo-afk/InterAgent-Protocol";
 
+const LookPanel = dynamic(() => import("@/components/site/Look"), { ssr: false });
 const Living = dynamic(() => import("@/components/site/Living"), { ssr: false });
 
 type Item = { href: string; label: string; also?: string[] };
@@ -231,6 +233,8 @@ export default function SiteChrome({ children, stars }: { children: ReactNode; s
   const [scrolled, setScrolled] = useState(false);
   const [away, setAway] = useState(false);
   const [open, setOpen] = useState(false);
+  const [look, setLook] = useState(false);
+  useLook(); // puts the visitor's own settings on the page
 
   useEffect(() => {
     let last = window.scrollY;
@@ -276,6 +280,13 @@ export default function SiteChrome({ children, stars }: { children: ReactNode; s
           ))}
           <More path={path} />
           <Signs />
+          <button type="button" className="s-look-open" aria-label="Look" aria-haspopup="dialog" title="Colours, text size and more" onClick={() => setLook(true)}>
+            <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+              <circle cx="10" cy="10" r="7.25" />
+              <path d="M10 2.75a7.25 7.25 0 0 1 0 14.5Z" fill="currentColor" stroke="none" />
+            </svg>
+            <span>Look</span>
+          </button>
           <Link href="/following" className={`s-you ${YOU.some((p) => path.startsWith(p)) ? "is-active" : ""}`} aria-label="Your pages" title="Following, saved, profile and account">
             <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
               <circle cx="10" cy="6.75" r="3.5" />
@@ -290,6 +301,7 @@ export default function SiteChrome({ children, stars }: { children: ReactNode; s
           </Link>
         </nav>
       </header>
+      {look && <LookPanel close={() => setLook(false)} />}
       <RouteProgress />
       <main id="content">{children}</main>
       <footer className="s-footer">
