@@ -427,3 +427,44 @@ def test_a_damaged_file_costs_one_shop_and_not_the_build(build, monkeypatch):
     monkeypatch.setattr(build, "_get", lambda url: b"<broken")
     monkeypatch.setattr(build, "SHOPS", {k: build.SHOPS[k] for k in ("debian", "alpine", "guix", "vcpkg", "raycast")} | {"fine": lambda: iter([{"id": "a"}])})
     assert {k: len(v) for k, v in build.ask_shops().items()} == {"debian": 0, "alpine": 0, "guix": 0, "vcpkg": 0, "raycast": 0, "fine": 1}
+
+
+def test_more_clouds_leave_out_parts_of_a_gpu(build, monkeypatch):
+    def rows(*lines):
+        return "".join("<tr>" + "".join(f"<td>{c}</td>" for c in line) + "</tr>" for line in lines)
+
+    pages = {
+        "tencent-cloud": rows(["GN7.2XLARGE32", "NVIDIA T4 * 1", "16 GB", "8", "32"], ["GN7.2XLARGE32", "NVIDIA T4 * 1", "16 GB", "8", "32", "9"], ["GN7.LARGE20", "NVIDIA T4 * 1/4", "4 GB", "4", "20", "9"]),
+        "huawei-cloud": rows(["Flavor", "vCPUs", "Memory", "GPUs"], ["p2s.8xlarge.8", "32", "256", "4 × V100"], ["g6v.2xlarge.2", "8", "16", "1/8 × T4"]),
+        "baseten": rows(["RTX-PRO-6000:8", "$1", "-", "128", "931 GiB", "8 NVIDIA RTX-PRO-6000s"], ["1x2", "$1", "-", "1", "2 GiB", "None"]),
+        "hf-endpoints": rows(["aws", "nvidia-a100", "x8", "$1", "8", "640 GB", "NVIDIA A100"], ["aws", "intel-spr", "x1", "$1", "1", "2 GB", "Intel"]),
+    }
+    found = {}
+    for cloud, page in pages.items():
+        monkeypatch.setattr(build, "_get", lambda url, page=page: page.encode())
+        found[cloud] = [(x["id"], x["gpu"], x["count"], x.get("memory")) for x in build.CLOUDS[cloud][1]()]
+    assert found == {"tencent-cloud": [("GN7.2XLARGE32", "T4", 1, "32 GB")], "huawei-cloud": [("p2s.8xlarge.8", "V100", 4, "256 GB")],
+                     "baseten": [("RTX-PRO-6000:8", "RTX PRO 6000", 8, "931 GB")], "hf-endpoints": [("aws-nvidia-a100-x8", "A100", 8, None)]}
+
+
+def test_parts_and_checks_from_open_collections(build, monkeypatch):
+    long = "It says in enough words what this one does for you."
+    files = {
+        "prime-environments": {"a_b/pyproject.toml": f'[project]\ndescription = "{long}"', "new/pyproject.toml": '[project]\ndescription = "Your environment description here"', "bad/pyproject.toml": "["},
+        "llama-hub": {"memory/x/pyproject.toml": '[project]\nname = "llama-index-memory-x"\ndescription = "keeps talks"', "llms/y/pyproject.toml": '[project]\nname = "llama-index-llms-y"'},
+        "langchain-docs": {"sandboxes/box.mdx": f'---\ntitle: "Box integration"\ndescription: "{long}"\n---\n# Box\n', "memory/none.mdx": "no title"},
+        "langfuse": {"frameworks/x.mdx": f"---\ntitle: Observability for X\ndescription: {long}\n---\n"},
+        "mlflow": {"g.mdx": f"---\ntitle: Tracing LangGraph\U0001f99c\ufe0f\ndescription: {long}\n---\n"},
+        "promptfoo": {"coppa.md": f"---\nsidebar_label: COPPA\ndescription: {long}\n---\n", "empty.md": "---\nsidebar_label: E\n---\n"},
+        "nuclei": {"a/ollama.yaml": f"info:\n  name: Ollama open\n  description: |\n    {long}\n", "a/mcp.yaml": ": : ["},
+    }
+    found = {}
+    for shop, texts in files.items():
+        monkeypatch.setattr(build, "_tree", lambda *_, texts=texts: iter(texts.items()))
+        found[shop] = [(x["id"], x["name"], x["kind"]) for x in build.SHOPS[shop]()]
+    assert found == {
+        "prime-environments": [("a_b", "a-b environment", "evaluation")], "llama-hub": [("llama-index-memory-x", "llama-index-memory-x", "memory")],
+        "langchain-docs": [("sandboxes/box", "Box for LangChain", "harness")], "langfuse": [("frameworks/x", "X with Langfuse", "observability")],
+        "mlflow": [("g", "LangGraph with MLflow", "observability")], "promptfoo": [("coppa", "COPPA test by Promptfoo", "security")],
+        "nuclei": [("a/ollama", "Ollama open (Nuclei check)", "security")]}
+    assert set(files) <= set(build.archive.SOURCES) and set(files) <= set(build.archive.PAGES)

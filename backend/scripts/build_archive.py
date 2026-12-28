@@ -1291,12 +1291,47 @@ def _alibaba() -> Iterator[dict]:
             yield {"id": row[0], "gpu": m[2], "count": int(m[1] or m[3] or 1), "cores": row[1], "memory": f"{row[2]} GB", "site": site}
 
 
+def _tencent() -> Iterator[dict]:
+    site, seen = "https://www.tencentcloud.com/document/product/560/19701", set()
+    for row in _cells(_get(site).decode("utf-8")):
+        row = [c.strip("\ufeff ") for c in row]
+        if len(row) > 5 and (m := re.fullmatch(r"NVIDIA ([A-Z]\d+\w*) [*×] (\d+)", row[1])) and re.fullmatch(r"[A-Z0-9]+\.\w+", row[0]) and row[0] not in seen:
+            seen.add(row[0])
+            yield {"id": row[0], "gpu": m[1], "count": int(m[2]), "cores": row[3], "memory": f"{row[4]} GB", "site": site}
+
+
+def _huawei() -> Iterator[dict]:
+    """Parts of a GPU, "1/8 × T4", are left out."""
+    site, columns, seen = "https://support.huaweicloud.com/intl/en-us/productdesc-ecs/ecs_01_0045.html", [], set()
+    for row in _cells(_get(site).decode("utf-8")):
+        if row and row[0] == "Flavor":
+            columns = row
+        elif "GPUs" in columns and len(row) == len(columns) and row[0] not in seen and (m := re.fullmatch(r"(\d+) [×x*] (?:NVIDIA )?([A-Z]\d+\w*)( NVLink)?", row[columns.index("GPUs")])):
+            seen.add(row[0])
+            yield {"id": row[0], "gpu": m[2], "count": int(m[1]), "cores": row[1], "memory": f"{row[2]} GB", "site": site}
+
+
+def _baseten() -> Iterator[dict]:
+    site = "https://docs.baseten.co/deployment/resources"
+    for row in _cells(_get(site).decode("utf-8")):
+        if len(row) == 6 and (m := re.fullmatch(r"(\d+) NVIDIA (.+?)s?", row[5])):
+            yield {"id": row[0], "gpu": m[2].replace("-", " "), "count": int(m[1]), "cores": row[3], "memory": row[4].replace("GiB", "GB"), "site": site}
+
+
+def _hf_endpoints() -> Iterator[dict]:
+    site = "https://huggingface.co/docs/inference-endpoints/pricing"
+    for row in _cells(_get(site).decode("utf-8")):
+        if len(row) == 7 and row[4].isdigit() and row[6].startswith("NVIDIA "):
+            yield {"id": "-".join(row[:3]), "gpu": row[6].removeprefix("NVIDIA "), "count": int(row[4]), "site": site}
+
+
 CLOUDS = {"aws": ("Amazon", _amazon), "azure": ("Azure", _azure), "akamai": ("Akamai", _akamai), "scaleway": ("Scaleway", _scaleway), "vultr": ("Vultr", _vultr),
           "verda": ("Verda", _verda), "ibm-cloud": ("IBM Cloud", _ibm), "exoscale": ("Exoscale", _exoscale), "oracle-cloud": ("Oracle Cloud", _oracle),
           "runpod": ("RunPod", _runpod), "cudo": ("CUDO Compute", _cudo), "ovhcloud": ("OVHcloud", _ovh),
           "google-cloud": ("Google Cloud", _google), "upcloud": ("UpCloud", _upcloud), "thunder-compute": ("Thunder Compute", _thunder),
           "coreweave": ("CoreWeave", _coreweave), "crusoe": ("Crusoe", _crusoe), "nebius": ("Nebius", _nebius), "digitalocean": ("DigitalOcean", _digitalocean),
-          "lambda": ("Lambda", _lambda), "hyperstack": ("Hyperstack", _hyperstack), "alibaba-cloud": ("Alibaba Cloud", _alibaba)}
+          "lambda": ("Lambda", _lambda), "hyperstack": ("Hyperstack", _hyperstack), "alibaba-cloud": ("Alibaba Cloud", _alibaba),
+          "tencent-cloud": ("Tencent Cloud", _tencent), "huawei-cloud": ("Huawei Cloud", _huawei), "baseten": ("Baseten", _baseten), "hf-endpoints": ("Hugging Face", _hf_endpoints)}
 
 
 def ask_clouds() -> dict[str, list[dict]]:
@@ -1779,14 +1814,136 @@ def _new_relic() -> Iterator[dict]:
                    "site": f"https://github.com/newrelic/newrelic-quickstarts/tree/main/{folder}", "rank": 5}
 
 
+def _tree(repo: str, folder: str, wanted: str, branch: str = "main") -> Iterator[tuple[str, str]]:
+    """The files of a folder whose path in it fits, one by one: these repositories are too large to download for a few texts."""
+    start = f"{folder}/" if folder else ""
+    paths = [f"{start}{x}" for x in _paths(repo, f"{branch}:{folder}?recursive=1") if re.fullmatch(wanted, x)]
+    for path, text in _files(repo, branch, paths):
+        yield path[len(start):], text
+
+
+def _front(text: str) -> dict:
+    """What a page says about itself between the lines of dashes at its top."""
+    import yaml
+
+    try:
+        x = yaml.safe_load(text.removeprefix("\ufeff").split("---", 2)[1]) if text.removeprefix("\ufeff").lstrip().startswith("---") else None
+    except (yaml.YAMLError, IndexError):
+        return {}
+    return x if isinstance(x, dict) else {}
+
+
+def _first(text: str) -> str:
+    """The first sentences of a page in Markdown that are more than a heading or a link."""
+    for part in re.split(r"\n\s*\n", re.sub(r"(?s)^---.*?\n---|```.*?```|<!--.*?-->", "", text)):
+        plain = re.sub(r"\s+", " ", re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", part)).strip()
+        plain = re.sub(r"^(Abstract|Description|Overview)\s*:?\s*", "", re.sub(r"[`*_>]", "", plain))
+        if len(plain) >= 60 and not re.match(r"#|\||!|<|- |Title\b|Homepage\b|Paper\b|https?:|@|import ", plain):
+            return plain
+    return ""
+
+
+def _prime() -> Iterator[dict]:
+    """Places where a model practises and is marked (Apache 2.0)."""
+    import tomllib
+
+    for path, text in _tree("PrimeIntellect-ai/community-environments", "environments", r"[^/]+/pyproject\.toml"):
+        try:
+            x = tomllib.loads(text)["project"]
+        except (tomllib.TOMLDecodeError, KeyError):
+            continue
+        folder, about = path.partition("/")[0], str(x.get("description") or "")
+        if len(about) >= 25 and "your environment description" not in about.lower():
+            yield {"id": folder, "name": f"{folder.replace('_', '-')} environment", "about": about, "kind": "evaluation", "by": "Prime Intellect community", "licence": "Apache-2.0",
+                   "site": f"https://github.com/PrimeIntellect-ai/community-environments/tree/main/environments/{folder}", "rank": 3}
+
+
+LLAMA = {"vector_stores": "vector-databases", "memory": "memory", "storage": "memory", "observability": "observability", "callbacks": "observability", "tools": "integrations", "agent": "frameworks", "protocols": "integrations"}
+
+
+def _llama_hub() -> Iterator[dict]:
+    """The parts of LlamaIndex, each a package on PyPI (MIT)."""
+    import tomllib
+
+    for path, text in _tree("run-llama/llama_index", "llama-index-integrations", r"[^/]+/[^/]+/pyproject\.toml"):
+        try:
+            x = tomllib.loads(text)["project"]
+        except (tomllib.TOMLDecodeError, KeyError):
+            continue
+        part, about = path.partition("/")[0], str(x.get("description") or "")
+        what = re.sub(r"[-_ ]+", " ", x["name"].removeprefix("llama-index-"))
+        if part != "llms":
+            yield {"id": x["name"], "name": x["name"], "about": f"{about[0].upper()}{about[1:]}. A part for apps built with LlamaIndex: {what}." if about else f"A part for apps built with LlamaIndex: {what}.",
+                   "kind": LLAMA.get(part, "rag"), "by": "LlamaIndex", "licence": "MIT", "rank": 3}
+
+
+LANGCHAIN = {"vectorstores": "vector-databases", "retrievers": "rag", "document_loaders": "rag", "document_transformers": "rag", "embeddings": "rag", "splitters": "rag", "memory": "memory", "chat_message_histories": "memory",
+             "long-term-memory": "memory", "stores": "memory", "checkpointers": "memory", "caches": "memory", "callbacks": "observability", "sandboxes": "harness", "middleware": "orchestration", "tools": "integrations", "graphs": "integrations"}
+
+
+def _langchain() -> Iterator[dict]:
+    """What LangChain works with, from the source of its handbook (MIT)."""
+    for path, text in _tree("langchain-ai/docs", "src/oss/python/integrations", rf"({'|'.join(LANGCHAIN)})/(?!index)[^/]+\.mdx"):
+        x, (part, _, page) = _front(text), path.removesuffix(".mdx").partition("/")
+        about = _first(text) or str(x.get("description") or "")
+        name = str((x.get("integration") or {}).get("name") or re.sub(r" integrations?$", "", str(x.get("title") or "")))
+        if name and len(about) >= 25:
+            yield {"id": f"{part}/{page}", "name": name if "langchain" in name.lower() else f"{name} for LangChain", "about": about, "kind": LANGCHAIN[part], "by": "LangChain", "licence": "MIT",
+                   "site": f"https://docs.langchain.com/oss/python/integrations/{part}/{page}", "rank": 4}
+
+
+def _handbook(repo: str, branch: str, folder: str, wanted: str, by: str, licence: str, where: str) -> Iterator[dict]:
+    """The pages of a handbook about what a program that watches AI can watch."""
+    for path, text in _tree(repo, folder, wanted, branch):
+        x, page = _front(text), re.sub(r"\.mdx?$", "", path)
+        about = str(x.get("description") or "") or _first(text)
+        if x.get("title") and len(about) >= 25:
+            name = re.sub(r"^(Tracing|Trace the|Trace|Observability (and \w+ )?for|Monitor|Instrument) |[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D]", "", str(x["title"])).strip()
+            yield {"id": page, "name": name if by.lower() in name.lower() else f"{name} with {by}", "about": about, "kind": "observability", "by": by, "licence": licence, "site": f"{where}/{page}", "rank": 4}
+
+
+def _langfuse() -> Iterator[dict]:
+    yield from _handbook("langfuse/langfuse-docs", "main", "content/integrations", r"(?!native/)[^/]+/(?!index)[^/]+\.mdx?", "Langfuse", "MIT", "https://langfuse.com/integrations")
+
+
+def _mlflow() -> Iterator[dict]:
+    yield from _handbook("mlflow/mlflow", "master", "docs/docs/genai/tracing/integrations/listing", r"[^/]+\.mdx?", "MLflow", "Apache-2.0", "https://mlflow.org/docs/latest/genai/tracing/integrations/listing")
+
+
+def _promptfoo() -> Iterator[dict]:
+    """What Promptfoo can try on an AI app to find its weak spots (MIT)."""
+    for path, text in _tree("promptfoo/promptfoo", "site/docs/red-team/plugins", r"(?!index|custom)[^/_]+\.md"):
+        x, page = _front(text), path.removesuffix(".md")
+        name = str(x.get("sidebar_label") or x.get("title") or "")
+        if name and len(str(x.get("description") or "")) >= 25:
+            yield {"id": page, "name": f"{name} test by Promptfoo", "about": x["description"], "kind": "security", "by": "Promptfoo", "licence": "MIT", "site": f"https://www.promptfoo.dev/docs/red-team/plugins/{page}/", "rank": 4}
+
+
+def _nuclei() -> Iterator[dict]:
+    """Checks whether a server of one's own with AI on it is open to strangers or known to be weak (MIT). Only those that say they are about AI."""
+    import yaml
+
+    for path, text in _tree("projectdiscovery/nuclei-templates", "http", r".*(ollama|langflow|llm|mlflow|gradio|open-?webui|comfy|jupyter|flowise|dify|n8n|weaviate|qdrant|milvus|chroma|langchain|langfuse|mcp|librechat|lobe-?chat|ray-dashboard|kubeflow).*\.yaml"):
+        try:
+            x = yaml.safe_load(text)["info"]
+        except (yaml.YAMLError, KeyError, TypeError):
+            continue
+        about = re.sub(r"\s+", " ", str(x.get("description") or "")).strip()
+        if x.get("name") and len(about) >= 25:
+            yield {"id": path.removesuffix(".yaml"), "name": f"{x['name']} (Nuclei check)", "about": about, "kind": "security", "by": "ProjectDiscovery", "licence": "MIT",
+                   "site": f"https://github.com/projectdiscovery/nuclei-templates/blob/main/http/{path}", "rank": 3}
+
+
 SHOPS = {"nuget": _nuget, "packagist": _packagist, "open-vsx": _editors, "wordpress": _wordpress, "aur": _arch,
          "homebrew": _brew, "conda-forge": _conda, "hex": _hex, "jetbrains": _jetbrains, "artifact-hub": _charts,
          "node-red": _node_red, "hacs": _home_assistant, "grafana": _grafana, "f-droid": _f_droid, "nextcloud": _nextcloud,
          "bioconda": _bioconda, "firefox-addons": _firefox, "thunderbird": _thunderbird, "apify": _apify, "r-universe": _r_universe, "typo3": _typo3,
          "spack": _spack, "scoop": _scoop, "nixpkgs": _nix, "opentelemetry": _telemetry, "elastic": _elastic, "macports": _macports, "clojars": _clojars,
          "debian": _debian, "alpine": _alpine, "arduino": _arduino, "guix": _guix, "vcpkg": _vcpkg, "raycast": _raycast,
-         "power-platform": _power_platform, "datadog": _datadog, "new-relic": _new_relic}
-LIBRARIES = {"nuget": "nuget", "packagist": "packagist", "conda-forge": "conda", "hex": "hex", "r-universe": "cran", "clojars": "clojars", "vcpkg": "vcpkg"}  # what ecosyste.ms calls the shops of things to build with
+         "power-platform": _power_platform, "datadog": _datadog, "new-relic": _new_relic,
+         "prime-environments": _prime,
+         "llama-hub": _llama_hub, "langchain-docs": _langchain, "langfuse": _langfuse, "mlflow": _mlflow, "promptfoo": _promptfoo, "nuclei": _nuclei}
+LIBRARIES = {"nuget": "nuget", "packagist": "packagist", "conda-forge": "conda", "hex": "hex", "r-universe": "cran", "clojars": "clojars", "vcpkg": "vcpkg", "llama-hub": "pypi"}  # what ecosyste.ms calls the shops of things to build with
 
 
 def ask_shops() -> dict[str, dict[str, dict]]:
