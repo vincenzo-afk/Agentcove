@@ -1,7 +1,8 @@
 "use client";
 
 import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { canSignIn, clerk, isPerson, type ClerkApp, type ClerkUser } from "@/lib/clerk";
+import { useLight } from "@/lib/look";
+import { canSignIn, clerk, clerkLook, isPerson, type ClerkApp, type ClerkUser } from "@/lib/clerk";
 import { atTheDoor, Gate, justCameIn, Welcome } from "@/components/site/Gate";
 import { Loader } from "@/components/site/Loader";
 
@@ -27,6 +28,7 @@ function Mounted({ on, off }: { on: (c: ClerkApp, node: HTMLDivElement) => void;
   const box = useRef<HTMLDivElement>(null);
   const work = useRef({ on, off });
   const [error, setError] = useState("");
+  const light = useLight(); // the form is drawn again in the other colours
   useEffect(() => {
     const node = box.current!;
     const { on: put, off: take } = work.current;
@@ -43,7 +45,7 @@ function Mounted({ on, off }: { on: (c: ClerkApp, node: HTMLDivElement) => void;
       gone = true;
       undo();
     };
-  }, []);
+  }, [light]);
   return (
     <>
       <div ref={box} className="s-clerk" />
@@ -57,7 +59,7 @@ export function SignIn() {
     <Mounted
       on={(c, n) =>
         // Back to this very page afterwards, whichever way they signed in.
-        c.mountSignIn(n, { routing: "hash", withSignUp: true, oauthFlow: "redirect", forceRedirectUrl: window.location.pathname, signUpForceRedirectUrl: window.location.pathname })
+        c.mountSignIn(n, { appearance: clerkLook(), routing: "hash", withSignUp: true, oauthFlow: "redirect", forceRedirectUrl: window.location.pathname, signUpForceRedirectUrl: window.location.pathname })
       }
       off={(c, n) => c.unmountSignIn(n)}
     />
@@ -66,7 +68,7 @@ export function SignIn() {
 
 /** Keys a person makes for their AI. Clerk makes, keeps and revokes them. */
 export function AgentKeys() {
-  return <Mounted on={(c, n) => c.mountAPIKeys(n, { showDescription: true })} off={(c, n) => c.unmountAPIKeys(n)} />;
+  return <Mounted on={(c, n) => c.mountAPIKeys(n, { appearance: clerkLook(), showDescription: true })} off={(c, n) => c.unmountAPIKeys(n)} />;
 }
 
 /** Shows what is inside to whoever is signed in, and the sign-in form to everybody else. */

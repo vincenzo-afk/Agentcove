@@ -8,6 +8,7 @@ import { Spark } from "@/components/intel/Spark";
 import { findModel } from "@/lib/arena";
 import { day, getPricesForHf, getResourceTrend, usd } from "@/lib/intel";
 import { FollowButton, SaveButton } from "@/components/intel/Tracking";
+import { Opened } from "@/components/site/Yours";
 import { Unavailable } from "@/components/catalogue/Unavailable";
 import { plainValue, topicName } from "@/lib/plain";
 import { getCategory, getResource, label, publisherSlug, SITE_URL, type ResourceDetail } from "@/lib/catalogue";
@@ -143,6 +144,7 @@ export default async function ResourcePage({ params }: Props) {
 
   return (
     <div className="s-page s-resource">
+      <Opened slug={r.slug} title={r.name} kind={r.resource_type} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <nav className="s-crumbs" aria-label="Breadcrumb">
         <Link href="/explore">Find AI</Link> <span>/</span>{" "}

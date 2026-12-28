@@ -6,6 +6,7 @@ import { ResourceGrid } from "@/components/catalogue/ResourceCard";
 import { LiveNow } from "@/components/intel/LiveNow";
 import { PublishedLately } from "@/components/profiles/PublishedMatches";
 import { AgentField, Reveal, Scramble } from "@/components/site/Effects";
+import { Yours } from "@/components/site/Yours";
 import { getCategories, getHighlights } from "@/lib/catalogue";
 import { GOALS, TOPICS, topicName } from "@/lib/plain";
 
@@ -130,6 +131,8 @@ export default async function Landing() {
           <Updated news={cats?.news} />
         </div>
       </section>
+
+      <Yours topics={Object.keys(TOPICS).map((slug) => ({ slug, name: topicName(slug), body: TOPICS[slug].body, count: count(slug) }))} />
 
       <section className="s-section s-actions" aria-label="Where to begin">
         {ACTIONS.map((a) => (

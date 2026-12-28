@@ -1,5 +1,7 @@
 "use client";
 
+import { isLight } from "@/lib/look";
+
 /**
  * Who a person is. Clerk keeps that: address, password and sessions are on its side only, and this site asks it for
  * a pass that lasts a minute. Its code is fetched from Clerk's own address, and only when a page needs it, so pages
@@ -63,7 +65,7 @@ function script(src: string, key?: string) {
   });
 }
 
-const LOOK = {
+const DARK = {
   variables: {
     colorPrimary: "#ffffff",
     colorPrimaryForeground: "#000000",
@@ -80,6 +82,24 @@ const LOOK = {
   },
 };
 
+const LIGHT = {
+  variables: {
+    ...DARK.variables,
+    colorPrimary: "#000000",
+    colorPrimaryForeground: "#ffffff",
+    colorBackground: "#ffffff",
+    colorForeground: "#000000",
+    colorMutedForeground: "#555555",
+    colorMuted: "#f0f0f0",
+    colorNeutral: "#000000",
+    colorInput: "#ffffff",
+    colorInputForeground: "#000000",
+    colorDanger: "#000000",
+  },
+};
+/** The colours of Clerk's own forms, as the page is now. */
+export const clerkLook = () => (isLight() ? LIGHT : DARK);
+
 let loading: Promise<ClerkApp> | undefined;
 /** Clerk, ready to use. A failure is not remembered, so the next call tries again. */
 export function clerk(): Promise<ClerkApp> {
@@ -89,7 +109,7 @@ export function clerk(): Promise<ClerkApp> {
     await Promise.all([script(`https://${at}/npm/@clerk/ui@1/dist/ui.browser.js`), script(`https://${at}/npm/@clerk/clerk-js@6/dist/clerk.browser.js`, KEY)]);
     const app = window.Clerk;
     if (!app) throw new Error("The sign-in service did not answer. Try again in a moment.");
-    await app.load({ ui: { ClerkUI: window.__internal_ClerkUICtor }, appearance: LOOK, localization: { signIn: { start: { titleCombined: "Continue to InterAgent Protocol" } } }, signInUrl: "/account", signUpUrl: "/account", afterSignOutUrl: "/account" });
+    await app.load({ ui: { ClerkUI: window.__internal_ClerkUICtor }, appearance: clerkLook(), localization: { signIn: { start: { titleCombined: "Continue to InterAgent Protocol" } } }, signInUrl: "/account", signUpUrl: "/account", afterSignOutUrl: "/account" });
     let last = app.user?.id;
     app.addListener(() => {
       if (app.user?.id === last) return;

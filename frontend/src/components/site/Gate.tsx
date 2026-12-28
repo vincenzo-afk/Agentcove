@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ReactNode, useEffect, useRef, useState } from "react";
+import { calm, ink, useLight, useLook } from "@/lib/look";
 
 import { createPortal } from "react-dom";
 
@@ -26,12 +27,14 @@ function Scene({ mood, beat }: { mood: Mood; beat: number }) {
   const now = useRef({ mood, beat, seen: beat });
   now.current.mood = mood;
   now.current.beat = beat;
+  const { motion } = useLook();
+  const light = useLight();
 
   useEffect(() => {
     const c = canvas.current!;
     const g = c.getContext("2d");
     if (!g) return;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = calm();
     let w = 0, h = 0, frame = 0, visible = true;
     let dots: Dot[] = [];
     let gone = 0; // how far everybody has left, from 0 to 1
@@ -97,6 +100,7 @@ function Scene({ mood, beat }: { mood: Mood; beat: number }) {
         }
         d.glow *= 0.965;
       });
+      const tone = ink();
       const dim = m === "secret" ? 0.3 : 1 - gone;
       g.lineWidth = 1;
       for (let i = 0; i < dots.length; i++) {
@@ -106,7 +110,7 @@ function Scene({ mood, beat }: { mood: Mood; beat: number }) {
           const far = Math.hypot(a.x - b.x, a.y - b.y);
           if (far > REACH) continue;
           const lit = Math.max(a.glow, b.glow, 1 - Math.hypot(hand.x - a.x, hand.y - a.y) / 190, 0);
-          g.strokeStyle = `rgba(255,255,255,${(1 - far / REACH) * (0.13 + lit * 0.6) * dim})`;
+          g.strokeStyle = `rgba(${tone},${(1 - far / REACH) * (0.13 + lit * 0.6) * dim})`;
           g.beginPath();
           g.moveTo(a.x, a.y);
           g.lineTo(b.x, b.y);
@@ -114,14 +118,14 @@ function Scene({ mood, beat }: { mood: Mood; beat: number }) {
         }
       }
       for (const d of dots) {
-        g.fillStyle = `rgba(255,255,255,${Math.min(1, 0.55 + d.glow) * (dim + (1 - dim) * d.glow)})`;
+        g.fillStyle = `rgba(${tone},${Math.min(1, 0.55 + d.glow) * (dim + (1 - dim) * d.glow)})`;
         g.beginPath();
         g.arc(d.x, d.y, d.r + d.glow * 3, 0, 7);
         g.fill();
       }
       for (const o of waves) {
         o.r += 2.6;
-        g.strokeStyle = `rgba(255,255,255,${Math.max(0, 0.5 - o.r / 180)})`;
+        g.strokeStyle = `rgba(${tone},${Math.max(0, 0.5 - o.r / 180)})`;
         g.beginPath();
         g.arc(o.x, o.y, o.r, 0, 7);
         g.stroke();
@@ -171,7 +175,7 @@ function Scene({ mood, beat }: { mood: Mood; beat: number }) {
       c.removeEventListener("pointerdown", press);
       document.removeEventListener("visibilitychange", wake);
     };
-  }, []);
+  }, [motion, light]);
   return <canvas ref={canvas} />;
 }
 
@@ -241,7 +245,6 @@ export function justCameIn(): boolean {
   }
 }
 
-const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const OPENING = 700; // as long as s-curtain-open in site.css
 
 /** The whole screen for a moment. It opens like an eye onto the page that is waiting underneath. */
