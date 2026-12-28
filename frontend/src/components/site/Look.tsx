@@ -1,0 +1,104 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { TOPICS, topicName } from "@/lib/plain";
+import { type Choice, type Look, MOST_TOPICS, forget, resetLook, setLook, useLook, useSeen } from "@/lib/look";
+
+const ROWS: { key: Choice; name: string; body: string; options: [string, string][] }[] = [
+  { key: "theme", name: "Colours", body: "Auto follows your computer or phone.", options: [["dark", "Dark"], ["light", "Light"], ["auto", "Auto"]] },
+  { key: "size", name: "Text", body: "Makes everything on the page larger.", options: [["normal", "Normal"], ["large", "Large"], ["huge", "Huge"]] },
+  { key: "space", name: "Spacing", body: "Tight fits more on one screen.", options: [["normal", "Roomy"], ["tight", "Tight"]] },
+  { key: "list", name: "Results", body: "Rows are quicker to skim, cards say more.", options: [["cards", "Cards"], ["rows", "Rows"]] },
+  { key: "motion", name: "Movement", body: "Calm stops the moving dots and effects.", options: [["full", "Full"], ["calm", "Calm"]] },
+  { key: "cursor", name: "Pointer", body: "Ours, or the one your computer always uses.", options: [["ours", "Ours"], ["plain", "Plain"]] },
+];
+
+/** The settings, beside the page, so that every change can be seen at once. */
+export default function LookPanel({ close }: { close: () => void }) {
+  const box = useRef<HTMLDialogElement>(null);
+  const look = useLook();
+  const seen = useSeen();
+  useEffect(() => {
+    const d = box.current!;
+    if (!d.open) d.showModal();
+  }, []);
+  const topic = (slug: string) =>
+    setLook({ topics: look.topics.includes(slug) ? look.topics.filter((t) => t !== slug) : [...look.topics, slug] });
+  const full = look.topics.length >= MOST_TOPICS;
+
+  return (
+    <dialog ref={box} className="s-look" aria-labelledby="look-title" onClose={close} onClick={(e) => e.target === box.current && box.current.close()}>
+      <div className="s-look-in">
+        <header>
+          <h2 id="look-title">Look</h2>
+          <button type="button" className="s-look-x" aria-label="Close" onClick={() => box.current!.close()}>
+            <svg viewBox="0 0 14 14" width="14" height="14" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden>
+              <path d="m1 1 12 12M13 1 1 13" />
+            </svg>
+          </button>
+        </header>
+        <p className="s-look-note">Make the site yours. Changes show at once and are kept in this browser only.</p>
+
+        {ROWS.map((r) => (
+          <fieldset key={r.key}>
+            <legend>{r.name}</legend>
+            <p>{r.body}</p>
+            <div className="s-look-pick">
+              {r.options.map(([value, name]) => (
+                <label key={value}>
+                  <input type="radio" name={`look-${r.key}`} checked={look[r.key] === value} onChange={() => setLook({ [r.key]: value } as Partial<Look>)} />
+                  <span>{name}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+
+        <fieldset>
+          <legend>Topics</legend>
+          <p>
+            Choose up to {MOST_TOPICS}. They come first on the home page. <span role="status">{look.topics.length} chosen.</span>
+          </p>
+          <div className="s-look-topics">
+            {Object.keys(TOPICS).map((slug) => {
+              const on = look.topics.includes(slug);
+              return (
+                <label key={slug}>
+                  <input type="checkbox" checked={on} disabled={full && !on} onChange={() => topic(slug)} />
+                  <span>{topicName(slug)}</span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>History</legend>
+          <p>Shows the last things you opened on the home page. Nobody else can see them.</p>
+          <div className="s-look-pick">
+            {([[true, "On"], [false, "Off"]] as const).map(([value, name]) => (
+              <label key={name}>
+                <input type="radio" name="look-remember" checked={look.remember === value} onChange={() => setLook({ remember: value })} />
+                <span>{name}</span>
+              </label>
+            ))}
+          </div>
+          {seen.length > 0 && (
+            <button type="button" className="s-look-link" onClick={forget}>
+              Clear history
+            </button>
+          )}
+        </fieldset>
+
+        <footer>
+          <button type="button" className="s-btn s-btn-sm s-btn-ghost" onClick={resetLook}>
+            Reset
+          </button>
+          <button type="button" className="s-btn s-btn-sm" onClick={() => box.current!.close()}>
+            Done
+          </button>
+        </footer>
+      </div>
+    </dialog>
+  );
+}

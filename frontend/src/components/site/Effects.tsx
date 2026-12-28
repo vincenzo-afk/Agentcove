@@ -1,9 +1,7 @@
 "use client";
 
 import { ReactNode, useEffect, useRef, useState } from "react";
-
-const reducedMotion = () =>
-  typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+import { calm as reducedMotion, ink, useLook, useLight } from "@/lib/look";
 
 /* One IntersectionObserver shared by every Reveal (a hub page has dozens). */
 type RevealCallback = () => void;
@@ -188,6 +186,8 @@ export function CountUp({ to, suffix = "" }: { to: number; suffix?: string }) {
 /** Interactive constellation of "agents" linking to each other and the cursor. */
 export function AgentField({ density = 1 }: { density?: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const { motion } = useLook();
+  const light = useLight();
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -279,6 +279,7 @@ export function AgentField({ density = 1 }: { density?: number }) {
         linkPaths[b].length = 0;
         mousePaths[b].length = 0;
       }
+      const tone = ink();
       const spawn = !still && pulses.length < 14;
       for (let i = 0; i < count; i++) {
         const ax = xs[i];
@@ -307,7 +308,7 @@ export function AgentField({ density = 1 }: { density?: number }) {
       for (let b = 0; b < BUCKETS; b++) {
         const segs = linkPaths[b];
         if (segs.length) {
-          ctx.strokeStyle = `rgba(255,255,255,${(((b + 0.5) / BUCKETS) * 0.22).toFixed(3)})`;
+          ctx.strokeStyle = `rgba(${tone},${(((b + 0.5) / BUCKETS) * 0.22).toFixed(3)})`;
           ctx.beginPath();
           for (let k = 0; k < segs.length; k += 4) {
             ctx.moveTo(segs[k], segs[k + 1]);
@@ -317,7 +318,7 @@ export function AgentField({ density = 1 }: { density?: number }) {
         }
         const ms = mousePaths[b];
         if (ms.length) {
-          ctx.strokeStyle = `rgba(255,255,255,${(((b + 0.5) / BUCKETS) * 0.5).toFixed(3)})`;
+          ctx.strokeStyle = `rgba(${tone},${(((b + 0.5) / BUCKETS) * 0.5).toFixed(3)})`;
           ctx.beginPath();
           for (let k = 0; k < ms.length; k += 2) {
             ctx.moveTo(ms[k], ms[k + 1]);
@@ -328,7 +329,7 @@ export function AgentField({ density = 1 }: { density?: number }) {
       }
       // "messages" travelling along links — one batched fill
       if (pulses.length) {
-        ctx.fillStyle = "#fff";
+        ctx.fillStyle = `rgb(${tone})`;
         ctx.beginPath();
         pulses = pulses.filter((p) => {
           p.t += 0.018;
@@ -342,7 +343,7 @@ export function AgentField({ density = 1 }: { density?: number }) {
         ctx.fill();
       }
       // nodes: three batched draws instead of one per node
-      ctx.fillStyle = "rgba(255,255,255,0.7)";
+      ctx.fillStyle = `rgba(${tone},0.7)`;
       ctx.beginPath();
       for (let i = 0; i < count; i++) {
         if (big[i]) continue;
@@ -350,7 +351,7 @@ export function AgentField({ density = 1 }: { density?: number }) {
         ctx.arc(xs[i], ys[i], 1.3, 0, Math.PI * 2);
       }
       ctx.fill();
-      ctx.fillStyle = "#fff";
+      ctx.fillStyle = `rgb(${tone})`;
       ctx.beginPath();
       for (let i = 0; i < count; i++) {
         if (!big[i]) continue;
@@ -358,7 +359,7 @@ export function AgentField({ density = 1 }: { density?: number }) {
         ctx.arc(xs[i], ys[i], 2.6, 0, Math.PI * 2);
       }
       ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,0.25)";
+      ctx.strokeStyle = `rgba(${tone},0.25)`;
       ctx.beginPath();
       for (let i = 0; i < count; i++) {
         if (!big[i]) continue;
@@ -421,7 +422,7 @@ export function AgentField({ density = 1 }: { density?: number }) {
       document.removeEventListener("pointerleave", onLeave);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [density]);
+  }, [density, motion, light]);
   return <canvas ref={canvasRef} className="s-field" aria-hidden />;
 }
 

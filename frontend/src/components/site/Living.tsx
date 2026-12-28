@@ -3,6 +3,7 @@
 import { PrefetchKind } from "next/dist/client/components/router-reducer/router-reducer-types";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { calm, ink, useLook } from "@/lib/look";
 
 /* The effects of the sign-in page for the whole site. Fetched once a page is up, so nothing waits for them,
    and left out for people who prefer less motion. */
@@ -70,6 +71,7 @@ function Network({ path }: { path: string }) {
       while (rings.length && rings[0].r > 110) rings.shift();
     };
     const paint = () => {
+      const tone = ink();
       g.clearRect(0, 0, w, h);
       g.lineWidth = 1;
       for (let i = 0; i < dots.length; i++)
@@ -80,20 +82,20 @@ function Network({ path }: { path: string }) {
           const far = Math.hypot(dx, dy);
           if (far > LINK) continue;
           const lit = Math.max(a.glow, b.glow, 1 - Math.hypot(hand.x - a.x, hand.y - a.y) / 200, 0);
-          g.strokeStyle = `rgba(255,255,255,${(1 - far / LINK) * (0.14 + lit * 0.5)})`;
+          g.strokeStyle = `rgba(${tone},${(1 - far / LINK) * (0.14 + lit * 0.5)})`;
           g.beginPath();
           g.moveTo(a.x, a.y);
           g.lineTo(b.x, b.y);
           g.stroke();
         }
       for (const d of dots) {
-        g.fillStyle = `rgba(255,255,255,${Math.min(1, 0.5 + d.glow)})`;
+        g.fillStyle = `rgba(${tone},${Math.min(1, 0.5 + d.glow)})`;
         g.beginPath();
         g.arc(d.x, d.y, d.r + d.glow * 3, 0, 7);
         g.fill();
       }
       for (const o of rings) {
-        g.strokeStyle = `rgba(255,255,255,${Math.max(0, 0.45 - o.r / 245)})`;
+        g.strokeStyle = `rgba(${tone},${Math.max(0, 0.45 - o.r / 245)})`;
         g.beginPath();
         g.arc(o.x, o.y, o.r, 0, 7);
         g.stroke();
@@ -238,13 +240,14 @@ function Ahead() {
 
 export default function Living() {
   const path = usePathname();
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const { motion } = useLook(); // drawn again as soon as it is changed
+  const still = motion === "calm" || calm();
   return (
     <>
       <Ahead />
-      {!calm && <Touch />}
+      {!still && <Touch />}
       {/* The first page and the sign-in page have a network of their own. */}
-      {!calm && path !== "/" && path !== "/account" && <Network path={path} />}
+      {!still && path !== "/" && path !== "/account" && <Network path={path} />}
     </>
   );
 }
