@@ -210,3 +210,32 @@ def test_newer_collections_link_to_the_page_of_each_entry():
     assert made("research", "papercli", "https://aclanthology.org/x/", "https://aclanthology.org/x/", None, None, "free")["website_url"] == "https://aclanthology.org/x/"
     assert made("mcp-servers", "neuronto", "a.b/c", "https://mcp.b.a")["website_url"] == "https://mcp.b.a"
     assert made("skills", "agentskillshub", "o/r", None, "https://github.com/o/r")["repo_url"] == "https://github.com/o/r"
+
+
+def test_a_kind_can_have_its_own_vocabulary(tmp_path, monkeypatch):
+    rows = [*(("skills", "gitskills", 0, f"review-{i}", f"o/r/skills/review-{i}", "o", f"Reviews the frobnication of module {i} before it ships to customers.", ()) for i in range(300)),
+            ("tools", "huggingface-spaces", 3, "Résumé Helper", "x/cv", "x", "Writes your cv.", ("mit",))]
+    words = {"skills": archive.vocabulary(rows[:300])}
+    assert 1000 < len(words["skills"]) <= 32000
+    file = tmp_path / "archive.db"
+    archive.write(file, rows, {"built": "today"}, words=words)
+    monkeypatch.setenv("IAP_ARCHIVE", str(file))
+    archive.reset()
+    skill, tool = archive.page("skills", "", 7, 1)[1][0], archive.page("tools", "", 0, 1)[1][0]  # one kind with, one without
+    assert (skill["name"], skill["summary"]) == ("review-7", "Reviews the frobnication of module 7 before it ships to customers.")
+    assert (tool["name"], tool["license"]) == ("Résumé Helper", "mit")
+    assert archive.get(skill["slug"])["name"] == "review-7" and archive.page("skills", "frobnication", 0, 2)[0] == 300
+    row = rows[7]
+    assert len(archive.pack(row[3], row[4], row[5], row[6], words=words["skills"])) < 0.7 * len(archive.pack(row[3], row[4], row[5], row[6]))
+    archive.reset()
+
+
+def test_files_from_before_the_vocabularies_still_open(small):
+    import sqlite3
+
+    db = sqlite3.connect(small)
+    db.execute("DROP TABLE vocabulary")
+    db.commit()
+    db.close()
+    archive.reset()
+    assert archive.page("skills", "", 0, 1)[1][0]["name"] == "review-0"

@@ -246,6 +246,7 @@ def parse_query(raw: str, category: str | None = None) -> ParsedQuery:
     text = _settle(typed)
     parsed = ParsedQuery(text="", category=category)
     extra_terms: list[str] = []
+    said: dict[tuple[str, object], str] = {}  # the words a filter was read from
 
     def find_category(text: str) -> tuple[str | None, str]:
         found = next(((slug, _remove(text, phrase)) for phrase, slug in _CATEGORY_PHRASES if _has(text, phrase)), None)
@@ -300,6 +301,7 @@ def parse_query(raw: str, category: str | None = None) -> ParsedQuery:
             extra_terms.append(value)
             continue
         values = parsed.filters.setdefault(key, [])
+        said.setdefault((key, value), phrase)
         if value not in values:
             values.append(value)
 
@@ -314,8 +316,8 @@ def parse_query(raw: str, category: str | None = None) -> ParsedQuery:
     if parsed.category:
         for key in list(parsed.filters):
             if parsed.category not in _FACET_CATEGORIES.get(key, {parsed.category}):
-                # Keep the word as text instead of an impossible filter.
-                extra_terms.extend(str(v) for v in parsed.filters.pop(key) if not isinstance(v, bool))
+                # Keep the word as it was typed instead of an impossible filter: "vultr gpu" is not "vultr nvidia-gpu".
+                extra_terms.extend(said.get((key, v), str(v)) for v in parsed.filters.pop(key) if not isinstance(v, bool))
         for key in list(parsed.ranges):
             if parsed.category not in _FACET_CATEGORIES.get(key, set()):
                 parsed.ranges.pop(key)

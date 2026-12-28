@@ -541,52 +541,6 @@ def map_rsd(x: Row, category: str) -> Row | None:
                    tags=_tags("science", *x["keywords"]))
 
 
-# ------------------------------------------------------------- GPUs to rent --
-CLOUDS = {"aws": ("AWS", "https://aws.amazon.com/ec2/"), "azure": ("Azure", "https://azure.microsoft.com/"), "gcp": ("Google Cloud", "https://cloud.google.com/gpu"),
-          "lambda": ("Lambda", "https://lambda.ai/"), "runpod": ("RunPod", "https://www.runpod.io/"), "nebius": ("Nebius", "https://nebius.com/"),
-          "oci": ("Oracle Cloud", "https://www.oracle.com/cloud/"), "hyperstack": ("Hyperstack", "https://www.hyperstack.cloud/"),
-          "paperspace": ("Paperspace", "https://www.paperspace.com/"), "cudo": ("CUDO Compute", "https://www.cudocompute.com/"),
-          "verda": ("Verda", "https://verda.com/"), "seeweb": ("Seeweb", "https://www.seeweb.it/")}
-
-
-def slim_gpus(text: str) -> list[Row]:
-    """One row per accelerator of a cloud, with the numbers of them that one machine can have."""
-    out: dict[str, Row] = {}
-    for x in csv.DictReader(io.StringIO(text)):
-        name = str(x.get("AcceleratorName") or "").strip()
-        try:
-            count = float(x.get("AcceleratorCount") or 0)
-        except ValueError:
-            continue
-        if tpu := re.fullmatch(r"(tpu-.+?)-(\d+)", name):  # every slice size is written as a chip of its own
-            name, count = tpu[1], float(tpu[2])
-        if name and count > 0:
-            row = out.setdefault(name.lower(), {"name": name, "counts": set(), "regions": set(), "description": name})
-            row["counts"].add(count)
-            row["regions"].add(x.get("Region"))
-    return [{**r, "counts": sorted(r["counts"]), "regions": len(r["regions"] - {None, ""})} for r in out.values()]
-
-
-def _sky(clouds: list[str], category: str) -> Feed:
-    async def fetch(client: httpx.AsyncClient, cloud: str, q: str, page: int) -> Rows:
-        url = f"{RAW}/skypilot-org/skypilot-catalog/master/catalogs/v8/{cloud}/vms.csv"
-        rows, more = _slice(await _all_at_once(client, "SkyPilot catalog", url, slim_gpus, FILE_SECONDS, text=True), q, page)
-        return [map_gpu({**x, "cloud": cloud}, category) for x in rows], more
-    return _walk("SkyPilot catalog", "raw.githubusercontent.com", clouds, fetch)
-
-
-def map_gpu(x: Row, category: str) -> Row | None:
-    where, home = CLOUDS[x["cloud"]]
-    chip = re.sub(r"^tpu\b", "TPU", re.sub(r"[-_]+", " ", x["name"]))
-    counts = [f"{c:g}" for c in x["counts"]]
-    listed = counts[0] if len(counts) == 1 else f"{', '.join(counts[:-1])} or {counts[-1]}" if len(counts) < 9 else f"{counts[0]} to {counts[-1]}"
-    places = f" in {x['regions']} regions" if x["regions"] > 1 else ""
-    return _record("skypilot", f"{x['cloud']}/{x['name']}", f"{chip} on {where}", category,
-                   f"https://github.com/skypilot-org/skypilot-catalog/blob/master/catalogs/v8/{x['cloud']}/vms.csv", website_url=home, publisher=where,
-                   summary=f"{chip} accelerators to rent on {where}{places}, {listed} per {'slice' if chip.startswith('TPU') else 'machine'}.", subcategories=["GPU clouds"],
-                   pricing="usage-based", tags=_tags("gpu", "cloud", chip, where))
-
-
 # ------------------------------------------------------------------- wiring --
 def _placed(source: str, url: str, slim: Callable[[Any], list[Row]], mapper: Callable[[Row, str], Row | None], text: bool = False):
     """A file whose rows belong to several categories: each category pages through its own."""
@@ -616,7 +570,6 @@ MAKERS: dict[str, Callable[[list[str], str], Feed]] = {
     "unraid": _published("Unraid Community Apps", f"{RAW}/Squidly271/AppFeed/master/applicationFeed.json", slim_unraid, map_unraid),
     "joss": _joss,
     "rsd": _published("Research Software Directory", RSD, slim_rsd, map_rsd),
-    "sky": _sky,
 }
 
 LOOKUPS: dict[str, dict[str, list[str]]] = {
@@ -629,7 +582,6 @@ LOOKUPS: dict[str, dict[str, list[str]]] = {
     "tooling": {"joss": ["machine learning", "deep learning", "neural network", "language model"]},
     "datasets": {"pwc": [""], "elg": ["Corpus", "Lexical/Conceptual resource"]},
     "evaluation": {"codabench": [""]},
-    "compute": {"sky": list(CLOUDS)},
 }
 MIXED = {"showhn": ["tools", *(place for place, _ in HN_PLACES)]}
 for _key, _categories in MIXED.items():

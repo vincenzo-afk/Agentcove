@@ -24,8 +24,9 @@ import tempfile
 import threading
 import time
 import zlib
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -50,7 +51,9 @@ SOURCES = (OWN, "gitskills", "skills-2m", "mcptoplist", "huggingface-spaces", "h
            "github-search", "datacite", "npm-search", "gitlab-search", "awesomecua", "bestneoclouds", "kingy",
            "nuget", "packagist", "open-vsx", "wordpress", "aur", "homebrew", "conda-forge", "hex", "jetbrains", "artifact-hub",
            "node-red", "hacs", "grafana", "snapcraft", "f-droid", "nextcloud",
-           "bioconda", "ngc", "aws", "azure", "akamai", "scaleway", "vultr")  # only add at the end: files hold the place in this list
+           "bioconda", "ngc", "aws", "azure", "akamai", "scaleway", "vultr",
+           "firefox-addons", "apify", "r-universe", "typo3", "thunderbird",
+           "verda", "ibm-cloud", "exoscale", "oracle-cloud", "runpod", "cudo", "ovhcloud")  # only add at the end: files hold the place in this list
 # Collections with a page for every entry; the entry carries its site, repository, licence and price.
 PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmcp.org/{}", "allagents": "https://allagents.app/agent/{}",
          "tooldirectory": "https://tooldirectory.ai/tools/{}", "arxiv": "https://arxiv.org/abs/{}", "pluginindex": "https://aipluginindex.com/{}",
@@ -73,8 +76,14 @@ PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmc
          "snapcraft": "https://snapcraft.io/{}", "f-droid": "https://f-droid.org/packages/{}/", "nextcloud": "https://apps.nextcloud.com/apps/{}",
          "bioconda": "https://anaconda.org/bioconda/{}", "ngc": "https://catalog.ngc.nvidia.com", "aws": "https://aws.amazon.com/ec2/instance-types/",
          "azure": "https://learn.microsoft.com/azure/virtual-machines/sizes/overview", "akamai": "https://www.linode.com/pricing/",
-         "scaleway": "https://www.scaleway.com/en/gpu-instances/", "vultr": "https://www.vultr.com/products/cloud-gpu/"}
+         "scaleway": "https://www.scaleway.com/en/gpu-instances/", "vultr": "https://www.vultr.com/products/cloud-gpu/",
+         "firefox-addons": "https://addons.mozilla.org/firefox/addon/{}/", "apify": "https://apify.com/{}", "r-universe": "https://r-universe.dev/search?q={}",
+         "typo3": "https://extensions.typo3.org/extension/{}", "thunderbird": "https://addons.thunderbird.net/thunderbird/addon/{}/",
+         "verda": "https://verda.com/", "ibm-cloud": "https://cloud.ibm.com/docs/vpc?topic=vpc-profiles", "exoscale": "https://www.exoscale.com/gpu/",
+         "oracle-cloud": "https://www.oracle.com/cloud/compute/gpu/", "runpod": "https://www.runpod.io/pricing", "cudo": "https://www.cudocompute.com/",
+         "ovhcloud": "https://www.ovhcloud.com/en/public-cloud/gpu/"}
 KINDS = tuple(sorted(BY_SLUG))
+Row = tuple[str, str, int, str, str, str | None, str, tuple[str | None, ...]]  # kind, source, count, name, ref, publisher, summary, more
 SEP = "\x1f"
 # Shared beginnings and endings: short texts hardly shrink without a common vocabulary.
 VOCABULARY = (
@@ -92,13 +101,24 @@ def tidy(text: object, most: int = 160) -> str:
     return line if len(line) <= most else line[:most].rsplit(" ", 1)[0].rstrip(",;:.") + "…"
 
 
-def pack(*parts: str | None) -> bytes:
-    c = zlib.compressobj(9, zlib.DEFLATED, -15, zdict=VOCABULARY)
+def pack(*parts: str | None, words: bytes = VOCABULARY) -> bytes:
+    c = _packer(words).copy()  # reading a long vocabulary anew for every entry would take most of the time
     return c.compress(SEP.join(p or "" for p in parts).encode()) + c.flush()
 
 
-def unpack(blob: bytes) -> list[str]:
-    d = zlib.decompressobj(-15, zdict=VOCABULARY)
+@lru_cache(maxsize=2)
+def _packer(words: bytes):  # type: ignore[no-untyped-def]  # zlib does not name its own type
+    return zlib.compressobj(9, zlib.DEFLATED, -15, zdict=words)
+
+
+def vocabulary(rows: Sequence[Row]) -> bytes:
+    """Entries from all over a kind, one after the other: whatever is said often in it is in there. As long as zlib looks back."""
+    some = rows[:: max(1, len(rows) // 400)]
+    return SEP.join(SEP.join(p or "" for p in (name, ref, publisher, summary, *more)) for _, _, _, name, ref, publisher, summary, more in some).encode()[-32000:]
+
+
+def unpack(blob: bytes, words: bytes = VOCABULARY) -> list[str]:
+    d = zlib.decompressobj(-15, zdict=words)
     return (d.decompress(blob) + d.flush()).decode("utf-8", "replace").split(SEP)
 
 
@@ -112,17 +132,19 @@ def _slug(name: str, key: int) -> str:
 
 
 # ----------------------------------------------------------------- making one --
-def write(target: Path, rows: Iterable[tuple[str, str, int, str, str, str | None, str, tuple[str | None, ...]]], about: dict[str, Any],
-          times: Iterable[str] | None = None) -> dict[str, int]:
+def write(target: Path, rows: Iterable[Row], about: dict[str, Any], times: Iterable[str] | None = None, words: Mapping[str, bytes] | None = None) -> dict[str, int]:
     """``rows``: kind, source, count, name, ref, publisher, summary, more. Sorted by kind, own entries first, best first.
 
-    With ``times``, one for every row, it becomes a fresh file: sorted by kind and then newest first."""
+    With ``times``, one for every row, it becomes a fresh file: sorted by kind and then newest first.
+    ``words`` are the vocabularies of the kinds. They make the texts a quarter to a half smaller and go into the file."""
+    words = words or {}
     target.unlink(missing_ok=True)
     db = sqlite3.connect(target)
     db.executescript("""
         PRAGMA page_size=8192; PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF;
         CREATE TABLE about (name TEXT PRIMARY KEY, value TEXT);
         CREATE TABLE span (kind INTEGER, own INTEGER, first INTEGER, last INTEGER);
+        CREATE TABLE vocabulary (kind INTEGER PRIMARY KEY, words BLOB);
         CREATE TABLE added (kind INTEGER, at TEXT, last INTEGER, n INTEGER);
         CREATE TABLE entry (id INTEGER PRIMARY KEY, code INTEGER, source INTEGER, count INTEGER, doc BLOB);
         CREATE VIRTUAL TABLE words USING fts5(t, content='', columnsize=0, detail=none, tokenize='porter unicode61 remove_diacritics 2');
@@ -146,12 +168,13 @@ def write(target: Path, rows: Iterable[tuple[str, str, int, str, str, str | None
         counts[kind] = counts.get(kind, 0) + 1
         if clock:
             added[KINDS.index(kind), at] = (n, added.get((KINDS.index(kind), at), (0, 0))[1] + 1)
-        batch.append((n, code, SOURCES.index(source), count, pack(name, ref, publisher, summary, *more), fold(f"{name} {publisher or ''} {summary}").replace("_", " ")))
+        batch.append((n, code, SOURCES.index(source), count, pack(name, ref, publisher, summary, *more, words=words.get(kind, VOCABULARY)), fold(f"{name} {publisher or ''} {summary}").replace("_", " ")))
         if len(batch) >= 5000:
             flush()
     flush()
     db.executemany("INSERT INTO span VALUES (?,?,?,?)", [(k, own, a, b) for (k, own), (a, b) in spans.items()])
     db.executemany("INSERT INTO added VALUES (?,?,?,?)", [(k, at, last, m) for (k, at), (last, m) in added.items()])
+    db.executemany("INSERT INTO vocabulary VALUES (?,?)", [(KINDS.index(k), w) for k, w in words.items()])
     db.executemany("INSERT INTO about VALUES (?,?)", [(k, json.dumps(v)) for k, v in {**about, "counts": counts}.items()])
     db.execute("CREATE UNIQUE INDEX by_code ON entry(code)")
     db.execute("INSERT INTO words(words) VALUES ('optimize')")
@@ -176,6 +199,8 @@ class File:
     def __init__(self, where: Path, *, own: bool = True, since: str | None = None):
         self.where, self._local, self._sizes = where, threading.local(), {}
         self.about = {k: json.loads(v) for k, v in self.db.execute("SELECT name, value FROM about")}
+        named = self.db.execute("SELECT 1 FROM sqlite_master WHERE name = 'vocabulary'").fetchone()  # files made before 2026-12-28 have none
+        self.words = {KINDS[k]: bytes(w) for k, w in self.db.execute("SELECT kind, words FROM vocabulary")} if named else {}
         self.spans: dict[str, list[tuple[int, int]]] = {}
         self.all_spans: list[tuple[int, int, str]] = []
         self.times: list[tuple[str, int]] = []
@@ -237,7 +262,8 @@ class File:
         return self._record(row) if row else None
 
     def _record(self, row: tuple[int, int, int, int, bytes]) -> dict[str, Any]:
-        return _record(row, next((k for a, b, k in self.all_spans if a <= row[0] <= b), "tools"))
+        kind = next((k for a, b, k in self.all_spans if a <= row[0] <= b), "tools")
+        return _record(row, kind, self.words.get(kind, VOCABULARY))
 
 
 class _Open:
@@ -323,10 +349,10 @@ def get(slug: str) -> dict[str, Any] | None:
     return next((rec for f in _files() if (rec := f.get(int(code, 16)))), None)
 
 
-def _record(row: tuple[int, int, int, int, bytes], kind: str) -> dict[str, Any]:
+def _record(row: tuple[int, int, int, int, bytes], kind: str, words: bytes = VOCABULARY) -> dict[str, Any]:
     """The entry the way every source hands its records in."""
     _, code, source, count, doc = row
-    name, ref, publisher, summary, *more = unpack(doc)
+    name, ref, publisher, summary, *more = unpack(doc, words)
     source = SOURCES[source]
     rec: dict[str, Any] = {"slug": _slug(name, code), "name": name, "resource_type": kind, "categories": [kind], "summary": summary,
                            "publisher": publisher or None, "source": source, "source_id": ref, "popularity": count, "information_status": "extracted"}
