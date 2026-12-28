@@ -80,37 +80,73 @@ MORE = {
 PHRASES = {
     "low-code": "no-code ai|low-code ai|no-code agent|visual agent builder|ai workflow builder|ai app builder|agent builder|chatbot builder|n8n nodes|n8n ai|dify plugin|"
         "comfyui custom nodes|comfyui nodes|flowise|langflow|text to app|ai website builder|drag and drop ai|visual llm|"
-        "prompt to app|ai agent studio|node-based ai|no-code chatbot|n8n community node|ai form builder|visual ai|coze",
+        "prompt to app|ai agent studio|node-based ai|no-code chatbot|n8n community node|ai form builder|visual ai|coze"
+        "|ai chatbot platform|workflow automation ai|n8n template|n8n mcp|ai landing page|screenshot to code|figma to code"
+        "|comfyui extension|ai agent platform|build chatbots|custom gpt|gradio app|streamlit ai"
+        "",
     "harness": "agent harness|coding agent harness|agent loop|ralph loop|agent sandbox|sandbox for ai agents|code execution sandbox|agent runtime|claude code hooks|"
         "autonomous coding|spec-driven development|agent worktrees|parallel agents|llm harness|agent scaffold|context engineering|"
-        "agentic coding|codex cli|claude code wrapper|sandboxed agents|agent cli|microvm|autonomous agent loop|coding agent orchestrator",
+        "agentic coding|codex cli|claude code wrapper|sandboxed agents|agent cli|microvm|autonomous agent loop|coding agent orchestrator"
+        "|agent os|agent environment|agent daemon|coding agents in|run claude code|claude code in docker|claude code container"
+        "|codex harness|coding agent cli|terminal agent|ai coding workflow|agent workspace|agent skills framework|tmux agents"
+        "|agent supervisor|agent kanban|remote claude code|claude code remote|claude code web|agent runner|headless claude"
+        "|background agents|agent control plane"
+        "",
     "browsers": "browser agent|browser automation agent|ai browser automation|browser use|browser mcp|computer use agent|computer-use|web agent|ai web scraper|llm scraper|"
         "ai scraper|playwright ai|playwright agent|gui agent|desktop agent|ai crawler|headless browser for ai|"
-        "stagehand|puppeteer ai|web automation llm|android agent|mobile agent|web browsing agent|ai browser extension|screen agent",
+        "stagehand|puppeteer ai|web automation llm|android agent|mobile agent|web browsing agent|ai browser extension|screen agent"
+        "|browser extension ai|ai web automation|web scraping ai|cdp browser|browser control|chrome devtools mcp|playwright mcp"
+        "|selenium ai|ai form filler|website to markdown|web page to markdown|browser skill|browser copilot|ai sidebar"
+        "|summarize web pages"
+        "",
     "compute": "gpu cluster|gpu cloud|gpu scheduler|gpu sharing|serverless gpu|distributed training|llm training cluster|gpu monitoring|model parallelism|"
         "gpu kernels|cuda kernels|ai infrastructure|gpu orchestration|kubernetes gpu|ai accelerator|deep learning cluster|"
-        "multi-gpu|gpu passthrough|slurm gpu|gpu benchmark|gpu utilization|model serving kubernetes|gpu operator|gpu rental",
+        "multi-gpu|gpu passthrough|slurm gpu|gpu benchmark|gpu utilization|model serving kubernetes|gpu operator|gpu rental"
+        "|cuda library|gpu server|gpu programming|gpu accelerated|llm inference server|inference server|ray cluster|gpu container"
+        "|nvidia gpu|rocm|vulkan compute|tensor compiler|npu|gpu exporter|vram calculator|gpu fan control|triton inference"
+        "|distributed inference|gpu memory|fpga accelerator|llm deployment|ai cluster|gpu pool|training infrastructure"
+        "",
     "observability": "llm observability|agent observability|llm monitoring|ai observability|agent monitoring|llm tracing|agent tracing|token usage tracker|claude code usage|"
         "llm cost|ai cost tracking|llm analytics|model drift|ml monitoring|agent dashboard|agent telemetry|"
-        "langfuse|opentelemetry llm|claude usage|codex usage|ai usage tracker|llm logging|agent replay|llm telemetry",
+        "langfuse|opentelemetry llm|claude usage|codex usage|ai usage tracker|llm logging|agent replay|llm telemetry"
+        "|token counter|token usage|codex monitor|claude code monitor|claude code dashboard|claude code statusline"
+        "|statusline for claude|llm dashboard|ai agent logs|session viewer|claude code sessions|agent traces|prompt logging"
+        "|llm metrics|model monitoring|rate limit monitor|agent debugger|openinference"
+        "",
     "ui": "chat ui|llm ui|ai chat interface|chatgpt clone|chatgpt ui|ollama ui|ollama web|generative ui|ai chat app|chat interface for|webui for|llm frontend|ai chat widget|"
         "agent ui",
     "memory": "agent memory|memory for ai agents|llm memory|long-term memory|persistent memory|memory layer|memory mcp|ai second brain|context management|"
         "knowledge graph memory|claude memory|semantic memory|memory server|"
-        "session memory|vector memory|ai memory|remember across sessions|agent recall|obsidian memory",
+        "session memory|vector memory|ai memory|remember across sessions|agent recall|obsidian memory"
+        "|context window|context compression|token compression|knowledge base for ai|ai knowledge base|codebase memory"
+        "|project memory|context layer|context engine|memory bank|conversation memory|episodic memory|memory plugin|context mcp"
+        "|knowledge graph mcp|ai notes"
+        "",
     "orchestration": "agent orchestration|multi-agent orchestration|multi-agent system|multi-agent framework|agent swarm|agent orchestrator|ai orchestrator|agent team|"
-        "agent coordination|crewai agents|langgraph agents|agent workflow|agent mesh",
+        "agent coordination|crewai agents|langgraph agents|agent workflow|agent mesh"
+        "|agents collaborate|agent collaboration|agent fleet|agent council|llm council|agent to agent|a2a protocol|agent hierarchy"
+        "|ai agents team|agent pipeline|agent delegation|subagent orchestration|agent dispatcher|multi-model orchestration"
+        "",
     "integrations": "chatgpt bot|ai telegram bot|ai discord bot|ai slack bot|ai whatsapp bot|gpt telegram bot|claude telegram|claude slack|claude discord|home assistant ai|"
         "obsidian ai|notion ai|raycast ai|mcp client|openai integration|ai chrome extension|"
         "chatgpt telegram|llm discord|wechat ai|feishu ai|ai email assistant|google sheets ai|jira ai|vscode ai extension",
     "evaluation": "llm evaluation|agent evaluation|llm benchmark|agent benchmark|rag evaluation|llm as a judge|prompt testing|eval framework|ai evaluation|evals for|"
         "benchmark for agents|benchmarking llms|"
-        "llm leaderboard|hallucination detection|prompt evaluation|swe-bench|model evaluation llm",
+        "llm leaderboard|hallucination detection|prompt evaluation|swe-bench|model evaluation llm"
+        "|benchmark for llm|llm testing|agent testing|ai testing framework|red teaming llm|evaluating agents|llm comparison"
+        "|llm arena|coding benchmark|agent evals|eval harness|prompt regression|mcp testing|skill evaluation"
+        "",
     "frameworks": "agent framework|ai agent framework|llm framework|agentic framework|framework for ai agents|framework for building agents|agent sdk|agent toolkit|"
-        "build ai agents|llm library|agent library|agents in rust|agents in go",
+        "build ai agents|llm library|agent library|agents in rust|agents in go"
+        "|agents framework|agent development kit|agent starter|agent template|agents in typescript|agents in python|agents in java"
+        "|llm orchestration|agent engine|ai sdk|agent boilerplate|llm toolkit"
+        "",
     "skill-packaging": "cursor rules|claude code commands|slash commands for|prompt library|system prompts|agent instructions|copilot instructions|skill manager|"
         "agents.md|claude.md|prompt templates|skills registry|"
-        "cursorrules|ai rules|prompt collection|awesome prompts|subagents for|plugin marketplace|agent config",
+        "cursorrules|ai rules|prompt collection|awesome prompts|subagents for|plugin marketplace|agent config"
+        "|skills for claude|agent skills collection"
+        "|skill marketplace|prompt engineering guide|claude code plugins|codex skills|skill pack|skill installer|prompt pack"
+        "|ai coding rules|gemini cli extension|opencode plugin",
     "rag": "rag pipeline|rag system|rag chatbot|rag application|chat with pdf|chat with documents|document question answering|graph rag|agentic rag|rag api|hybrid search rag",
     "workflows": "ai workflow|agentic workflow|n8n workflow|n8n workflows|comfyui workflow|ai automation|llm workflow|ai pipeline",
     "tooling": "fine-tuning llm|llm fine-tuning|lora training|llm training|dataset generation llm|llm quantization|prompt management|mlops pipeline",

@@ -219,6 +219,13 @@ const SOURCES: Record<string, string> = {
   runpod: "RunPod",
   cudo: "CUDO Compute",
   ovhcloud: "OVHcloud",
+  spack: "Spack",
+  scoop: "Scoop",
+  nixpkgs: "Nixpkgs",
+  opentelemetry: "OpenTelemetry Registry",
+  elastic: "Elastic Integrations",
+  macports: "MacPorts",
+  metacpan: "MetaCPAN",
   typo3: "TYPO3",
 };
 

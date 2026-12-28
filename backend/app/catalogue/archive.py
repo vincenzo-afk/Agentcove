@@ -53,7 +53,8 @@ SOURCES = (OWN, "gitskills", "skills-2m", "mcptoplist", "huggingface-spaces", "h
            "node-red", "hacs", "grafana", "snapcraft", "f-droid", "nextcloud",
            "bioconda", "ngc", "aws", "azure", "akamai", "scaleway", "vultr",
            "firefox-addons", "apify", "r-universe", "typo3", "thunderbird",
-           "verda", "ibm-cloud", "exoscale", "oracle-cloud", "runpod", "cudo", "ovhcloud")  # only add at the end: files hold the place in this list
+           "verda", "ibm-cloud", "exoscale", "oracle-cloud", "runpod", "cudo", "ovhcloud",
+           "spack", "scoop", "nixpkgs", "opentelemetry", "elastic", "macports", "metacpan", "clojars")  # only add at the end: files hold the place in this list
 # Collections with a page for every entry; the entry carries its site, repository, licence and price.
 PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmcp.org/{}", "allagents": "https://allagents.app/agent/{}",
          "tooldirectory": "https://tooldirectory.ai/tools/{}", "arxiv": "https://arxiv.org/abs/{}", "pluginindex": "https://aipluginindex.com/{}",
@@ -81,7 +82,10 @@ PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmc
          "typo3": "https://extensions.typo3.org/extension/{}", "thunderbird": "https://addons.thunderbird.net/thunderbird/addon/{}/",
          "verda": "https://verda.com/", "ibm-cloud": "https://cloud.ibm.com/docs/vpc?topic=vpc-profiles", "exoscale": "https://www.exoscale.com/gpu/",
          "oracle-cloud": "https://www.oracle.com/cloud/compute/gpu/", "runpod": "https://www.runpod.io/pricing", "cudo": "https://www.cudocompute.com/",
-         "ovhcloud": "https://www.ovhcloud.com/en/public-cloud/gpu/"}
+         "ovhcloud": "https://www.ovhcloud.com/en/public-cloud/gpu/",
+         "spack": "https://packages.spack.io/package.html?name={}", "scoop": "https://scoop.sh/#/apps?q={}", "nixpkgs": "https://search.nixos.org/packages?show={}",
+         "opentelemetry": "https://opentelemetry.io/ecosystem/registry/", "elastic": "https://www.elastic.co/docs/reference/integrations/{}",
+         "macports": "https://ports.macports.org/port/{}/", "metacpan": "https://metacpan.org/dist/{}", "clojars": "https://clojars.org/{}"}
 KINDS = tuple(sorted(BY_SLUG))
 Row = tuple[str, str, int, str, str, str | None, str, tuple[str | None, ...]]  # kind, source, count, name, ref, publisher, summary, more
 SEP = "\x1f"
