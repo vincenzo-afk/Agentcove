@@ -1221,10 +1221,82 @@ def _cells(page: str) -> Iterator[list[str]]:
         yield [re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", c))).strip() for c in re.findall(r"(?s)<t[dh]\b[^>]*>(.*?)</t[dh]>", row)]
 
 
+def _bars(page: str) -> Iterator[list[str]]:
+    """The rows of the tables of a page in Markdown. Links and marks are taken off."""
+    for line in page.splitlines():
+        if line.startswith("|") and not re.fullmatch(r"[|:\s-]+", line):
+            yield [re.sub(r"\s+", " ", re.sub(r"<sup>.*?</sup>|[`*®™]", "", re.sub(r"\[([^\]]*)\]\(([^)]*)\)", r"\1", c))).strip() for c in line.strip().strip("|").split("|")]
+
+
+def _coreweave() -> Iterator[dict]:
+    site = "https://docs.coreweave.com/platform/instances/gpu-instances"
+    page = _get(f"{site}.md").decode("utf-8")
+    names = dict(re.findall(r"(?m)^\| \[([^\]]+)\]\([^)]*/gpu/([\w-]+)\.md\)", page))
+    for row in _bars(page):
+        if len(row) > 5 and row[0] in names and row[1].isdigit():
+            gpu = re.sub(r" Blackwell Server Edition|-powered instances|[()]", "", row[0])
+            yield {"id": names[row[0]], "name": f"{row[1]}x {gpu}", "gpu": gpu, "count": int(row[1]), "cores": row[3], "memory": row[4].lower().replace("gb", "GB").replace("tb", "TB").replace("lpddr5", "").strip(), "site": site}
+
+
+def _crusoe() -> Iterator[dict]:
+    site = "https://docs.crusoe.ai/compute/virtual-machines/overview/"
+    for row in _cells(_get(site).decode("utf-8")):
+        if len(row) > 3 and (m := re.fullmatch(r"(\d+)x (?:AMD|Nvidia|NVIDIA) (\S+) (\d+GB)\b.*", row[2])):
+            yield {"id": row[0], "gpu": f"{m[2].upper()} {m[3]}", "count": int(m[1]), "cores": row[1].split()[0], "memory": row[3].replace("GB", " GB"), "site": site}
+
+
+def _nebius() -> Iterator[dict]:
+    site = "https://docs.nebius.com/compute/virtual-machines/types"
+    for row in _bars(_get(f"{site}.md").decode("utf-8")):
+        if len(row) == 4 and row[1].startswith("gpu-") and "only)" not in row[3]:
+            yield {"id": row[1], "gpu": re.sub(r"^NVIDIA | (NVLink|SM|Intel|AMD)\b", "", row[0]).strip(), "site": site}
+
+
+def _digitalocean() -> Iterator[dict]:
+    seen, site = set(), "https://docs.digitalocean.com/products/droplets/details/features/"
+    for row in _bars(_get(f"{site}index.html.md").decode("utf-8")):
+        if len(row) > 5 and row[1].startswith("gpu-") and row[4].isdigit() and (plain := re.sub(r"(-lc|-spot|-contracted)+$", "", row[1])) not in seen:
+            seen.add(plain)
+            many = re.search(r"\((\d+)x\)", row[0])
+            gpu = re.sub(r",.*| \(.*", "", row[0]).replace("L40s", "L40S")
+            yield {"id": plain, "name": f"{many[1] if many else 1}x {gpu}", "gpu": gpu, "count": int(many[1]) if many else 1, "cores": row[4], "memory": row[3], "site": site}
+
+
+def _lambda() -> Iterator[dict]:
+    site, gpu = "https://docs.lambda.com/products/instances/", ""
+    for row in _cells(_get(site).decode("utf-8")):
+        if len(row) == 6 and row[1].isdigit() and row[3].isdigit():
+            gpu = row[0] or gpu
+            chip = gpu if row[2].split()[0] in gpu else f"{gpu} {row[2]}"
+            yield {"id": f"{row[1]}x {chip}", "name": f"{row[1]}x {chip}", "gpu": chip, "count": int(row[1]), "cores": row[3], "memory": row[4], "site": site}
+
+
+def _hyperstack() -> Iterator[dict]:
+    site, seen = "https://docs.hyperstack.cloud/docs/hardware/flavors/", set()
+    text = re.sub(r"[|\s\u200b]{2,}", "|", html.unescape(re.sub(r"<[^>]+>", "|", re.sub(r"(?s)<(script|style).*?</\1>", "", _get(site).decode("utf-8")))))
+    for count, chip, ref, cores, memory in re.findall(r"\|(\d+)\|([\w-]+)\|#\|API name\|(n\d-[\w-]+)\|(\d+)\|([\d,]+)\|GB\|", text):
+        if ref not in seen:
+            seen.add(ref)
+            yield {"id": ref, "gpu": chip.replace("-", " "), "count": int(count), "cores": cores, "memory": f"{memory} GB", "site": site}
+
+
+def _alibaba() -> Iterator[dict]:
+    """Only the tables that name the GPU. Parts of one, "NVIDIA A10 * 1/12", are left out."""
+    site, columns = "https://www.alibabacloud.com/help/en/ecs/user-guide/gpu-accelerated-compute-optimized-and-vgpu-accelerated-instance-families-1", []
+    for row in _cells(_get(site).decode("utf-8")):
+        if row and row[0] == "Instance type":
+            columns = row
+        chip = next((i for i, c in enumerate(columns) if c in ("GPU", "GPUs")), 0)
+        if chip and len(row) == len(columns) and row[0].startswith("ecs.") and (m := re.fullmatch(r"(?:(\d+) [×*] )?(?:NVIDIA )?([A-Z]\d+\w*)(?: [×*] (\d+))?", row[chip])):
+            yield {"id": row[0], "gpu": m[2], "count": int(m[1] or m[3] or 1), "cores": row[1], "memory": f"{row[2]} GB", "site": site}
+
+
 CLOUDS = {"aws": ("Amazon", _amazon), "azure": ("Azure", _azure), "akamai": ("Akamai", _akamai), "scaleway": ("Scaleway", _scaleway), "vultr": ("Vultr", _vultr),
           "verda": ("Verda", _verda), "ibm-cloud": ("IBM Cloud", _ibm), "exoscale": ("Exoscale", _exoscale), "oracle-cloud": ("Oracle Cloud", _oracle),
           "runpod": ("RunPod", _runpod), "cudo": ("CUDO Compute", _cudo), "ovhcloud": ("OVHcloud", _ovh),
-          "google-cloud": ("Google Cloud", _google), "upcloud": ("UpCloud", _upcloud), "thunder-compute": ("Thunder Compute", _thunder)}
+          "google-cloud": ("Google Cloud", _google), "upcloud": ("UpCloud", _upcloud), "thunder-compute": ("Thunder Compute", _thunder),
+          "coreweave": ("CoreWeave", _coreweave), "crusoe": ("Crusoe", _crusoe), "nebius": ("Nebius", _nebius), "digitalocean": ("DigitalOcean", _digitalocean),
+          "lambda": ("Lambda", _lambda), "hyperstack": ("Hyperstack", _hyperstack), "alibaba-cloud": ("Alibaba Cloud", _alibaba)}
 
 
 def ask_clouds() -> dict[str, list[dict]]:
@@ -1424,16 +1496,6 @@ def _grafana() -> Iterator[dict]:
                 yield {"id": str(x["id"]), "name": x["name"], "about": about, "kind": "observability", "by": x.get("orgName") or x.get("orgSlug"), "rank": int(x.get("downloads") or 0) / 5000}
 
 
-def _snap() -> Iterator[dict]:
-    import urllib.request
-
-    for word in "llm ai agent mcp chatgpt ollama claude gpu voice".split():
-        ask = urllib.request.Request(f"https://api.snapcraft.io/v2/snaps/find?q={word}&fields=title,summary,publisher", headers={"Snap-Device-Series": "16", "User-Agent": "InterAgentProtocol-catalogue"})  # noqa: S310 - a fixed https address
-        with urllib.request.urlopen(ask, timeout=60) as answer:  # noqa: S310
-            for x in json.load(answer)["results"]:
-                yield {"id": x["name"], "name": x["snap"].get("title") or x["name"], "about": x["snap"].get("summary"), "by": (x["snap"].get("publisher") or {}).get("display-name"), "rank": 1}
-
-
 def _english(texts: object) -> str:
     return str(texts.get("en-US") or texts.get("en") or "") if isinstance(texts, dict) else ""
 
@@ -1454,25 +1516,6 @@ def _bioconda() -> Iterator[dict]:
     for name, x in json.loads(_get("https://conda.anaconda.org/bioconda/channeldata.json"))["packages"].items():
         code = next((str(u) for u in (x.get("dev_url"), x.get("home")) if repository(u)), None)
         yield {"id": name, "name": name, "about": x.get("summary"), "code": code, "licence": x.get("license"), "rank": 1}
-
-
-def _nvidia() -> Iterator[dict]:
-    """NVIDIA's own catalogue: models, and programs and charts ready to run. Its models are all AI, the rest is sorted."""
-    from urllib.parse import quote
-
-    for sort, path in (("MODEL", "models"), ("CONTAINER", "containers"), ("HELM_CHART", "helm-charts")):
-        for page in range(40):
-            ask = quote(json.dumps({"query": "", "page": page, "pageSize": 100}))
-            found = [x for group in _ask(f"https://api.ngc.nvidia.com/v2/search/catalog/resources/{sort}?q={ask}").get("results") or [] for x in group.get("resources") or []]
-            for x in found:
-                org, *team = str(x["resourceId"]).split("/")[:-1]
-                labels = [v for label in x.get("labels") or [] if label.get("key") in ("general", "useCase", "framework") for v in label.get("values") or []]
-                yield {"id": f"{path}/{x['resourceId']}", "name": x.get("displayName") or x["name"], "about": re.sub(r"[#*`_]+", "", str(x.get("description") or "")), "tags": labels,
-                       "by": next((v for label in x.get("labels") or [] if label.get("key") == "publisher" for v in label.get("values") or []), "NVIDIA"), "kind": "models" if sort == "MODEL" else None,
-                       "site": f"https://catalog.ngc.nvidia.com/orgs/{org}/{f'teams/{team[0]}/' if team else ''}{path}/{x['name']}", "price": "unknown", "rank": float(x.get("weightPopular") or 0) / 5000}
-            if not found:
-                break
-            time.sleep(0.5)
 
 
 def _add_ons(host: str, app: str, words: str, most: int) -> Iterator[dict]:
@@ -1533,12 +1576,12 @@ def _typo3() -> Iterator[dict]:
                 break
 
 
-def _inside(repo: str, branch: str, wanted: str) -> Iterator[tuple[str, bytes]]:
+def _inside(repo: str, branch: str, wanted: str, most: int = 200_000) -> Iterator[tuple[str, bytes]]:
     """The files of a repository whose path fits, read from one download instead of a question for each."""
     with tarfile.open(fileobj=io.BytesIO(_get(f"https://codeload.github.com/{repo}/tar.gz/refs/heads/{branch}")), mode="r:gz") as files:
         for f in files:
             path = f.name.partition("/")[2]
-            if f.isfile() and f.size < 200_000 and re.fullmatch(wanted, path) and (data := files.extractfile(f)):
+            if f.isfile() and f.size < most and re.fullmatch(wanted, path) and (data := files.extractfile(f)):
                 yield path, data.read()
 
 
@@ -1611,17 +1654,6 @@ def _macports() -> Iterator[dict]:
                 break
 
 
-def _cpan() -> Iterator[dict]:
-    from urllib.parse import quote
-
-    asked = 'status:latest AND (distribution:(*OpenAI* OR *LLM* OR *MCP* OR *Ollama* OR *Anthropic* OR *LangChain*) OR abstract:(LLM OR LLMs OR OpenAI OR ChatGPT OR Claude OR "machine learning" OR "neural network"))'
-    for x in json.loads(_get(f"https://fastapi.metacpan.org/v1/release/_search?q={quote(asked)}&size=500&_source=abstract,distribution,author,license,resources"))["hits"]["hits"]:
-        x = x["_source"]
-        code = (x.get("resources") or {}).get("repository") or {}
-        if not x["distribution"].startswith("Tapper") and _of_ai(x["distribution"], x.get("abstract")):  # MCP is something else there
-            yield {"id": x["distribution"], "name": x["distribution"].replace("-", "::"), "about": x.get("abstract"), "by": x.get("author"), "code": code.get("web") or code.get("url"), "rank": 2}
-
-
 def _clojars() -> Iterator[dict]:
     for word in "llm openai anthropic claude ollama mcp embeddings agent rag gemini".split():
         for x in _pages(f"https://clojars.org/search?q={word}&format=json&page=", "results", 24, 5):
@@ -1677,44 +1709,84 @@ def _vcpkg() -> Iterator[dict]:
             yield {"id": x["name"], "name": x["name"], "about": about, "kind": "sdks", "code": x.get("homepage"), "licence": x.get("license"), "rank": 2}
 
 
+def _files(repo: str, branch: str, paths: Iterable[str]) -> Iterator[tuple[str, str]]:
+    """Some files of a repository that is too large to download for them."""
+    def read(path: str) -> tuple[str, str]:
+        from urllib.parse import quote
+
+        try:
+            return path, _get(f"https://raw.githubusercontent.com/{repo}/{branch}/{quote(path)}").decode("utf-8", "replace")
+        except (OSError, HTTPException):
+            return path, ""
+
+    with ThreadPoolExecutor(6) as each:
+        yield from (x for x in each.map(read, paths) if x[1])
+
+
+def _paths(repo: str, tree: str) -> list[str]:
+    key = os.environ.get("GH_TOKEN")
+    return [x["path"] for x in json.loads(_get(f"https://api.github.com/repos/{repo}/git/trees/{tree}", {"Authorization": f"Bearer {key}"} if key else None))["tree"]]
+
+
+NAMED_AFTER_AI = re.compile(r"(^|[-_/ ])(ai|gpt|chatgpt|chatbot|claude|llms?|lm|ollama|openai|gemini|mcp|copilot|perplexity|deepseek|mistral|grok|groq|whisper|agents?|agentcore|anthropic|codex|cursor|prompts?|"
+                            r"hugging-?face|openrouter|replicate|elevenlabs|nvidia|gpu|vllm|bedrock|azure-openai|lang(chain|graph|fuse|smith)|litellm|mlflow|pinecone|qdrant|weaviate|milvus|chroma|raycast-ollama)([-_/ .]|$)", re.I)
+
+
 def _raycast() -> Iterator[dict]:
-    """Extensions of Raycast, a launcher for the Mac and Windows."""
-    for page in range(1, 81):
-        found = json.loads(_get(f"https://www.raycast.com/api/v1/store_listings?per_page=100&page={page}"))["data"]
-        for x in found:
-            by = (x.get("owner") or x.get("author") or {}).get("handle")
-            if by and x.get("status") == "active" and x.get("access") == "public" and not x.get("kill_listed_at") and (x.get("provides_models") or x.get("has_mcp") or _of_ai(x["title"], x.get("description"))):
-                yield {"id": f"{by}/{x['name']}", "name": f"{x['title']} for Raycast", "about": x["description"], "kind": "plugins", "by": (x.get("author") or {}).get("name"), "licence": "MIT", "rank": int(x.get("download_count") or 0) / 500}
-        if len(found) < 100:
-            break
+    """Extensions of the launcher Raycast, from their public code (MIT). Its site does not want to be read by programs."""
+    folders = [f"extensions/{x}/package.json" for x in _paths("raycast/extensions", "main:extensions") if NAMED_AFTER_AI.search(x)]
+    for _, text in _files("raycast/extensions", "main", folders):
+        x = json.loads(text)
+        by = str(x.get("owner") or x.get("author") or "")
+        if by and _of_ai(x["title"], x.get("description")):
+            yield {"id": f"{by}/{x['name']}", "name": f"{x['title']} for Raycast", "about": x["description"], "kind": "plugins", "by": by, "licence": "MIT", "rank": 3}
 
 
-def _chocolatey() -> Iterator[dict]:
-    """Programs for Windows. What packs them is a script, so the licence stays with the program and is not known here."""
-    import xml.etree.ElementTree as xml
+def _power_platform() -> Iterator[dict]:
+    """What Power Automate and Copilot Studio can connect to (MIT). As with n8n, what they connect is seldom AI, but the agents and automations use them."""
+    from urllib.parse import quote
 
-    atom, data = "{http://www.w3.org/2005/Atom}", "{http://schemas.microsoft.com/ado/2007/08/dataservices}"
-    for word in "llm chatgpt openai claude ollama whisper speech mcp agent copilot gemini".split():
-        for skip in range(0, 200, 40):
-            address = f"https://community.chocolatey.org/api/v2/Search()?$filter=IsLatestVersion&searchTerm=%27{word}%27&targetFramework=%27%27&includePrerelease=false&$top=40&$skip={skip}"
-            found = xml.fromstring(_get(address)).findall(f"{atom}entry")  # noqa: S314 - one fixed address over https
-            for e in found:
-                x = {t.tag.removeprefix(data): t.text for t in e.iter() if t.tag.startswith(data)}
-                ref, about = e.findtext(f"{atom}title") or "", e.findtext(f"{atom}summary")
-                if ref and not re.search(r"\.(install|portable|extension)$", ref) and _of_ai(f"{ref} {x.get('Title') or ''}", about):
-                    yield {"id": ref, "name": re.sub(r"\s*\((Install|Portable)\)", "", x.get("Title") or ref), "about": about, "by": e.findtext(f"{atom}author/{atom}name"), "code": x.get("ProjectSourceUrl") or x.get("ProjectUrl"),
-                           "site": x.get("ProjectUrl") if str(x.get("ProjectUrl")).startswith("https://") else None, "price": "unknown", "rank": int(x.get("DownloadCount") or 0) / 5000}
-            if len(found) < 40:
-                break
+    for path, data in _inside("microsoft/PowerPlatformConnectors", "dev", r"(certified|independent-publisher)-connectors/[^/]+/apiDefinition\.swagger\.json", 5_000_000):
+        try:
+            x = json.loads(data.decode("utf-8-sig"))["info"]
+        except (ValueError, KeyError):  # a few are damaged
+            continue
+        folder, about = path.rpartition("/")[0], re.sub(r"\s+", " ", str(x.get("description") or "")).strip()
+        if len(about) >= 25 and x.get("title") and not shelving._ADULT.search(f"{x['title']} {about}"):
+            yield {"id": folder, "name": f"{str(x['title']).strip()} for Power Automate", "about": about, "kind": "low-code", "by": "Power Platform connectors", "price": "unknown",
+                   "site": f"https://github.com/microsoft/PowerPlatformConnectors/tree/dev/{quote(folder)}", "rank": 4 if _of_ai(x["title"], about) else 1}
+
+
+def _datadog() -> Iterator[dict]:
+    for repo in ("integrations-core", "integrations-extras"):
+        for path, data in _inside(f"DataDog/{repo}", "master", r"[^/]+/manifest\.json"):
+            x = json.loads(data).get("tile") or {}
+            if x.get("title") and ("Category::AI/ML" in (x.get("classifier_tags") or []) or _of_ai(x["title"], x.get("description"))):
+                folder = path.partition("/")[0]
+                yield {"id": folder, "name": f"{x['title']} for Datadog", "about": x.get("description"), "kind": "observability", "by": "Datadog", "price": "unknown",
+                       "site": f"https://github.com/DataDog/{repo}/tree/master/{folder}", "rank": 5}
+
+
+def _new_relic() -> Iterator[dict]:
+    """Ready dashboards and alerts. They are in folders of folders, and only the names say which are about AI."""
+    paths = [x for x in _paths("newrelic/newrelic-quickstarts", "main:quickstarts?recursive=1") if x.endswith("/config.yml") and NAMED_AFTER_AI.search(x) and not re.search(r"^ads/|aws-chatbot", x)]  # GPT is Google Publisher Tags there
+    for path, text in _files("newrelic/newrelic-quickstarts", "main", (f"quickstarts/{x}" for x in paths)):
+        title = re.search(r"(?m)^title:[ \t]*[\"']?(.+?)[\"']?[ \t]*$", text)
+        about = re.search(r"(?m)^summary:[ \t]*(?:[|>][-+]?[ \t]*\n((?:[ \t]+.*\n?)+)|(.+))", text)
+        if title and about:
+            folder = path.rpartition("/")[0]
+            yield {"id": folder, "name": f"{title[1]} for New Relic", "about": re.sub(r"\s+", " ", about[1] or about[2]).strip(" \"'"), "kind": "observability", "by": "New Relic", "licence": "Apache-2.0", "price": "unknown",
+                   "site": f"https://github.com/newrelic/newrelic-quickstarts/tree/main/{folder}", "rank": 5}
 
 
 SHOPS = {"nuget": _nuget, "packagist": _packagist, "open-vsx": _editors, "wordpress": _wordpress, "aur": _arch,
          "homebrew": _brew, "conda-forge": _conda, "hex": _hex, "jetbrains": _jetbrains, "artifact-hub": _charts,
-         "node-red": _node_red, "hacs": _home_assistant, "grafana": _grafana, "snapcraft": _snap, "f-droid": _f_droid, "nextcloud": _nextcloud,
-         "bioconda": _bioconda, "ngc": _nvidia, "firefox-addons": _firefox, "thunderbird": _thunderbird, "apify": _apify, "r-universe": _r_universe, "typo3": _typo3,
-         "spack": _spack, "scoop": _scoop, "nixpkgs": _nix, "opentelemetry": _telemetry, "elastic": _elastic, "macports": _macports, "metacpan": _cpan, "clojars": _clojars,
-         "debian": _debian, "alpine": _alpine, "arduino": _arduino, "guix": _guix, "vcpkg": _vcpkg, "raycast": _raycast, "chocolatey": _chocolatey}
-LIBRARIES = {"nuget": "nuget", "packagist": "packagist", "conda-forge": "conda", "hex": "hex", "r-universe": "cran", "metacpan": "cpan", "clojars": "clojars", "vcpkg": "vcpkg"}  # what ecosyste.ms calls the shops of things to build with
+         "node-red": _node_red, "hacs": _home_assistant, "grafana": _grafana, "f-droid": _f_droid, "nextcloud": _nextcloud,
+         "bioconda": _bioconda, "firefox-addons": _firefox, "thunderbird": _thunderbird, "apify": _apify, "r-universe": _r_universe, "typo3": _typo3,
+         "spack": _spack, "scoop": _scoop, "nixpkgs": _nix, "opentelemetry": _telemetry, "elastic": _elastic, "macports": _macports, "clojars": _clojars,
+         "debian": _debian, "alpine": _alpine, "arduino": _arduino, "guix": _guix, "vcpkg": _vcpkg, "raycast": _raycast,
+         "power-platform": _power_platform, "datadog": _datadog, "new-relic": _new_relic}
+LIBRARIES = {"nuget": "nuget", "packagist": "packagist", "conda-forge": "conda", "hex": "hex", "r-universe": "cran", "clojars": "clojars", "vcpkg": "vcpkg"}  # what ecosyste.ms calls the shops of things to build with
 
 
 def ask_shops() -> dict[str, dict[str, dict]]:
@@ -1750,7 +1822,7 @@ def shops(known: Known) -> Iterator[tuple[float, Out]]:
             if known.mark(kind, ecosystem.SOURCE if library else shop, f"{library}/{same}" if library else same, name, link):
                 n += 1
                 by = tidy(html.unescape(re.sub(r"<[^>]*>|\(?\S+@\S+\.\w+\)?", "", str(x.get("by") or repo.partition("/")[0]))), 80)
-                yield x["rank"], (kind, shop, 0, name, str(x["id"]), by, about, (x.get("site"), link, tidy(x.get("licence"), 40) or None, x.get("price") or ("unknown" if not x.get("licence") and shop in ("open-vsx", "jetbrains", "homebrew", "snapcraft") else "free")))
+                yield x["rank"], (kind, shop, 0, name, str(x["id"]), by, about, (x.get("site"), link, tidy(x.get("licence"), 40) or None, x.get("price") or ("unknown" if not x.get("licence") and shop in ("open-vsx", "jetbrains", "homebrew") else "free")))
         log(shop, len(entries), "new", n)
 
 

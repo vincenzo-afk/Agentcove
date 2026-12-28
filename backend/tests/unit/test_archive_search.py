@@ -360,19 +360,70 @@ def test_programs_of_linux_without_their_pieces(build, monkeypatch):
     assert [x["id"] for x in build._alpine()] == ["community/x86_64/ollama", "testing/x86_64/ollama"]
 
 
-def test_extensions_that_are_in_the_store_and_about_ai(build, monkeypatch):
-    def extension(name, about, **more):
-        return {"name": name, "title": name, "description": about, "status": "active", "access": "public", "author": {"name": "Ann", "handle": "ann"}, "download_count": 1000, **more}
+def test_extensions_from_their_public_code(build, monkeypatch):
+    names = ["ask-gpt", "timer", "gpt-timer"]
+    code = {"ask-gpt": {"name": "ask-gpt", "title": "Ask", "author": "ann", "description": "Ask ChatGPT from anywhere."}, "gpt-timer": {"name": "gpt-timer", "title": "Timer", "author": "bo", "description": "Counts down."}}
 
-    found = [extension("gpt", "Ask ChatGPT from anywhere."), extension("timer", "Counts down."), extension("gone", "Ask ChatGPT from anywhere.", kill_listed_at=1), extension("tickets", "Finds your tickets.", has_mcp=True)]
-    monkeypatch.setattr(build, "_get", lambda url: json.dumps({"data": found}).encode())
-    assert [(x["id"], x["rank"]) for x in build._raycast()] == [("ann/gpt", 2), ("ann/tickets", 2)]
-    entry = "<entry xmlns='http://www.w3.org/2005/Atom' xmlns:d='http://schemas.microsoft.com/ado/2007/08/dataservices'><title>{0}</title><summary>Run an LLM on your own computer.</summary><author><name>Ann</name></author><p><d:Title>Ollama (Install)</d:Title><d:ProjectUrl>http://a.b</d:ProjectUrl><d:DownloadCount>5000</d:DownloadCount></p></entry>"
-    monkeypatch.setattr(build, "_get", lambda url: ("<feed xmlns='http://www.w3.org/2005/Atom'>" + entry.format("ollama") + entry.format("ollama.install") + "</feed>").encode())
-    assert {(x["id"], x["name"], x["site"], x["price"]) for x in build._chocolatey()} == {("ollama", "Ollama", None, "unknown")}
+    def answer(url, headers=None):
+        if url.startswith("https://api.github.com/"):
+            return json.dumps({"tree": [{"path": n} for n in names]}).encode()
+        assert "/extensions/timer/" not in url  # nothing in its name says that it is worth a look
+        return json.dumps(code[url.split("/")[-2]]).encode()
+
+    monkeypatch.setattr(build, "_get", answer)
+    assert [(x["id"], x["name"]) for x in build._raycast()] == [("ann/ask-gpt", "Ask for Raycast")]
+
+
+def test_sources_that_do_not_want_to_be_read_are_not(build):
+    text = Path(build.__file__).read_text(encoding="utf-8")
+    assert not {"ngc", "snapcraft", "metacpan", "chocolatey"} & set(build.SHOPS)
+    assert not [host for host in ("raycast.com/api", "api.snapcraft.io", "fastapi.metacpan.org", "community.chocolatey.org", "api.ngc.nvidia.com") if host in text]
+
+
+def test_connectors_and_dashboards_from_their_repositories(build, monkeypatch):
+    def inside(repo, branch, wanted, most=0):
+        if "PowerPlatform" in repo:
+            yield "certified-connectors/A B/apiDefinition.swagger.json", b'\xef\xbb\xbf{"info": {"title": "A B", "description": "Reads and\\nwrites the orders of a shop."}}'
+            yield "certified-connectors/Bad/apiDefinition.swagger.json", b"{"
+        elif repo.endswith("core"):
+            yield "vllm/manifest.json", b'{"tile": {"title": "vLLM", "description": "Watches it.", "classifier_tags": ["Category::AI/ML"]}}'
+            yield "nginx/manifest.json", b'{"tile": {"title": "nginx", "description": "Watches it."}}'
+
+    monkeypatch.setattr(build, "_inside", inside)
+    [x] = build._power_platform()
+    assert (x["name"], x["about"], x["kind"]) == ("A B for Power Automate", "Reads and writes the orders of a shop.", "low-code") and x["site"].endswith("/certified-connectors/A%20B")
+    assert [x["name"] for x in build._datadog()] == ["vLLM for Datadog"]
+    page = "slug: a\ntitle: 'Anthropic'\nsummary: |-\n  Watch your\n  Claude models.\n\nicon: b\n"
+    monkeypatch.setattr(build, "_get", lambda url, headers=None: json.dumps({"tree": [{"path": p} for p in ("anthropic/config.yml", "ads/web/ads-web-gpt/config.yml", "redis/config.yml")]}).encode() if "api.github" in url else page.encode())
+    assert [(x["id"], x["name"], x["about"]) for x in build._new_relic()] == [("quickstarts/anthropic", "Anthropic for New Relic", "Watch your Claude models.")]
+
+
+def test_clouds_that_state_their_machines_in_their_guides(build, monkeypatch):
+    def rows(*lines):
+        return "".join("<tr>" + "".join(f"<td>{c}</td>" for c in line) + "</tr>" for line in lines)
+
+    pages = {
+        "coreweave": "| Instance | GPUs | GPU RAM | vCPUs | RAM | Disk |\n| :- | :- | :- | :- | :- | :- |\n| [H100 (InfiniBand)](https://d.c/platform/instances/gpu/gd-8xh100ib-i128.md) | 8 | 80 GB | 128 | 2048 GB | 30 TB |",
+        "crusoe": rows(["l40s-48gb.2x", "16 vCPUs Intel", "2x Nvidia L40S 48GB PCIe", "294GB"], ["c1a.2x", "2 vCPUs AMD", "8GB", "N/A"]),
+        "nebius": "| NVIDIA® H200 NVLink | gpu-h200-sxm | [Intel](https://i.n/) | `eu-north1` |\n| Non-GPU | cpu-d3 | AMD | `eu-north1` |",
+        "digitalocean": "| H100 (8x) | `gpu-h100x8-640gb` | 640 GB | 1,920 GiB | 160 | 2 TiB |\n| H100 (8x) | `gpu-h100x8-640gb-contracted` | 640 GB | 1,920 GiB | 160 | 2 TiB |",
+        "lambda": rows(["GPU", "Number", "VRAM", "vCPU", "RAM", "Disk"], ["B200", "8", "180 GB", "208", "2900 GiB", "22 TiB"], ["", "4", "180 GB", "104", "1440 GiB", "11 TiB"]),
+        "hyperstack": "<p>×</p><p>8</p><b>H100-80G-PCIe</b><i>#</i><i>API name</i><i>n3-H100x8</i><i>252</i><i>1,440</i><i>GB</i>",
+        "alibaba-cloud": rows(["Instance type", "vCPUs", "Memory (GiB)", "GPU"], ["ecs.gn6v", "8", "32", "1 × NVIDIA V100"], ["ecs.gn7i", "8", "30", "NVIDIA A10 * 2"], ["ecs.vgn", "4", "30", "NVIDIA A10 * 1/6"]),
+    }
+    found = {}
+    for cloud, page in pages.items():
+        monkeypatch.setattr(build, "_get", lambda url, page=page: page.encode())
+        found[cloud] = [(x["id"], x["gpu"], x.get("count"), x.get("memory")) for x in build.CLOUDS[cloud][1]()]
+    assert found == {
+        "coreweave": [("gd-8xh100ib-i128", "H100 InfiniBand", 8, "2048 GB")], "crusoe": [("l40s-48gb.2x", "L40S 48GB", 2, "294 GB")],
+        "nebius": [("gpu-h200-sxm", "H200", None, None)], "digitalocean": [("gpu-h100x8-640gb", "H100", 8, "1,920 GiB")],
+        "lambda": [("8x B200 180 GB", "B200 180 GB", 8, "2900 GiB"), ("4x B200 180 GB", "B200 180 GB", 4, "1440 GiB")],
+        "hyperstack": [("n3-H100x8", "H100 80G PCIe", 8, "1,440 GB")], "alibaba-cloud": [("ecs.gn6v", "V100", 1, "32 GB"), ("ecs.gn7i", "A10", 2, "30 GB")]}
+    assert set(build.CLOUDS) <= set(build.archive.SOURCES) and set(build.CLOUDS) <= set(build.archive.PAGES)
 
 
 def test_a_damaged_file_costs_one_shop_and_not_the_build(build, monkeypatch):
     monkeypatch.setattr(build, "_get", lambda url: b"<broken")
-    monkeypatch.setattr(build, "SHOPS", {k: build.SHOPS[k] for k in ("debian", "alpine", "chocolatey", "vcpkg", "raycast")} | {"fine": lambda: iter([{"id": "a"}])})
-    assert {k: len(v) for k, v in build.ask_shops().items()} == {"debian": 0, "alpine": 0, "chocolatey": 0, "vcpkg": 0, "raycast": 0, "fine": 1}
+    monkeypatch.setattr(build, "SHOPS", {k: build.SHOPS[k] for k in ("debian", "alpine", "guix", "vcpkg", "raycast")} | {"fine": lambda: iter([{"id": "a"}])})
+    assert {k: len(v) for k, v in build.ask_shops().items()} == {"debian": 0, "alpine": 0, "guix": 0, "vcpkg": 0, "raycast": 0, "fine": 1}
