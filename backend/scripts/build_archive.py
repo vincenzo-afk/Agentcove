@@ -50,6 +50,7 @@ from __future__ import annotations
 
 import gzip
 import html
+import io
 import json
 import os
 import re
@@ -1478,11 +1479,110 @@ def _typo3() -> Iterator[dict]:
                 break
 
 
+def _inside(repo: str, branch: str, wanted: str) -> Iterator[tuple[str, bytes]]:
+    """The files of a repository whose path fits, read from one download instead of a question for each."""
+    import tarfile
+
+    with tarfile.open(fileobj=io.BytesIO(_get(f"https://codeload.github.com/{repo}/tar.gz/refs/heads/{branch}")), mode="r:gz") as files:
+        for f in files:
+            path = f.name.partition("/")[2]
+            if f.isfile() and f.size < 200_000 and re.fullmatch(wanted, path) and (data := files.extractfile(f)):
+                yield path, data.read()
+
+
+def _spack() -> Iterator[dict]:
+    """Software for supercomputers. Python and R packages are in the lists of those already."""
+    for x in json.loads(_get("https://packages.spack.io/data/packages.json")):
+        about = re.sub(r"-\n\s*", "-", str(x.get("description") or ""))
+        if not re.match(r"(py|r|perl)-", x["name"]) and _of_ai(x["name"], about):
+            yield {"id": x["name"], "name": x["name"], "about": about, "rank": 2}
+
+
+def _scoop() -> Iterator[dict]:
+    """Programs for Windows, from the two lists its makers keep."""
+    for bucket in ("Main", "Extras"):
+        for path, data in _inside(f"ScoopInstaller/{bucket}", "master", r"bucket/[^/]+\.json"):
+            try:
+                x = json.loads(data)
+            except ValueError:
+                continue
+            name, licence = path[7:-5], x.get("license")
+            if _of_ai(name, x.get("description")):
+                yield {"id": name, "name": name, "about": x["description"], "code": x.get("homepage"), "site": x.get("homepage") if str(x.get("homepage")).startswith("https://") else None,
+                       "licence": licence.get("identifier") if isinstance(licence, dict) else licence, "price": None if licence else "unknown", "rank": 3}
+
+
+def _nix() -> Iterator[dict]:
+    """The largest list of programs there is. Its sets of libraries, with a dot in the name, repeat other shops."""
+    import brotli
+
+    for ref, x in json.loads(brotli.decompress(_get("https://channels.nixos.org/nixos-unstable/packages.json.br")))["packages"].items():
+        about = x.get("meta") or {}
+        if "." in ref or about.get("broken") or about.get("insecure") or not _of_ai(ref, about.get("description")):
+            continue
+        home, licence = about.get("homepage"), about.get("license")
+        home, licence = (v[0] if isinstance(v, list) and v else v for v in (home, licence))
+        yield {"id": ref, "name": x.get("pname") or ref, "about": about["description"], "code": home, "site": home if str(home).startswith("https://") else None,
+               "licence": (licence.get("spdxId") or licence.get("shortName")) if isinstance(licence, dict) else None, "price": "unknown" if about.get("unfree") else "free", "rank": 3}
+
+
+def _telemetry() -> Iterator[dict]:
+    """What measures AI in OpenTelemetry's registry."""
+    import yaml
+
+    for path, data in _inside("open-telemetry/opentelemetry.io", "main", r"data/registry/[^/]+\.ya?ml"):
+        try:
+            x = yaml.safe_load(data)
+        except yaml.YAMLError:
+            continue
+        if isinstance(x, dict) and not x.get("deprecated") and _of_ai(str(x.get("title")), x.get("description")):
+            urls, makers = x.get("urls") or {}, x.get("authors") or [{}]
+            yield {"id": path.rpartition("/")[2].partition(".")[0], "name": x["title"], "about": x["description"], "kind": "observability", "by": (makers[0] or {}).get("name"), "code": urls.get("repo"),
+                   "site": urls.get("website") or urls.get("docs") or urls.get("repo"), "licence": x.get("license"), "rank": 5}
+
+
+def _elastic() -> Iterator[dict]:
+    for x in json.loads(_get("https://epr.elastic.co/search?prerelease=false")):
+        about = str(x.get("description") or "")
+        if _of_ai(x["title"], re.sub("Elastic Agent", "", about)) or x["name"].startswith("nvidia"):
+            yield {"id": x["name"], "name": f"{x['title']} for Elastic", "about": about, "kind": "observability", "by": "Elastic", "price": "unknown", "rank": 5}
+
+
+def _macports() -> Iterator[dict]:
+    for word in ("llm", "machine%20learning", "openai", "neural", "speech", "claude", "ollama", "mcp"):
+        for page in range(1, 6):
+            found = json.loads(_get(f"https://ports.macports.org/api/v1/ports/?search={word}&page_size=100&page={page}"))
+            for x in found["results"]:
+                if x.get("active") and not re.match(r"(py\d*|R|p5[.\d]*)-", x["name"]) and _of_ai(x["name"], x.get("description")):
+                    yield {"id": x["name"], "name": x["name"], "about": x["description"], "code": x.get("homepage"), "licence": x.get("license"), "rank": 2}
+            if not found.get("next"):
+                break
+
+
+def _cpan() -> Iterator[dict]:
+    from urllib.parse import quote
+
+    asked = 'status:latest AND (distribution:(*OpenAI* OR *LLM* OR *MCP* OR *Ollama* OR *Anthropic* OR *LangChain*) OR abstract:(LLM OR LLMs OR OpenAI OR ChatGPT OR Claude OR "machine learning" OR "neural network"))'
+    for x in json.loads(_get(f"https://fastapi.metacpan.org/v1/release/_search?q={quote(asked)}&size=500&_source=abstract,distribution,author,license,resources"))["hits"]["hits"]:
+        x = x["_source"]
+        code = (x.get("resources") or {}).get("repository") or {}
+        if not x["distribution"].startswith("Tapper") and _of_ai(x["distribution"], x.get("abstract")):  # MCP is something else there
+            yield {"id": x["distribution"], "name": x["distribution"].replace("-", "::"), "about": x.get("abstract"), "by": x.get("author"), "code": code.get("web") or code.get("url"), "rank": 2}
+
+
+def _clojars() -> Iterator[dict]:
+    for word in "llm openai anthropic claude ollama mcp embeddings agent rag gemini".split():
+        for x in _pages(f"https://clojars.org/search?q={word}&format=json&page=", "results", 24, 5):
+            ref = x["jar_name"] if x["group_name"] == x["jar_name"] else f"{x['group_name']}/{x['jar_name']}"
+            yield {"id": ref, "name": x["jar_name"], "about": x.get("description"), "by": x["group_name"], "rank": 2}
+
+
 SHOPS = {"nuget": _nuget, "packagist": _packagist, "open-vsx": _editors, "wordpress": _wordpress, "aur": _arch,
          "homebrew": _brew, "conda-forge": _conda, "hex": _hex, "jetbrains": _jetbrains, "artifact-hub": _charts,
          "node-red": _node_red, "hacs": _home_assistant, "grafana": _grafana, "snapcraft": _snap, "f-droid": _f_droid, "nextcloud": _nextcloud,
-         "bioconda": _bioconda, "ngc": _nvidia, "firefox-addons": _firefox, "thunderbird": _thunderbird, "apify": _apify, "r-universe": _r_universe, "typo3": _typo3}
-LIBRARIES = {"nuget": "nuget", "packagist": "packagist", "conda-forge": "conda", "hex": "hex", "r-universe": "cran"}  # what ecosyste.ms calls the shops of things to build with
+         "bioconda": _bioconda, "ngc": _nvidia, "firefox-addons": _firefox, "thunderbird": _thunderbird, "apify": _apify, "r-universe": _r_universe, "typo3": _typo3,
+         "spack": _spack, "scoop": _scoop, "nixpkgs": _nix, "opentelemetry": _telemetry, "elastic": _elastic, "macports": _macports, "metacpan": _cpan, "clojars": _clojars}
+LIBRARIES = {"nuget": "nuget", "packagist": "packagist", "conda-forge": "conda", "hex": "hex", "r-universe": "cran", "metacpan": "cpan", "clojars": "clojars"}  # what ecosyste.ms calls the shops of things to build with
 
 
 def ask_shops() -> dict[str, dict[str, dict]]:
@@ -1492,7 +1592,7 @@ def ask_shops() -> dict[str, dict[str, dict]]:
         try:
             for x in SHOPS[shop]():
                 out.setdefault(str(x["id"]).lower(), x)
-        except (OSError, ValueError, KeyError, TypeError, EOFError, zlib.error, HTTPException) as exc:
+        except (OSError, ValueError, KeyError, TypeError, EOFError, zlib.error, HTTPException, ImportError) as exc:
             log("no more of", shop, exc)
         return out
 

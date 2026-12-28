@@ -2,8 +2,10 @@
 
 import gzip
 import importlib.util
+import io
 import json
 import sys
+import tarfile
 import time
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -284,3 +286,35 @@ def test_names_of_makers_without_their_addresses(build, monkeypatch):
     monkeypatch.setattr(build, "SHOPS", {"r-universe": build._r_universe})
     [(_, row)] = build.shops(build.Known())
     assert row[5] == "Ann B" and "@" not in str(row) and row[0] != "models"
+
+
+def tarball(files):
+    out = io.BytesIO()
+    with tarfile.open(fileobj=out, mode="w:gz") as t:
+        for path, text in files.items():
+            info = tarfile.TarInfo(f"repo-main/{path}")
+            info.size = len(text.encode())
+            t.addfile(info, io.BytesIO(text.encode()))
+    return out.getvalue()
+
+
+def test_registries_kept_in_a_repository(build, monkeypatch):
+    llm = "title: OpenAI instrumentation\ndescription: Traces calls to OpenAI models.\nlicense: Apache-2.0\nurls:\n  repo: https://github.com/a/b\nauthors:\n  - name: Ann\n"
+    files = {"data/registry/openai.yml": llm, "data/registry/old.yml": llm + "deprecated:\n  reason: gone\n", "data/registry/redis.yml": "title: Redis\ndescription: Traces calls to Redis.\n",
+             "data/registry/bad.yml": "a: [", "docs/openai.yml": llm}
+    monkeypatch.setattr(build, "_get", lambda url: tarball(files))
+    [x] = build._telemetry()
+    assert (x["id"], x["kind"], x["by"], x["code"], x["licence"]) == ("openai", "observability", "Ann", "https://github.com/a/b", "Apache-2.0")
+    files = {"bucket/ollama.json": json.dumps({"description": "Run large language models locally.", "homepage": "https://ollama.com", "license": {"identifier": "MIT"}}),
+             "bucket/7zip.json": json.dumps({"description": "Packs files.", "homepage": "https://7-zip.org"}), "bucket/broken.json": "{"}
+    assert {(x["id"], x["licence"]) for x in build._scoop()} == {("ollama", "MIT")}
+
+
+def test_programs_but_not_the_libraries_other_shops_have(build, monkeypatch):
+    about = "Run large language models on your own computer."
+    monkeypatch.setattr(build, "_get", lambda url: json.dumps([{"name": n, "description": about} for n in ("llama-cpp", "py-llama", "r-llama")] + [{"name": "bzip2", "description": "Packs files."}]).encode())
+    assert [x["id"] for x in build._spack()] == ["llama-cpp"]
+    has = {"meta": {"description": about, "homepage": ["https://a.b"], "license": [{"spdxId": "MIT"}]}}
+    monkeypatch.setitem(sys.modules, "brotli", SimpleNamespace(decompress=lambda b: b))
+    monkeypatch.setattr(build, "_get", lambda url: json.dumps({"packages": {"ollama": {"pname": "ollama", **has}, "python3Packages.ollama": has, "gone": {"meta": {**has["meta"], "broken": True}}, "bare": {}}}).encode())
+    assert [(x["id"], x["site"], x["licence"]) for x in build._nix()] == [("ollama", "https://a.b", "MIT")]
