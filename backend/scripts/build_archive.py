@@ -176,6 +176,7 @@ GRADES = "hf://datasets/jasonzhuyansen/agent-skills-security-grades/agent-skills
 ABOUT_AI = r"(^| )(cs\.(AI|CL|CV|LG|MA|NE|RO)|stat\.ML)( |$)"
 PRODUCTS = {"agents", "browsers", "coding-agents", "compute", "evaluation", "low-code", "memory", "observability", "orchestration", "providers", "rag", "security",
             "tooling", "ui", "vector-databases", "voice", "workflows"}
+GONE = {"skypilot"}  # no longer read, because its list has no licence; older exports still have it
 PER_REPOSITORY = 60  # a repository with thousands of entries is a copy machine or a flood
 Out = tuple[str, str, int, str, str, str | None, str, tuple[str | None, ...]]
 
@@ -251,6 +252,8 @@ def own(file: Path, known: Known) -> list[Out]:
     with gzip.open(file, "rt", encoding="utf-8") as lines:
         for line in lines:
             r = json.loads(line)
+            if r["source"] in GONE:
+                continue
             known.add(r)
             if r["source"] == "docker-hub" and not image_belongs(r["name"], r["summary"] or ""):
                 continue
@@ -381,14 +384,17 @@ def hub(known: Known) -> Iterator[tuple[float, Out]]:
         yield downloads or 0, ("datasets", "huggingface-datasets", downloads or 0, short, ref, org, text if len(text) > 25 else f"Dataset published by {org} on Hugging Face.", (tidy(marks.get("license"), 40),))
 
 
-def _get(url: str) -> bytes:
+PLAIN = {"Accept": "application/json", "Content-Type": "application/json"}  # a few answer with a web page, or not at all, without these
+
+
+def _get(url: str, headers: dict[str, str] | None = None) -> bytes:
     """Fetch a small file. A server that is busy for a moment is asked again; a missing file is an error at once."""
     import urllib.request
     from urllib.error import HTTPError
 
     for turn in range(5):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "InterAgentProtocol-catalogue"}), timeout=120) as answer:  # noqa: S310 - fixed https addresses
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "InterAgentProtocol-catalogue", **(headers or {})}), timeout=120) as answer:  # noqa: S310 - fixed https addresses
                 return answer.read()
         except (OSError, HTTPException) as exc:  # HTTPError is one too
             if turn == 4 or (isinstance(exc, HTTPError) and exc.code < 500 and exc.code != 429):
@@ -1111,7 +1117,69 @@ def _vultr() -> Iterator[dict]:
         yield {"id": x["id"], "gpu": x["gpu_type"].replace("NVIDIA_", "").replace("_", " "), "count": x.get("gpu_count") or 0, "cores": x["vcpu_count"], "memory": f"{x['ram'] // 1024} GB", "site": "https://www.vultr.com/products/cloud-gpu/"}
 
 
-CLOUDS = {"aws": ("Amazon", _amazon), "azure": ("Azure", _azure), "akamai": ("Akamai", _akamai), "scaleway": ("Scaleway", _scaleway), "vultr": ("Vultr", _vultr)}
+def _verda() -> Iterator[dict]:
+    for x in json.loads(_get("https://api.verda.com/v1/instance-types")):
+        if (n := (x.get("gpu") or {}).get("number_of_gpus") or 0) and x.get("model"):
+            yield {"id": x["instance_type"], "gpu": x["model"], "count": n, "cores": x["cpu"]["number_of_cores"], "memory": f"{x['memory']['size_in_gigabytes']} GB", "site": "https://verda.com/"}
+
+
+def _ibm() -> Iterator[dict]:
+    """The profile says it all: gx3-48x240x2l40s has 48 cores, 240 GB and two L40S."""
+    for family in ("gx2", "gx3", "gx4"):
+        for x in json.loads(_get(f"https://globalcatalog.cloud.ibm.com/api/v1?q={family}&_limit=200"))["resources"]:
+            if has := re.fullmatch(r"gx\d\w*-(\d+)x(\d+)x(\d+)([a-z]\w*)", str(x.get("name"))):
+                chip = {"a100p": "A100", "gaudi3": "Gaudi 3"}.get(has[4], has[4].upper())
+                yield {"id": x["name"], "gpu": chip, "count": int(has[3]), "cores": has[1], "memory": f"{has[2]} GB", "site": "https://cloud.ibm.com/docs/vpc?topic=vpc-profiles"}
+
+
+EXOSCALE = {"gpu": "Tesla P100", "gpu2": "Tesla V100", "gpu3": "A40", "gpua5000": "RTX A5000", "gpu3080ti": "RTX 3080 Ti", "gpua30": "A30", "gpurtx6000pro": "RTX PRO 6000", "gpub300": "B300"}
+
+
+def _exoscale() -> Iterator[dict]:
+    for x in json.loads(_get("https://api-ch-gva-2.exoscale.com/v2/instance-type"))["instance-types"]:
+        if x.get("gpus") and x["family"] in EXOSCALE:
+            yield {"id": f"{x['family']}.{x['size']}", "gpu": EXOSCALE[x["family"]], "count": x["gpus"], "cores": x["cpus"], "memory": f"{x['memory'] // 2**30} GB", "site": "https://www.exoscale.com/gpu/"}
+
+
+def _oracle() -> Iterator[dict]:
+    """Oracle's price list has a line per chip. E3 and E4 are its machines' generations, not chips."""
+    seen = set()
+    for x in json.loads(_get("https://apexapps.oracle.com/pls/apex/cetools/api/v1/products/?currencyCode=USD"))["items"]:
+        chip = re.fullmatch(r"(?:OCI ?- |Oracle Cloud Infrastructure - )?Compute\s+- GPU - ((?!E\d)[A-Z][\w ]+?)(?: - v\d)?", str(x.get("displayName")).strip())
+        if chip and chip[1] not in seen:
+            seen.add(chip[1])
+            yield {"id": x["displayName"].strip(), "name": f"{chip[1]} machines", "gpu": chip[1], "site": "https://www.oracle.com/cloud/compute/gpu/"}
+
+
+def _runpod() -> Iterator[dict]:
+    from urllib.parse import quote
+
+    for x in json.loads(_get(f"https://api.runpod.io/graphql?query={quote('{gpuTypes{id displayName memoryInGb}}')}", PLAIN))["data"]["gpuTypes"]:
+        if x.get("displayName") and x.get("memoryInGb") and x["id"] != "unknown":
+            yield {"id": x["id"], "name": x["displayName"] if "GB" in x["displayName"] else f"{x['displayName']} with {x['memoryInGb']} GB", "gpu": x["displayName"], "site": "https://www.runpod.io/pricing"}
+
+
+def _cudo() -> Iterator[dict]:
+    seen = set()
+    for x in json.loads(_get("https://rest.compute.cudo.org/v1/vms/machine-types"))["machineTypes"]:
+        if x.get("gpuModel") and x["machineType"] not in seen:
+            seen.add(x["machineType"])
+            yield {"id": x["machineType"], "gpu": x["gpuModel"].partition(" (")[0], "site": "https://www.cudocompute.com/"}
+
+
+def _ovh() -> Iterator[dict]:
+    """The same machine is sold by the hour, by the month and with Windows. The plan by the hour stands for all of them."""
+    for x in json.loads(_get("https://api.ovh.com/1.0/order/catalog/public/cloud?ovhSubsidiary=IE"))["addons"]:
+        has, name = (x.get("blobs") or {}).get("technical") or {}, re.fullmatch(r"(?!win-|ai-|quantum)([a-z]+\d+\w*(?:-[a-z]+)?-\d+)\.consumption", str(x.get("planCode")))
+        chip = has.get("gpu") or {}
+        if name and chip.get("model") and chip.get("number"):
+            yield {"id": name[1], "gpu": re.sub(r"^(NVIDIA|AMD) |\b(Ampere|Hopper|Lovelace|Blackwell) ", "", chip["model"]), "count": chip["number"], "cores": (has.get("cpu") or {}).get("cores"),
+                   "memory": f"{has['memory']['size']} GB" if has.get("memory") else "", "site": "https://www.ovhcloud.com/en/public-cloud/gpu/"}
+
+
+CLOUDS = {"aws": ("Amazon", _amazon), "azure": ("Azure", _azure), "akamai": ("Akamai", _akamai), "scaleway": ("Scaleway", _scaleway), "vultr": ("Vultr", _vultr),
+          "verda": ("Verda", _verda), "ibm-cloud": ("IBM Cloud", _ibm), "exoscale": ("Exoscale", _exoscale), "oracle-cloud": ("Oracle Cloud", _oracle),
+          "runpod": ("RunPod", _runpod), "cudo": ("CUDO Compute", _cudo), "ovhcloud": ("OVHcloud", _ovh)}
 
 
 def ask_clouds() -> dict[str, list[dict]]:
@@ -1352,11 +1420,69 @@ def _nvidia() -> Iterator[dict]:
             time.sleep(0.5)
 
 
+def _add_ons(host: str, app: str, words: str, most: int) -> Iterator[dict]:
+    """Mozilla's shops for Firefox and Thunderbird."""
+    for word in words.split():
+        for x in _pages(f"https://{host}/addons/search/?q={word}&app={app}&type=extension&page_size=50&lang=en-US&page=", "results", 50, most):
+            name, about = (t if isinstance(t, str) else _english(t) for t in (x.get("name"), x.get("summary")))
+            users = int(x.get("average_daily_users") or 0)
+            if name and len(about) >= 20 and users >= 2 and _of_ai(name, about):
+                yield {"id": x["slug"], "name": name, "about": about, "by": next((a.get("name") for a in x.get("authors") or [] if a.get("name")), ""), "site": x["url"].partition("?")[0], "rank": users / 500}
+
+
+def _firefox() -> Iterator[dict]:
+    yield from _add_ons("addons.mozilla.org/api/v5", "firefox", "ai chatgpt llm claude gemini agent copilot openai ollama prompt mcp grok deepseek", 200)
+
+
+def _thunderbird() -> Iterator[dict]:
+    yield from _add_ons("addons.thunderbird.net/api/v4", "thunderbird", "ai chatgpt llm", 5)
+
+
+def _apify() -> Iterator[dict]:
+    """The whole shop, page by page. Most of it copies web pages; what stays has to do with AI and is used by somebody."""
+    for x in _shop_of_apify():
+        users, about = int((x.get("stats") or {}).get("totalUsers") or 0), str(x.get("description") or "")
+        if users >= 5 and x.get("title") and len(about) >= 25 and _of_ai(x["title"], about):
+            how = (x.get("currentPricingInfo") or {}).get("pricingModel")
+            yield {"id": f"{x['username']}/{x['name']}", "name": x["title"], "about": about, "by": x.get("userFullName") or x["username"], "rank": users / 500, "price": "free" if how == "FREE" else "usage-based" if how else "unknown",
+                   "kind": "mcp-servers" if "MCP_SERVERS" in (x.get("categories") or []) else None}
+
+
+def _shop_of_apify() -> Iterator[dict]:
+    for begin in range(0, 300_000, 1000):
+        found = _ask(f"https://api.apify.com/v2/store?limit=1000&offset={begin}")["data"]["items"]
+        yield from found
+        if not found:
+            return
+
+
+def _r_universe() -> Iterator[dict]:
+    # The answers hold the e-mail addresses of the makers. Only their names are taken.
+    for word in ("llm", "openai", "chatgpt", "claude", "gemini", "ollama", "mcp", "embeddings", "machine%20learning", "deep%20learning", "neural%20network"):
+        for x in _pages(f"https://r-universe.dev/api/search?q={word}&limit=100&skip={{}}", "results", 100, 25):
+            yield {"id": x["Package"], "name": x["Package"], "about": x.get("Title"), "tags": x.get("topics"), "by": (x.get("maintainer") or {}).get("name") or x.get("_user"), "rank": int(x.get("stars") or 0)}
+
+
+def _typo3() -> Iterator[dict]:
+    """Add-ons of the website builder TYPO3."""
+    for word in ("ai", "llm", "mcp", "openai", "chatgpt"):
+        for page in range(1, 40):
+            found = json.loads(_get(f"https://extensions.typo3.org/api/v1/extension?per_page=50&filter%5Bsearch%5D={word}&page={page}", PLAIN))["extensions"]
+            for x in found:
+                now = x.get("current_version") or {}
+                if not _of_ai(str(now.get("title")), now.get("description")):
+                    continue
+                yield {"id": x["key"], "name": now.get("title") or x["key"], "about": now.get("description"), "tags": [t["title"] for t in (x.get("meta") or {}).get("tags") or []], "by": x.get("owner"),
+                       "code": (x.get("meta") or {}).get("repository_url"), "rank": int(x.get("downloads") or 0) / 5000}
+            if len(found) < 50:
+                break
+
+
 SHOPS = {"nuget": _nuget, "packagist": _packagist, "open-vsx": _editors, "wordpress": _wordpress, "aur": _arch,
          "homebrew": _brew, "conda-forge": _conda, "hex": _hex, "jetbrains": _jetbrains, "artifact-hub": _charts,
          "node-red": _node_red, "hacs": _home_assistant, "grafana": _grafana, "snapcraft": _snap, "f-droid": _f_droid, "nextcloud": _nextcloud,
-         "bioconda": _bioconda, "ngc": _nvidia}
-LIBRARIES = {"nuget": "nuget", "packagist": "packagist", "conda-forge": "conda", "hex": "hex"}  # what ecosyste.ms calls the shops of things to build with
+         "bioconda": _bioconda, "ngc": _nvidia, "firefox-addons": _firefox, "thunderbird": _thunderbird, "apify": _apify, "r-universe": _r_universe, "typo3": _typo3}
+LIBRARIES = {"nuget": "nuget", "packagist": "packagist", "conda-forge": "conda", "hex": "hex", "r-universe": "cran"}  # what ecosyste.ms calls the shops of things to build with
 
 
 def ask_shops() -> dict[str, dict[str, dict]]:
@@ -1386,12 +1512,12 @@ def shops(known: Known) -> Iterator[tuple[float, Out]]:
             if not kind or f"{shop}|{same}".lower() in known.ids or ecosystem._CHEAT.search(f"{name} {about}".replace("-", " ")) or copied(about):
                 continue
             library = LIBRARIES.get(shop)
-            if kind in ("tools", "research"):  # software that mentions machine learning is not a paper
+            if kind in ("tools", "research") or (kind == "models" and shop == "r-universe"):  # software that mentions machine learning is not a paper
                 kind = "sdks" if library else "tools"
             link = f"https://github.com/{repo}" if repo else None
             if known.mark(kind, ecosystem.SOURCE if library else shop, f"{library}/{same}" if library else same, name, link):
                 n += 1
-                by = tidy(html.unescape(re.sub(r"<[^>]*>", "", str(x.get("by") or repo.partition("/")[0]))), 80)
+                by = tidy(html.unescape(re.sub(r"<[^>]*>|\(?\S+@\S+\.\w+\)?", "", str(x.get("by") or repo.partition("/")[0]))), 80)
                 yield x["rank"], (kind, shop, 0, name, str(x["id"]), by, about, (x.get("site"), link, tidy(x.get("licence"), 40) or None, x.get("price") or ("unknown" if not x.get("licence") and shop in ("open-vsx", "jetbrains", "homebrew", "snapcraft") else "free")))
         log(shop, len(entries), "new", n)
 
@@ -1489,7 +1615,7 @@ def lately(file: Path, known: Known) -> tuple[list[tuple[float, Out]], str]:
         with gzip.open(file, "rt", encoding="utf-8") as lines:
             for r in map(json.loads, lines):
                 last = max(last, r["at"])
-                if known.add(r):
+                if r["source"] not in GONE and known.add(r):
                     out.append((r["count"], row_of(r) if r["source"] == ecosystem.SOURCE else (
                         r["kind"], archive.OWN, r["count"], r["name"], f"{r['source']}|{r['id']}", r["publisher"], r["summary"],
                         (r["site"], r["repo"], r["source"], r["id"], r["license"], r["pricing"]))))
@@ -1535,7 +1661,8 @@ def main(export: Path, target: Path) -> None:
             yield from (row for _, row in found.pop(kind, []))
 
     said = {"built": begun, "folded": folded}
-    print(json.dumps(archive.write(target, ordered(), said), indent=1), target.stat().st_size // 10**6, "MB")
+    words = {kind: archive.vocabulary([*ours[kind], *(row for _, row in found[kind])]) for kind in archive.KINDS if ours[kind] or found[kind]}
+    print(json.dumps(archive.write(target, ordered(), said, words=words), indent=1), target.stat().st_size // 10**6, "MB")
     target.with_name("known.bin.gz").write_bytes(gzip.compress(array("Q", sorted(known.marks)).tobytes(), 1))
     target.with_name("built.json").write_text(json.dumps(said), "utf-8")
 

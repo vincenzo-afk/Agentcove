@@ -181,15 +181,6 @@ def test_research_software_without_the_code_of_single_papers():
     assert rec["license"] == "apache-2.0" and rec["repo_url"] == "https://github.com/iomega/spec2vec"
 
 
-def test_gpus_are_listed_once_per_cloud():
-    table = ("InstanceType,AcceleratorName,AcceleratorCount,Region\nc1,,,eu\na,H100,1.0,eu\nb,H100,8.0,eu\nb,H100,8.0,us\n")
-    [row] = wide.slim_gpus(table)
-    rec = wide.map_gpu({**row, "cloud": "lambda"}, "compute")
-    assert rec["name"] == "H100 on Lambda" and rec["summary"] == "H100 accelerators to rent on Lambda in 2 regions, 1 or 8 per machine."
-    [tpu] = wide.slim_gpus("AcceleratorName,AcceleratorCount,Region\ntpu-v5p-8,1,us\ntpu-v5p-128,1,us\n")
-    assert wide.map_gpu({**tpu, "cloud": "gcp"}, "compute")["summary"] == "TPU v5p accelerators to rent on Google Cloud, 8 or 128 per slice."
-
-
 @pytest.mark.asyncio
 async def test_show_hn_reads_below_the_last_date_and_then_the_next_word():
     asked = []

@@ -192,3 +192,10 @@ def test_downloads_are_not_counted_as_stars():
     assert facts.joint_popularity("github", 4551, "npm", 1000) == 4551
     assert facts.joint_popularity("npm", 100, "github", 10) == 5000
     assert facts.joint_popularity("github", 9_000_000, "github", 4600) == 4600 and facts.joint_popularity("github", 50, "github", None) == 50
+
+
+def test_a_word_that_cannot_filter_here_stays_as_typed():
+    from app.catalogue.query import parse_query
+
+    assert parse_query("vultr gpu", "compute").text == "vultr gpu"  # not "vultr nvidia-gpu", which no listing says
+    assert parse_query("80gb gpu nvidia", "models").filters == {"hardware": ["nvidia-gpu"]}

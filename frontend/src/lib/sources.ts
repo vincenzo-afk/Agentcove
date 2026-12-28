@@ -146,7 +146,6 @@ const SOURCES: Record<string, string> = {
   unraid: "Unraid Community Apps",
   joss: "Journal of Open Source Software",
   "research-software": "Research Software Directory",
-  skypilot: "SkyPilot",
   editorial: "Our editors",
   community: "Community",
   "vercel-ai-gateway": "Vercel AI Gateway",
@@ -213,6 +212,14 @@ const SOURCES: Record<string, string> = {
   akamai: "Akamai Cloud",
   scaleway: "Scaleway",
   vultr: "Vultr",
+  verda: "Verda",
+  "ibm-cloud": "IBM Cloud",
+  exoscale: "Exoscale",
+  "oracle-cloud": "Oracle Cloud",
+  runpod: "RunPod",
+  cudo: "CUDO Compute",
+  ovhcloud: "OVHcloud",
+  typo3: "TYPO3",
 };
 
 export const sourceName = (id: string) => SOURCES[id] ?? label(id);

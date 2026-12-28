@@ -232,3 +232,55 @@ def test_every_shop_has_a_page_and_a_place(build):
 def test_a_chip_is_not_a_protocol(build, monkeypatch):
     assert not build._of_ai("node-red-node-pi-mcp3008", "A node to read from the MCP3008 Analogue to Digital Converter")
     assert build._of_ai("node-red-contrib-llm", "Asks an LLM of your choice and hands on what it said")
+
+
+def test_nothing_of_a_source_without_a_licence(build, tmp_path):
+    def row(source, at=None):
+        return {"kind": "compute", "name": f"H100 {source}", "publisher": "p", "summary": "Rent an H100.", "site": None, "repo": None, "source": source, "id": f"x/{source}", "count": 0, "license": None, "pricing": None, **({"at": at} if at else {})}
+
+    old, new = tmp_path / "own.jsonl.gz", tmp_path / "fresh.jsonl.gz"
+    old.write_bytes(gzip.compress("\n".join(json.dumps(row(s)) for s in ("skypilot", "github")).encode()))
+    new.write_bytes(gzip.compress("\n".join(json.dumps(row(s, "2026-12-28")) for s in ("skypilot", "npm")).encode()))
+    known = build.Known()
+    assert [r[3] for r in build.own(old, known)] == ["H100 github"]
+    assert [r[3] for _, r in build.lately(new, known)[0]] == ["H100 npm"]
+
+
+def test_more_clouds_in_their_own_words(build, monkeypatch):
+    says = {"ibm": {"resources": [{"name": "gx3-48x240x2l40s"}, {"name": "gx3d-160x1792x8gaudi3"}, {"name": "gx3"}]},
+            "exoscale": {"instance-types": [{"family": "gpu3", "size": "small", "gpus": 1, "cpus": 12, "memory": 60129542144}, {"family": "standard", "size": "tiny"}, {"family": "gpunew", "size": "big", "gpus": 1}]},
+            "oracle": {"items": [{"displayName": n} for n in ("OCI - Compute - GPU - B200", "OCI- Compute - GPU - MI355X", "Compute - GPU - E3", "OCI - NVIDIA AI Enterprise - B200", "Compute - GPU - A100 - v2", "Compute - Memory")]},
+            "verda": [{"instance_type": "2V100.10V", "model": "Tesla V100", "gpu": {"number_of_gpus": 2}, "cpu": {"number_of_cores": 10}, "memory": {"size_in_gigabytes": 45}}, {"instance_type": "CPU.4V", "model": "EPYC", "gpu": {"number_of_gpus": 0}}],
+            "ovh": {"addons": [{"planCode": p, "blobs": {"technical": {"gpu": {"model": "NVIDIA Ampere A100", "number": 1}, "cpu": {"cores": 13}, "memory": {"size": 180}}}} for p in ("a100-180.consumption", "a100-180.monthly.postpaid", "win-a100-180.consumption", "ai-notebook.a100-1-gpu.minute.consumption")]}}
+    monkeypatch.setattr(build, "_get", lambda url: json.dumps(next(v for k, v in says.items() if k in url)).encode())
+    first = {x["id"]: x for x in build._ibm()}
+    assert set(first) == {"gx3-48x240x2l40s", "gx3d-160x1792x8gaudi3"}
+    assert (first["gx3-48x240x2l40s"]["gpu"], first["gx3-48x240x2l40s"]["count"], first["gx3d-160x1792x8gaudi3"]["gpu"]) == ("L40S", 2, "Gaudi 3")
+    assert [(x["id"], x["gpu"], x["memory"]) for x in build._exoscale()] == [("gpu3.small", "A40", "56 GB")]  # a chip we cannot name is left out
+    assert [x["gpu"] for x in build._oracle()] == ["B200", "MI355X", "A100"]
+    assert [x["id"] for x in build._verda()] == ["2V100.10V"] and [(x["id"], x["gpu"]) for x in build._ovh()] == [("a100-180", "A100")]
+
+
+def test_a_large_shop_only_with_what_is_used_and_about_ai(build, monkeypatch):
+    def actor(name, about, users, *shelves):
+        return {"username": "ann", "name": name, "title": name, "description": about, "stats": {"totalUsers": users}, "categories": list(shelves), "currentPricingInfo": {"pricingModel": "FREE"}}
+
+    pages = [[actor("AI lead finder", "Finds leads with an AI agent that reads web pages.", 90), actor("Shop prices", "Copies the prices of a shop into a table.", 900),
+              actor("AI nobody", "An AI agent that nobody has ever tried out.", 1), actor("Files MCP server", "An MCP server for the files of your AI agent.", 7, "MCP_SERVERS")], []]
+    monkeypatch.setattr(build, "_ask", lambda url: {"data": {"items": pages.pop(0)}})
+    assert [(x["id"], x["kind"], x["price"]) for x in build._apify()] == [("ann/AI lead finder", None, "free"), ("ann/Files MCP server", "mcp-servers", "free")]
+
+
+def test_add_ons_with_users_and_an_english_text(build, monkeypatch):
+    def add_on(slug, about, users):
+        return {"slug": slug, "name": {"en-US": slug}, "summary": about, "average_daily_users": users, "authors": [{"name": "Ann"}], "url": f"https://addons.mozilla.org/en-US/firefox/addon/{slug}/?utm=x"}
+
+    monkeypatch.setattr(build, "_ask", lambda url: {"results": [add_on("sum", {"en-US": "Sums up pages with ChatGPT for you."}, 40), add_on("unused", {"en-US": "Sums up pages with ChatGPT for you."}, 0), add_on("foreign", {"de": "Fasst Seiten mit ChatGPT zusammen."}, 40)]})
+    assert [(x["id"], x["site"]) for x in build._add_ons("addons.mozilla.org/api/v5", "firefox", "ai", 1)] == [("sum", "https://addons.mozilla.org/en-US/firefox/addon/sum/")]
+
+
+def test_names_of_makers_without_their_addresses(build, monkeypatch):
+    monkeypatch.setattr(build, "_pages", lambda *a: iter([{"Package": "chattr", "Title": "Talk to an LLM in RStudio", "maintainer": {"name": "Ann B", "email": "ann@b.example"}, "_user": "ab"}]))
+    monkeypatch.setattr(build, "SHOPS", {"r-universe": build._r_universe})
+    [(_, row)] = build.shops(build.Known())
+    assert row[5] == "Ann B" and "@" not in str(row) and row[0] != "models"
