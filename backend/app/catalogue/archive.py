@@ -54,7 +54,8 @@ SOURCES = (OWN, "gitskills", "skills-2m", "mcptoplist", "huggingface-spaces", "h
            "bioconda", "ngc", "aws", "azure", "akamai", "scaleway", "vultr",
            "firefox-addons", "apify", "r-universe", "typo3", "thunderbird",
            "verda", "ibm-cloud", "exoscale", "oracle-cloud", "runpod", "cudo", "ovhcloud",
-           "spack", "scoop", "nixpkgs", "opentelemetry", "elastic", "macports", "metacpan", "clojars")  # only add at the end: files hold the place in this list
+           "spack", "scoop", "nixpkgs", "opentelemetry", "elastic", "macports", "metacpan", "clojars",
+           "debian", "alpine", "arduino", "guix", "vcpkg", "raycast", "chocolatey", "google-cloud", "upcloud", "thunder-compute")  # only add at the end: files hold the place in this list
 # Collections with a page for every entry; the entry carries its site, repository, licence and price.
 PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmcp.org/{}", "allagents": "https://allagents.app/agent/{}",
          "tooldirectory": "https://tooldirectory.ai/tools/{}", "arxiv": "https://arxiv.org/abs/{}", "pluginindex": "https://aipluginindex.com/{}",
@@ -85,7 +86,11 @@ PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmc
          "ovhcloud": "https://www.ovhcloud.com/en/public-cloud/gpu/",
          "spack": "https://packages.spack.io/package.html?name={}", "scoop": "https://scoop.sh/#/apps?q={}", "nixpkgs": "https://search.nixos.org/packages?show={}",
          "opentelemetry": "https://opentelemetry.io/ecosystem/registry/", "elastic": "https://www.elastic.co/docs/reference/integrations/{}",
-         "macports": "https://ports.macports.org/port/{}/", "metacpan": "https://metacpan.org/dist/{}", "clojars": "https://clojars.org/{}"}
+         "macports": "https://ports.macports.org/port/{}/", "metacpan": "https://metacpan.org/dist/{}", "clojars": "https://clojars.org/{}",
+         "debian": "https://packages.debian.org/sid/{}", "alpine": "https://pkgs.alpinelinux.org/package/edge/{}", "arduino": "https://docs.arduino.cc/libraries/{}/",
+         "guix": "https://packages.guix.gnu.org/packages/{}/", "vcpkg": "https://vcpkg.io/en/package/{}", "raycast": "https://www.raycast.com/{}",
+         "chocolatey": "https://community.chocolatey.org/packages/{}", "google-cloud": "https://cloud.google.com/compute/docs/accelerator-optimized-machines",
+         "upcloud": "https://upcloud.com/pricing/", "thunder-compute": "https://www.thundercompute.com/pricing"}
 KINDS = tuple(sorted(BY_SLUG))
 Row = tuple[str, str, int, str, str, str | None, str, tuple[str | None, ...]]  # kind, source, count, name, ref, publisher, summary, more
 SEP = "\x1f"
