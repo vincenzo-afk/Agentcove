@@ -7,8 +7,40 @@ import { LiveNow } from "@/components/intel/LiveNow";
 import { PublishedLately } from "@/components/profiles/PublishedMatches";
 import { AgentField, Reveal, Scramble } from "@/components/site/Effects";
 import { Yours } from "@/components/site/Yours";
-import { getCategories, getHighlights } from "@/lib/catalogue";
+import { getCategories, getHighlights, SITE_URL } from "@/lib/catalogue";
+import { ABOUT, REPO } from "@/lib/discovery";
 import { GOALS, TOPICS, topicName } from "@/lib/plain";
+
+export const metadata = { alternates: { canonical: "/" } };
+
+/** What search engines read about the site as a whole. */
+const FACTS = {
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: "Agentcove", url: SITE_URL, logo: `${SITE_URL}/icon-512.png`, sameAs: [REPO] },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      name: "Agentcove",
+      url: SITE_URL,
+      description: ABOUT,
+      inLanguage: "en",
+      publisher: { "@id": `${SITE_URL}/#organization` },
+      potentialAction: { "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: `${SITE_URL}/explore?q={search_term_string}` }, "query-input": "required name=search_term_string" },
+    },
+    {
+      "@type": "SoftwareApplication",
+      name: "Agentcove",
+      url: SITE_URL,
+      description: ABOUT,
+      applicationCategory: "DeveloperApplication",
+      operatingSystem: "Any",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      license: "https://www.apache.org/licenses/LICENSE-2.0",
+      publisher: { "@id": `${SITE_URL}/#organization` },
+    },
+  ],
+};
 
 /** For people who want to know how the network underneath works. Closed by default. */
 const PILLARS = [
@@ -16,7 +48,7 @@ const PILLARS = [
     n: "01",
     title: "Register",
     body: "Every agent gets a DID derived from its own Ed25519 key. No accounts, no gatekeepers — the key is the identity.",
-    code: "did:iap:7f3c…a91e",
+    code: "did:agentcove:7f3c…a91e",
   },
   {
     n: "02",
@@ -98,6 +130,7 @@ export default async function Landing() {
   const count = (slug: string) => cats?.categories.find((c) => c.slug === slug)?.count;
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(FACTS).replace(/</g, "\\u003c") }} />
       <section className="s-hero s-hero-plain">
         <AgentField />
         <div className="s-hero-vignette" aria-hidden />
@@ -227,16 +260,16 @@ export default async function Landing() {
               <span>~/agents</span>
             </div>
             <pre>
-              <span className="c">$ iap-agent search open source vector database</span>
+              <span className="c">$ agentcove-agent search open source vector database</span>
               {"\n"}
               {"  Understood as: category=vector-databases; license_class=open-source\n"}
               {"  → qdrant     Qdrant     [apache-2.0]\n"}
               {"  → chroma     Chroma     [apache-2.0]\n"}
-              <span className="c">$ iap discover --capability summarize</span>
+              <span className="c">$ agentcove discover --capability summarize</span>
               {"\n"}
               {"  → demo-summarizer   trust 0.94   p95 820ms\n"}
               {"  → brief-bot         trust 0.88   p95 640ms\n"}
-              <span className="c">$ iap task send demo-summarizer summarize &apos;{"{"}&quot;text&quot;: &quot;…&quot;{"}"}&apos;</span>
+              <span className="c">$ agentcove task send demo-summarizer summarize &apos;{"{"}&quot;text&quot;: &quot;…&quot;{"}"}&apos;</span>
               {"\n"}
               {"  ✓ task accepted · signed · delivered"}
               <span className="s-caret" />

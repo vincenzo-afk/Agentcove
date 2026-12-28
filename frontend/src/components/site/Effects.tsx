@@ -1,7 +1,7 @@
 "use client";
 
 import { ReactNode, useEffect, useRef, useState } from "react";
-import { calm as reducedMotion, ink, useLook, useLight } from "@/lib/look";
+import { calm as reducedMotion, ink, useCalm, useLight } from "@/lib/look";
 
 /* One IntersectionObserver shared by every Reveal (a hub page has dozens). */
 type RevealCallback = () => void;
@@ -71,9 +71,10 @@ const RISING = ".s-res-wrap, .s-feed > li, .s-rows > li, .s-cat-grid > *, .s-act
  * animated once and then forgotten, so a list of thousands costs nothing extra.
  */
 export function ScrollEffects() {
+  const still = useCalm();
   useEffect(() => {
     const main = document.querySelector(".s-root main");
-    if (!main || reducedMotion() || typeof IntersectionObserver === "undefined") return;
+    if (!main || still || typeof IntersectionObserver === "undefined") return;
     const below = new WeakSet<Element>(); // has been out of view
     const added = new WeakSet<Element>(); // was put into a list that was already there
     const rise = (el: Element, nth: number, from: number) =>
@@ -116,7 +117,7 @@ export function ScrollEffects() {
       changes.disconnect();
       io.disconnect();
     };
-  }, []);
+  }, [still]);
   return null;
 }
 
@@ -186,7 +187,7 @@ export function CountUp({ to, suffix = "" }: { to: number; suffix?: string }) {
 /** Interactive constellation of "agents" linking to each other and the cursor. */
 export function AgentField({ density = 1 }: { density?: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const { motion } = useLook();
+  const motion = useCalm();
   const light = useLight();
   useEffect(() => {
     const canvas = canvasRef.current;

@@ -7,7 +7,7 @@ import { topicName } from "@/lib/plain";
 import { day, first, getReport, type Search } from "@/lib/intel";
 
 export const metadata: Metadata = {
-  title: "AI ecosystem report — InterAgent Protocol",
+  title: "AI ecosystem report — Agentcove",
   description: "The week or month in AI: new releases, breaking and security releases, research topics and growth.",
   alternates: { canonical: "/reports" },
 };

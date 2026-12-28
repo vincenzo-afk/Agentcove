@@ -17,8 +17,8 @@ export function usePerson() {
   }, []);
   useEffect(() => {
     look();
-    window.addEventListener("iap-session", look);
-    return () => window.removeEventListener("iap-session", look);
+    window.addEventListener("agentcove-session", look);
+    return () => window.removeEventListener("agentcove-session", look);
   }, [look]);
   return { user, error, again: look };
 }

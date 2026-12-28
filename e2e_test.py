@@ -1,4 +1,4 @@
-"""End-to-end smoke test of the InterAgent Protocol registration flow."""
+"""End-to-end smoke test of the Agentcove registration flow."""
 from __future__ import annotations
 
 import base64

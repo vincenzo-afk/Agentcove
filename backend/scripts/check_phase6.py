@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""InterAgent Protocol Phase 6 (Marketplace depth) verification.
+"""Agentcove Phase 6 (Marketplace depth) verification.
 
 Checks:
  1. Create marketplace listing (default access_tier = free)
@@ -245,7 +245,7 @@ async def collect_events() -> int:
     nc = NATS()
     await nc.connect("nats://localhost:4222", connect_timeout=5)
     js = nc.jetstream()
-    pull = await js.pull_subscribe("iap.events.marketplace.>", None, stream="IAP_EVENTS")
+    pull = await js.pull_subscribe("agentcove.events.marketplace.>", None, stream="AGENTCOVE_EVENTS")
     await nc.flush(timeout=3)
 
     async def trigger() -> None:
@@ -283,7 +283,7 @@ async def collect_events() -> int:
     try:
         batch = await pull.fetch(50, timeout=4)
         for m in batch:
-            if m.subject.startswith("iap.events.marketplace."):
+            if m.subject.startswith("agentcove.events.marketplace."):
                 events += 1
             try:
                 await m.ack()

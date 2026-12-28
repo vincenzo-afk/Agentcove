@@ -6,7 +6,7 @@ import { getArena, score } from "@/lib/arena";
 import { day } from "@/lib/intel";
 
 export const metadata: Metadata = {
-  title: "Model Arena — InterAgent Protocol",
+  title: "Model Arena — Agentcove",
   description: "Which AI model is best at what: rankings from published benchmark results, each with its source and how far it can be trusted.",
   alternates: { canonical: "/arena" },
 };

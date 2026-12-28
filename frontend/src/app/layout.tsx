@@ -1,8 +1,12 @@
 import "./globals.css";
+import { SITE_URL } from "@/lib/catalogue";
 
 export const metadata = {
-  title: "InterAgent Protocol Dashboard",
-  description: "Agent registry and network dashboard for the InterAgent Protocol protocol",
+  metadataBase: new URL(SITE_URL),
+  title: "Agentcove Dashboard",
+  description: "Agent registry and network dashboard for Agentcove",
+  // The operator pages directly below. The website itself, in (site), says otherwise.
+  robots: { index: false },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

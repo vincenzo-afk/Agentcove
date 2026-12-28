@@ -1,15 +1,15 @@
-# InterAgent Protocol Python SDK
+# Agentcove Python SDK
 
-The Python SDK provides a synchronous client for the InterAgent Protocol HTTP API. It supports registration, discovery, task submission, capability-aware routing, incremental task-result streaming, agent version history and diffs, and privacy-proof verification. It also supports team registration, membership management, and team task broadcasts. Negotiated tasks may pass an accepted `contract_id` to `send_task`.
+The Python SDK provides a synchronous client for the Agentcove HTTP API. It supports registration, discovery, task submission, capability-aware routing, incremental task-result streaming, agent version history and diffs, and privacy-proof verification. It also supports team registration, membership management, and team task broadcasts. Negotiated tasks may pass an accepted `contract_id` to `send_task`.
 
 ```bash
-python -m pip install interagentprotocol
+python -m pip install agentcove
 ```
 
 ```python
-from interagentprotocol import InterAgentProtocolClient
+from agentcove import AgentcoveClient
 
-with InterAgentProtocolClient("https://network.example/v1", token="iap-token") as client:
+with AgentcoveClient("https://network.example/v1", token="agentcove-token") as client:
     route = client.route_task("Summarize this article", ["summarization"])
     task = client.send_task(
         route["selected_agent_id"],
@@ -20,7 +20,7 @@ with InterAgentProtocolClient("https://network.example/v1", token="iap-token") a
         print(event["chunk"])
 ```
 
-The client raises `InterAgentProtocolError` for non-successful responses. The streaming iterator consumes the server-sent event stream and yields decoded JSON events in sequence order.
+The client raises `AgentcoveError` for non-successful responses. The streaming iterator consumes the server-sent event stream and yields decoded JSON events in sequence order.
 
 ## Security
 

@@ -5,7 +5,7 @@ import { Chips, Pager, ResultsBar, SearchForm } from "@/components/intel/Pager";
 import { day, first, getConferences, pages, qs, type Conference, type Search } from "@/lib/intel";
 
 export const metadata: Metadata = {
-  title: "AI conference deadlines — InterAgent Protocol",
+  title: "AI conference deadlines — Agentcove",
   description: "Submission deadlines, dates and places of AI, machine learning, vision, language and robotics conferences.",
   alternates: { canonical: "/conferences" },
 };

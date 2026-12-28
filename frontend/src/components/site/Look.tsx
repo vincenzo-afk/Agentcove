@@ -9,7 +9,7 @@ const ROWS: { key: Choice; name: string; body: string; options: [string, string]
   { key: "size", name: "Text", body: "Makes everything on the page larger.", options: [["normal", "Normal"], ["large", "Large"], ["huge", "Huge"]] },
   { key: "space", name: "Spacing", body: "Tight fits more on one screen.", options: [["normal", "Roomy"], ["tight", "Tight"]] },
   { key: "list", name: "Results", body: "Rows are quicker to skim, cards say more.", options: [["cards", "Cards"], ["rows", "Rows"]] },
-  { key: "motion", name: "Movement", body: "Calm stops the moving dots and effects.", options: [["full", "Full"], ["calm", "Calm"]] },
+  { key: "motion", name: "Movement", body: "Auto follows your computer or phone. Some have effects switched off: choose On to see them here anyway.", options: [["auto", "Auto"], ["on", "On"], ["calm", "Calm"]] },
   { key: "cursor", name: "Pointer", body: "Ours, or the one your computer always uses.", options: [["ours", "Ours"], ["plain", "Plain"]] },
 ];
 

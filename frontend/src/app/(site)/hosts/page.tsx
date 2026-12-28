@@ -5,7 +5,7 @@ import { Chips, Pager, ResultsBar, SearchForm } from "@/components/intel/Pager";
 import { getHosts, pages, usd, type Search } from "@/lib/intel";
 
 export const metadata: Metadata = {
-  title: "Who hosts which AI model, and for how much — InterAgent Protocol",
+  title: "Who hosts which AI model, and for how much — Agentcove",
   description: "Compare the companies that run an AI model for you: price per million tokens, how much text it takes at once and where to sign up.",
   alternates: { canonical: "/hosts" },
 };

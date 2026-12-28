@@ -59,7 +59,7 @@ export default function MarketplacePage() {
     <div className="container">
       <header className="site-header">
         <h1>
-          <Link href="/dashboard" style={{ color: "var(--muted)", textDecoration: "none" }}>InterAgent Protocol</Link>
+          <Link href="/dashboard" style={{ color: "var(--muted)", textDecoration: "none" }}>Agentcove</Link>
           <span style={{ color: "var(--muted)" }}> / </span>
           <span>Marketplace</span>
         </h1>

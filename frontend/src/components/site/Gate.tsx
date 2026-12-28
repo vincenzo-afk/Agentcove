@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ReactNode, useEffect, useRef, useState } from "react";
-import { calm, ink, useLight, useLook } from "@/lib/look";
+import { calm, ink, useCalm, useLight } from "@/lib/look";
 
 import { createPortal } from "react-dom";
 
@@ -27,7 +27,7 @@ function Scene({ mood, beat }: { mood: Mood; beat: number }) {
   const now = useRef({ mood, beat, seen: beat });
   now.current.mood = mood;
   now.current.beat = beat;
-  const { motion } = useLook();
+  const motion = useCalm();
   const light = useLight();
 
   useEffect(() => {
@@ -228,7 +228,7 @@ export function Gate({ why, children }: { why?: string; children: ReactNode }) {
   );
 }
 
-const MARK = "iap.at-the-door";
+const MARK = "agentcove.at-the-door";
 /** Remembers that the form was shown, because signing in with Google comes back on a new page. */
 export function atTheDoor() {
   try {

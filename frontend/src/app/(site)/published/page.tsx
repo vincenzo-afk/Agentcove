@@ -8,8 +8,8 @@ import { first, pages, qs, type Search } from "@/lib/intel";
 import { getEntries } from "@/lib/profiles";
 
 export const metadata: Metadata = {
-  title: "Published here — InterAgent Protocol",
-  description: "Projects, agents, apps, prompts and articles that visitors and their AI published on InterAgent Protocol.",
+  title: "Published here — Agentcove",
+  description: "Projects, agents, apps, prompts and articles that visitors and their AI published on Agentcove.",
   alternates: { canonical: "/published" },
 };
 

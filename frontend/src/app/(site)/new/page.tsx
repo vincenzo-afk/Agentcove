@@ -5,7 +5,7 @@ import { Endless } from "@/components/site/Endless";
 import { day, first, getFeed, pages, qs, type Search } from "@/lib/intel";
 
 export const metadata: Metadata = {
-  title: "New this week in AI — InterAgent Protocol",
+  title: "New this week in AI — Agentcove",
   description: "New AI models, agents, tools, MCP servers, datasets, papers and releases, by their real release dates.",
   alternates: { canonical: "/new" },
 };

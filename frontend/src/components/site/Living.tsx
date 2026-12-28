@@ -3,7 +3,7 @@
 import { PrefetchKind } from "next/dist/client/components/router-reducer/router-reducer-types";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { calm, ink, useLook } from "@/lib/look";
+import { ink, useCalm } from "@/lib/look";
 
 /* The effects of the sign-in page for the whole site. Fetched once a page is up, so nothing waits for them,
    and left out for people who prefer less motion. */
@@ -240,8 +240,7 @@ function Ahead() {
 
 export default function Living() {
   const path = usePathname();
-  const { motion } = useLook(); // drawn again as soon as it is changed
-  const still = motion === "calm" || calm();
+  const still = useCalm(); // drawn again as soon as it is changed
   return (
     <>
       <Ahead />

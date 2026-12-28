@@ -18,8 +18,8 @@ function OperatorOnly({ children }: { children: ReactNode }) {
   const look = useCallback(() => setState(signedIn("moderator") ? "in" : "out"), []);
   useEffect(() => {
     void moveOldSignIns().then(look);
-    window.addEventListener("iap-session", look);
-    return () => window.removeEventListener("iap-session", look);
+    window.addEventListener("agentcove-session", look);
+    return () => window.removeEventListener("agentcove-session", look);
   }, [look]);
   function open(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

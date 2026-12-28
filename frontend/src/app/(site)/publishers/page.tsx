@@ -4,7 +4,7 @@ import { Unavailable } from "@/components/catalogue/Unavailable";
 import { getPublishers } from "@/lib/catalogue";
 
 export const metadata: Metadata = {
-  title: "Publishers — InterAgent Protocol",
+  title: "Publishers — Agentcove",
   description: "Companies, labs and developers behind the AI models, agents and tools in the catalogue.",
   alternates: { canonical: "/publishers" },
 };

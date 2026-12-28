@@ -5,7 +5,7 @@ import { Unavailable } from "@/components/catalogue/Unavailable";
 import { getProgress } from "@/lib/arena";
 
 export const metadata: Metadata = {
-  title: "How fast AI models get better — InterAgent Protocol",
+  title: "How fast AI models get better — Agentcove",
   description: "The best published score of each benchmark over time, with the model behind every step and, where known, what people reach.",
   alternates: { canonical: "/arena/progress" },
 };

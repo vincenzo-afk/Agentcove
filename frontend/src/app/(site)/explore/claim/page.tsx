@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { ClaimFlow } from "@/components/moderation/ClaimFlow";
 
 export const metadata: Metadata = {
-  title: "Claim a listing — InterAgent Protocol",
+  title: "Claim a listing — Agentcove",
   description: "Publishers prove they control a listing's website or repository, then keep its details up to date.",
   robots: { index: false, follow: true },
 };

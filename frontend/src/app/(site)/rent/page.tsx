@@ -5,7 +5,7 @@ import { Chips, Pager, ResultsBar, SearchForm } from "@/components/intel/Pager";
 import { day, first, getRent, pages, type Search } from "@/lib/intel";
 
 export const metadata: Metadata = {
-  title: "GPU rental prices by the hour — InterAgent Protocol",
+  title: "GPU rental prices by the hour — Agentcove",
   description: "What it costs to rent an H100, H200, RTX 4090 and other GPUs by the hour, compared across clouds, the cheapest first.",
   alternates: { canonical: "/rent" },
 };

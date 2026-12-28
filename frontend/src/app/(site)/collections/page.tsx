@@ -5,7 +5,7 @@ import { Unavailable } from "@/components/catalogue/Unavailable";
 import { getCollections } from "@/lib/catalogue";
 
 export const metadata: Metadata = {
-  title: "Collections — InterAgent Protocol",
+  title: "Collections — Agentcove",
   description: "Hand-picked sets of AI tools for common jobs: local AI, coding, RAG, agent tooling and more.",
   alternates: { canonical: "/collections" },
 };

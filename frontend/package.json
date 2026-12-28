@@ -1,8 +1,8 @@
 {
-  "name": "interagentprotocol-dashboard",
+  "name": "agentcove-dashboard",
   "version": "0.1.0",
   "private": true,
-  "description": "Agent registry and network dashboard for InterAgent Protocol",
+  "description": "Agent registry and network dashboard for Agentcove",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

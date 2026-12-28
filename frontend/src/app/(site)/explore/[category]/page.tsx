@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PICTURE } from "@/lib/discovery";
 import { Suspense } from "react";
 import { FollowList } from "@/components/intel/FollowList";
 import Link from "next/link";
@@ -23,11 +24,11 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { category } = await params;
   const query = await searchParams;
   const cat = await getCategory(category);
-  if (cat === undefined) return { title: "Explore — InterAgent Protocol", robots: { index: false } };
-  if (!cat) return { title: "Category not found — InterAgent Protocol" };
+  if (cat === undefined) return { title: "Explore — Agentcove", robots: { index: false } };
+  if (!cat) return { title: "Category not found — Agentcove" };
   const filtered = Object.keys(query).some((k) => /^(f|min|max)\.|^q$|^sort$/.test(k));
   return {
-    title: `${plain(cat).name}${plain(cat).tech ? ` (${plain(cat).tech})` : ""} — InterAgent Protocol`,
+    title: `${plain(cat).name}${plain(cat).tech ? ` (${plain(cat).tech})` : ""} — Agentcove`,
     description: `${plain(cat).body} ${cat.description}`,
     alternates: {
       canonical: `/explore/${cat.slug}`,
@@ -35,7 +36,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     },
     // Filter and sort combinations are useful to share but not to index.
     robots: filtered ? { index: false, follow: true } : undefined,
-    openGraph: { title: plain(cat).name, description: cat.description, type: "website" },
+    openGraph: { title: plain(cat).name, description: cat.description, type: "website", siteName: "Agentcove", images: [PICTURE] },
   };
 }
 

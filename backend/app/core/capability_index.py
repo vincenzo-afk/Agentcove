@@ -8,8 +8,8 @@ from urllib.parse import quote
 from app.core.database import NoRedis, get_redis
 
 logger = logging.getLogger(__name__)
-INDEX_PREFIX = "iap:capability"
-AGENT_CAPABILITIES_PREFIX = "iap:agent_capabilities"
+INDEX_PREFIX = "agentcove:capability"
+AGENT_CAPABILITIES_PREFIX = "agentcove:agent_capabilities"
 
 
 def _index_key(capability: str) -> str:
