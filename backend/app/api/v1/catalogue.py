@@ -135,7 +135,7 @@ async def search_resources(
         understand=understand,
         with_facets=facets,
     )
-    result = await run_in_threadpool(archive.go_on, result, subcategory, sort)
+    result = await run_in_threadpool(archive.go_on, result, subcategory, sort, q)
     await shared(response)
     if q.strip() and page == 1:
         from app.catalogue import insights

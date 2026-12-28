@@ -197,11 +197,18 @@ def _match(text: str) -> str | None:
     return " AND ".join(f'"{w}"' for w in words) if words else None
 
 
+def _plain(name: str) -> str:
+    return re.sub(r"[\W_]+", "", fold(name.lower()))
+
+
+NAMED, RARE = 3, 200  # how many of the same name go to the front, and with how many matches words still are a name and not a topic
+
+
 class File:
     """One file that is read and never changed. ``since``: leave out what another file has taken over by then."""
 
     def __init__(self, where: Path, *, own: bool = True, since: str | None = None):
-        self.where, self._local, self._sizes = where, threading.local(), {}
+        self.where, self._local, self._sizes, self._named = where, threading.local(), {}, {}
         self.about = {k: json.loads(v) for k, v in self.db.execute("SELECT name, value FROM about")}
         named = self.db.execute("SELECT 1 FROM sqlite_master WHERE name = 'vocabulary'").fetchone()  # files made before 2026-12-28 have none
         self.words = {KINDS[k]: bytes(w) for k, w in self.db.execute("SELECT kind, words FROM vocabulary")} if named else {}
@@ -250,6 +257,27 @@ class File:
                                             (first + start, min(last, first + start + room - 1))).fetchall()
             total += size
         return total, [self._record(x) for x in rows]
+
+    def named(self, category: str | None, text: str) -> list[dict[str, Any]]:
+        """The entries that are called exactly this. Not for "image generation": many are called that, and the most used are wanted."""
+        match, wanted = _match(text), _plain(text)
+        if not match or not wanted:
+            return []
+        key = (category, match, wanted)
+        if key not in self._named:
+            parts = [(kind, *part) for kind in ([category] if category else self.spans) for part in self.spans.get(kind, [])]
+            sizes = [self._found(match, first, last) for _, first, last in parts]
+            rows = []
+            for (kind, first, last), size in zip(parts, sizes, strict=True):
+                if size and sum(sizes) <= RARE:
+                    some = self.db.execute(
+                        "SELECT id, code, source, count, doc FROM entry WHERE id IN (SELECT rowid FROM words WHERE words MATCH ? AND rowid BETWEEN ? AND ?) ORDER BY id",
+                        (match, first, last))
+                    rows += [x for x in some if _plain(unpack(x[4], self.words.get(kind, VOCABULARY))[0]) == wanted]
+            if len(self._named) > 2000:
+                self._named.clear()
+            self._named[key] = rows[:NAMED]
+        return [self._record(x) for x in self._named[key]]
 
     def mixed(self, offset: int, limit: int) -> list[dict[str, Any]]:
         """Entries of every kind in turn, so that the largest does not fill the whole page."""
@@ -402,6 +430,11 @@ class Entry(dict):
         return self.get(name)
 
 
+def named(category: str | None, text: str) -> list[dict[str, Any]]:
+    """The few entries that are called exactly what was typed."""
+    return list({rec["slug"]: rec for f in _files() for rec in f.named(category, text)}.values())[:NAMED]
+
+
 def entries(records: Iterable[dict[str, Any]]) -> Iterator[Entry]:
     from app.catalogue import service
 
@@ -412,7 +445,7 @@ def entries(records: Iterable[dict[str, Any]]) -> Iterator[Entry]:
             continue
 
 
-def extend(result: dict[str, Any], category: str | None, text: str, *, sort: str, narrowed: bool) -> dict[str, Any]:
+def extend(result: dict[str, Any], category: str | None, text: str, *, sort: str, narrowed: bool, typed: str = "") -> dict[str, Any]:
     """Let a page of the database's list go on with the archive. Filters and dates are only known in the database."""
     from app.catalogue import service
 
@@ -435,6 +468,14 @@ def extend(result: dict[str, Any], category: str | None, text: str, *, sort: str
         return result
     size, page_no, have = result["per_page"], result["page"], result["total"]
     more, records = page(category, text, max(0, (page_no - 1) * size - have), size - len(result["items"]) if page_no * size > have else 0)
+    exact = named(category, typed or text) if sort == "relevance" else []
+    if exact:  # what is called just like that goes to the front of the first page and is not shown again further on
+        ahead = {rec["slug"] for rec in exact}
+        records, more = [rec for rec in records if rec["slug"] not in ahead], max(more, len(exact))
+        if page_no == 1:
+            wanted = _plain(typed or text)
+            same = [x for x in result["items"] if _plain(x["name"]) == wanted]
+            result["items"] = same + [service.card(e) for e in entries(exact)] + [x for x in result["items"] if _plain(x["name"]) != wanted]
     if more:
         result["items"] += [service.card(e) for e in entries(records)]
         result["with_filters"] = have  # what filters and their counts are about
@@ -443,12 +484,12 @@ def extend(result: dict[str, Any], category: str | None, text: str, *, sort: str
     return result
 
 
-def go_on(result: dict[str, Any], subcategory: str | None, sort: str) -> dict[str, Any]:
+def go_on(result: dict[str, Any], subcategory: str | None, sort: str, typed: str = "") -> dict[str, Any]:
     """``extend`` for the answer of a search, as it was understood."""
     keep_fresh()
     asked = result["query"]
     narrowed = bool(subcategory or any(asked["filters"].values()) or asked["ranges"])
-    return extend(result, asked["category"], asked["text"] or "", sort=sort, narrowed=narrowed)
+    return extend(result, asked["category"], asked["text"] or "", sort=sort, narrowed=narrowed, typed=typed)
 
 
 def entry(slug: str) -> Entry | None:

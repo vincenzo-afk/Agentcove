@@ -91,7 +91,7 @@ All read endpoints are public and rate-limited (240/min per IP; submissions
 |---|---|
 | `GET /v1/catalogue/categories` | All categories with counts |
 | `GET /v1/catalogue/categories/{slug}` | One category with its filters |
-| `GET /v1/catalogue/resources` | Search: `q`, `category`, `subcategory`, `sort` (`relevance`, `popular`, `newest`, `updated`, `name`), `page`, `per_page` (≤50), `facets=true`, `understand=false`. When fewer than 24 listings match every detail (`exact_total`), listings containing the typed words follow them |
+| `GET /v1/catalogue/resources` | Search: `q`, `category`, `subcategory`, `sort` (`relevance`, `popular`, `newest`, `updated`, `name`), `page`, `per_page` (≤50), `facets=true`, `understand=false`. When fewer than 24 listings match every detail (`exact_total`), listings containing the typed words follow them. Up to three archive entries called exactly what was typed go to the front of the first page, as long as no more than 200 archive entries match (a name, not a topic) |
 | `GET /v1/catalogue/live` | The next batch gathered from public sources right now: `q`, `category`, `subcategory`, the same filters, and `cursor` from the previous answer (see [Endless lists](#endless-lists)). With `stream=true` the answer is lines of JSON (`application/x-ndjson`), a few listings each as the sources answer; the last line has the `cursor` |
 | `GET /v1/catalogue/resources/{slug}` | Full resource page data |
 | `GET /v1/catalogue/suggest?q=` | Autocomplete (categories and resources) |

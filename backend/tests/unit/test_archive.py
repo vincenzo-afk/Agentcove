@@ -39,6 +39,25 @@ def test_pages_go_on_after_the_database(small):
     assert archive.extend(dict(kept), "skills", "", sort="relevance", narrowed=True) == kept
 
 
+def test_what_is_called_just_like_that_comes_first_and_once(small, monkeypatch):
+    def ask(typed, page=1, items=(), text="review", sort="relevance"):
+        mine = [{"slug": n, "name": n} for n in items]
+        return archive.extend({"page": page, "per_page": 10, "total": len(mine), "pages": 1, "items": mine}, None, text, sort=sort, narrowed=False, typed=typed)
+
+    names = [i["name"] for i in ask("Review 30", items=["reviewer", "review-30"], text="review 30")["items"]]
+    assert names == ["review-30", "review-30", "reviewer"]  # the database's own of that name, the archive's, then the rest
+    pages = [ask("review-20", page=n)["items"] for n in range(1, 5)]
+    shown = [i["slug"] for p in pages for i in p]
+    assert pages[0][0]["name"] == "review-20" and len(shown) == len(set(shown)) == 40
+    assert ask("review-20", sort="popular")["items"][0]["name"] == "review-0"
+    assert ask("the resume helper", text="resume helper")["items"][0]["name"] == "Résumé Helper"
+    assert ask("Resume-Helper", text="nothing like it")["total"] == 1  # what was typed counts, not only what was understood
+    assert archive.named("skills", "resume helper") == [] and archive.named(None, "--") == []
+    monkeypatch.setattr(archive, "RARE", 0)
+    archive.reset()
+    assert ask("review-20")["items"][0]["name"] == "review-0"  # words that many listings share are a topic: the most used come first
+
+
 def test_words_find_entries_of_every_kind(small):
     assert archive.page(None, "resume", 0, 5)[1][0]["website_url"] == "https://huggingface.co/spaces/x/cv"
     assert archive.page("skills", "reviewing pull request", 38, 5)[0] == 40 and len(archive.page("skills", "review", 38, 5)[1]) == 2
