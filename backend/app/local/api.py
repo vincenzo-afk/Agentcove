@@ -325,7 +325,7 @@ async def search(request: Request, q: str = "", category: str | None = None, sub
               "semantic": False}
     if facets:
         result["facets"], result["subcategories"] = _facet_counts(parsed.category, [r for _, r in rows], near)
-    return archive.go_on(result, subcategory, sort)
+    return archive.go_on(result, subcategory, sort, q)
 
 
 @app.get("/v1/catalogue/live")
