@@ -233,6 +233,11 @@ def test_every_shop_has_a_page_and_a_place(build):
 
 def test_a_chip_is_not_a_protocol(build, monkeypatch):
     assert not build._of_ai("node-red-node-pi-mcp3008", "A node to read from the MCP3008 Analogue to Digital Converter")
+    for name, about in (("gdisk", "GPT fdisk text-mode partitioning tool"), ("cgpt", "GPT manipulation tool with support for Chromium OS extensions"), ("puppet-module-mistral", "Puppet module for OpenStack Mistral"),
+                        ("mcp-plugins", "LADSPA plugins designed for Alsa Modular Synth"), ("mcp_can", "MCP_CAN Library. Adds support for Microchip CAN 2.0B protocol controllers"),
+                        ("NiusCam", "Typed camera capture for ESP32 camera modules as AI Thinker")):
+        assert not build._of_ai(name, about)
+    assert build._of_ai("disk-helper", "Asks ChatGPT which files on your disk you no longer need")
     assert build._of_ai("node-red-contrib-llm", "Asks an LLM of your choice and hands on what it said")
 
 
@@ -318,3 +323,56 @@ def test_programs_but_not_the_libraries_other_shops_have(build, monkeypatch):
     monkeypatch.setitem(sys.modules, "brotli", SimpleNamespace(decompress=lambda b: b))
     monkeypatch.setattr(build, "_get", lambda url: json.dumps({"packages": {"ollama": {"pname": "ollama", **has}, "python3Packages.ollama": has, "gone": {"meta": {**has["meta"], "broken": True}}, "bare": {}}}).encode())
     assert [(x["id"], x["site"], x["licence"]) for x in build._nix()] == [("ollama", "https://a.b", "MIT")]
+
+
+def test_clouds_that_only_have_a_page_with_tables(build, monkeypatch):
+    def table(*rows):
+        return "<table>" + "".join("<tr>" + "".join(f"<td><b>{c}</b></td>" for c in r) + "</tr>" for r in rows) + "</table>"
+
+    google = table(("Machine type", "vCPU count", "Instance memory (GB)", "NVIDIA RTX PRO 6000 GPU count"), ("g4-standard-48", "48", "180", "1"), ("g4-standard-6", "6", "22", "1/8")) + table(
+        ("Machine types", "All Hyperdisk", "Hyperdisk ML", "Local SSD"), ("g4-standard-48", "32", "8", "4"), ("g4-standard-96", "16", "16", "16"))
+    monkeypatch.setattr(build, "_get", lambda url: google.encode())
+    assert [(x["id"], x["gpu"], x["count"], x["memory"]) for x in build._google()] == [("g4-standard-48", "RTX PRO 6000", 1, "180 GB")]
+    monkeypatch.setattr(build, "_get", lambda url: (table(("2 x NVIDIA L4", "12 cores", "128 GB", "€1"), ("Starter", "1 cores", "1 GB")) * 2).encode())
+    monkeypatch.setattr(build, "CLOUDS", {"upcloud": ("UpCloud", build._upcloud)})
+    (row,) = [r for _, r in build.machines(build.Known())]
+    assert row[3] == "2x L4, 12 cores, 128 GB at UpCloud" and row[6] == "Rent a machine at UpCloud with 2 L4 GPUs, 12 processor cores and 128 GB of memory."
+    monkeypatch.setattr(build, "_get", lambda url: b'{"pricing": {"h100_x2": 6.4, "h100": 3.2, "disk_gb": 1, "new_x1": 2}}')
+    assert [(x["id"], x["count"]) for x in build._thunder()] == [("h100_x2", 2)]
+
+
+def test_programs_of_linux_without_their_pieces(build, monkeypatch):
+    import io
+    import lzma
+    import tarfile
+
+    about = "Run large language models on your own computer"
+    debian = "\n\n".join(f"Package: {n}\nSource: whisper (1.2)\nHomepage: https://a.b\nDescription: {about}\n more: text" for n in ("whisper", "libwhisper1", "whisper-dev", "python3-whisper"))
+    monkeypatch.setattr(build, "_get", lambda url: lzma.compress(debian.encode()))
+    assert [(x["id"], x["same"], x["about"]) for x in build._debian()] == [("whisper", "whisper", about)]
+    index = "\n\n".join(f"P:{n}\nT:{about}\nU:https://a.b\nL:MIT\no:ollama" for n in ("ollama", "ollama-vulkan")).encode()
+    box = io.BytesIO()
+    with tarfile.open(fileobj=box, mode="w:gz") as files:
+        info = tarfile.TarInfo("APKINDEX")
+        info.size = len(index)
+        files.addfile(info, io.BytesIO(index))
+    monkeypatch.setattr(build, "_get", lambda url: box.getvalue())
+    assert [x["id"] for x in build._alpine()] == ["community/x86_64/ollama", "testing/x86_64/ollama"]
+
+
+def test_extensions_that_are_in_the_store_and_about_ai(build, monkeypatch):
+    def extension(name, about, **more):
+        return {"name": name, "title": name, "description": about, "status": "active", "access": "public", "author": {"name": "Ann", "handle": "ann"}, "download_count": 1000, **more}
+
+    found = [extension("gpt", "Ask ChatGPT from anywhere."), extension("timer", "Counts down."), extension("gone", "Ask ChatGPT from anywhere.", kill_listed_at=1), extension("tickets", "Finds your tickets.", has_mcp=True)]
+    monkeypatch.setattr(build, "_get", lambda url: json.dumps({"data": found}).encode())
+    assert [(x["id"], x["rank"]) for x in build._raycast()] == [("ann/gpt", 2), ("ann/tickets", 2)]
+    entry = "<entry xmlns='http://www.w3.org/2005/Atom' xmlns:d='http://schemas.microsoft.com/ado/2007/08/dataservices'><title>{0}</title><summary>Run an LLM on your own computer.</summary><author><name>Ann</name></author><p><d:Title>Ollama (Install)</d:Title><d:ProjectUrl>http://a.b</d:ProjectUrl><d:DownloadCount>5000</d:DownloadCount></p></entry>"
+    monkeypatch.setattr(build, "_get", lambda url: ("<feed xmlns='http://www.w3.org/2005/Atom'>" + entry.format("ollama") + entry.format("ollama.install") + "</feed>").encode())
+    assert {(x["id"], x["name"], x["site"], x["price"]) for x in build._chocolatey()} == {("ollama", "Ollama", None, "unknown")}
+
+
+def test_a_damaged_file_costs_one_shop_and_not_the_build(build, monkeypatch):
+    monkeypatch.setattr(build, "_get", lambda url: b"<broken")
+    monkeypatch.setattr(build, "SHOPS", {k: build.SHOPS[k] for k in ("debian", "alpine", "chocolatey", "vcpkg", "raycast")} | {"fine": lambda: iter([{"id": "a"}])})
+    assert {k: len(v) for k, v in build.ask_shops().items()} == {"debian": 0, "alpine": 0, "chocolatey": 0, "vcpkg": 0, "raycast": 0, "fine": 1}
