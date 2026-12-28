@@ -60,6 +60,23 @@ Clerk keeps the sign-ins. Its free plan is enough to start.
 Clerk's production mode needs a domain you own; an address ending in `vercel.app` does not count. Until then it runs in development mode, which works but
 allows fewer people. `CLERK_AUTHORIZED_PARTIES` names further addresses of your website, besides `SITE_URL` and `CORS_ORIGINS`.
 
+## Being found
+
+What search engines and AI apps ask for is made from `NEXT_PUBLIC_SITE_URL`, so a new address of the site has to be changed in one place:
+
+| Address | What |
+|---|---|
+| `/robots.txt` | Everything may be read except the operator pages and the API behind the pages |
+| `/sitemap.xml`, `/listings/sitemap.xml` | All pages, and single listings apart from them: a file may name 50,000 addresses at most |
+| `/llms.txt` | What the site is and where to start, for AI apps |
+| `/mcp/server-card`, `/.well-known/mcp.json` | What our MCP server is and how to reach it |
+| `/.well-known/ai-catalog.json`, `/.well-known/ard.json` | What the site offers to agents |
+| `/.well-known/security.txt`, `/humans.txt` | Where to report a weakness, and who makes this |
+| `/manifest.webmanifest`, icons, `opengraph-image.png`, `twitter-image.png` | The home screen of a phone, and the picture shown when somebody shares a link |
+
+There is no `/.well-known/oauth-protected-resource`, because searching through `/mcp` needs no sign-in. The texts are in `frontend/src/lib/discovery.ts`. After a first deployment, hand both sitemaps to
+[Google Search Console](https://search.google.com/search-console) and [Bing Webmaster Tools](https://www.bing.com/webmasters) with your own account.
+
 ## What is different there
 
 | Part | On a host that sleeps between requests |

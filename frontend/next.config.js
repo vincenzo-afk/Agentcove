@@ -42,11 +42,11 @@ const nextConfig = {
   output: process.platform === "win32" && !process.env.NEXT_STANDALONE ? undefined : "standalone",
   poweredByHeader: false,
   redirects: async () => [
-    // The address from before the project was renamed. What a browser kept there (saved lists, messages) stays reachable.
+    // The addresses from before the project was renamed. What a browser kept there (saved lists, messages) stays reachable.
     {
       source: "/:path((?!api/|_next/|saved|chat|sw\\.js).*)",
-      has: [{ type: "host", value: "openagentnet.vercel.app" }],
-      destination: "https://interagentprotocol.vercel.app/:path",
+      has: [{ type: "host", value: "(?:openagentnet|interagentprotocol)\\.vercel\\.app" }],
+      destination: "https://agentcove.vercel.app/:path",
       permanent: false,
     },
     { source: "/people", destination: "/published", permanent: true },

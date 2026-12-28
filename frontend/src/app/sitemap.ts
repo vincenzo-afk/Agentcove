@@ -8,6 +8,7 @@ export const revalidate = 3600;
 const STATIC = ["", "/explore", "/hub", "/published", "/share", "/collaborate", "/connect", "/explore/submit", "/hardware", "/collections", "/stack", "/publishers", "/explore/quality",
   "/news", "/new", "/research", "/releases", "/trends", "/prompts", "/model-history", "/hackathons", "/conferences", "/free-apis", "/free-compute", "/reports", "/announcements", "/pricing", "/hosts", "/rent", "/security", "/arena", "/arena/speed", "/arena/progress", "/arena/evaluate", "/models", "/benchmarks", "/compare/models"];
 
+/** Every page but the listings, which have a file of their own: search engines refuse one with more than 50,000 addresses. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [data, cols, pubs, papers, prompts, events, free, arena] = await Promise.all([
     getSitemap(), getCollections(), getPublishers(), getPapers("?since_days=90"), getPrompts(""), getEvents(""), getFreeSlugs(), getArenaSlugs(),
@@ -28,9 +29,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(arena?.categories || []).map((slug) => ({ url: `${SITE_URL}/arena/${slug}`, lastModified: now })),
     ...(arena?.benchmarks || []).map((slug) => ({ url: `${SITE_URL}/benchmarks/${slug}`, lastModified: now })),
     ...(arena?.models || []).map((slug) => ({ url: `${SITE_URL}/models/${encodeURIComponent(slug)}`, lastModified: now })),
-    ...(data?.resources || []).map((r) => ({
-      url: `${SITE_URL}/r/${r.slug}`,
-      lastModified: r.updated_at ? new Date(r.updated_at) : now,
-    })),
   ];
 }

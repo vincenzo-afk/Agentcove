@@ -1,6 +1,6 @@
-# InterAgent Protocol Dashboard
+# Agentcove Dashboard
 
-A minimal Next.js 14 (App Router) dashboard for browsing the InterAgent Protocol
+A minimal Next.js 14 (App Router) dashboard for browsing Agentcove
 agent registry, inspecting trust scores and message queues, and sending tasks
 to registered agents.
 

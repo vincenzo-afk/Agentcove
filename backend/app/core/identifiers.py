@@ -9,7 +9,7 @@ used across every foreign key), the deterministic identity is encoded as a
 
     digest  = base58(sha256(public_key_bytes))[:24]   # 24-char base58
     agent_id = UUIDv5(NAMESPACE, f"did:oan:{digest}")   # the old prefix is part of the sum: changing it changes every id
-    did     = f"did:iap:{agent_id}"
+    did     = f"did:agentcove:{agent_id}"
 
 Consequences:
 - Two registries independently derive the SAME id and DID for the same key
@@ -49,7 +49,7 @@ def derive_agent_id_from_bytes(public_key_bytes: bytes) -> uuid.UUID:
 
 
 def build_did(agent_id: uuid.UUID | str) -> str:
-    return f"did:iap:{agent_id}"
+    return f"did:agentcove:{agent_id}"
 
 
 def parse_agent_id(value: str | None) -> uuid.UUID | None:
@@ -58,15 +58,15 @@ def parse_agent_id(value: str | None) -> uuid.UUID | None:
     Accepted forms:
     - UUID string               -> parsed directly
     - 24-char base58 digest     -> deterministic UUIDv5
-    - did:iap:<uuid|digest>     -> strip prefix then resolve (did:oan: from before the rename too)
+    - did:agentcove:<uuid|digest>     -> strip prefix then resolve (did:iap: and did:oan: from before the renames too)
     """
     if not value:
         return None
     if isinstance(value, uuid.UUID):
         return value
     raw = value.strip()
-    if raw.startswith(("did:iap:", "did:oan:")):
-        raw = raw[8:]
+    if raw.startswith(("did:agentcove:", "did:iap:", "did:oan:")):
+        raw = raw.split(":", 2)[2]
     # Try direct UUID parse first (covers both forms)
     try:
         return uuid.UUID(raw)

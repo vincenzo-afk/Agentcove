@@ -1,7 +1,7 @@
 {
-  "name": "@interagentprotocol/client",
+  "name": "@agentcove/client",
   "version": "0.1.0",
-  "description": "TypeScript client for the InterAgent Protocol protocol",
+  "description": "TypeScript client for Agentcove",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

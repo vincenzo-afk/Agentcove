@@ -20,7 +20,7 @@ const KEY = LOOK_KEY;
 const SEEN = "oan.seen.v1";
 export const MOST_TOPICS = 8;
 const MOST_SEEN = 6;
-const PLAIN: Look = { theme: "dark", size: "normal", space: "normal", list: "cards", motion: "full", cursor: "ours", topics: [], remember: true };
+const PLAIN: Look = { theme: "dark", size: "normal", space: "normal", list: "cards", motion: "auto", cursor: "ours", topics: [], remember: true };
 const NONE: Seen[] = [];
 
 /** Whatever was stored, in the shape the pages rely on. */
@@ -61,27 +61,32 @@ const listeners = new Set<() => void>();
 const now = () => (look ??= shapeLook(read(KEY)));
 const seenNow = () => (seen ??= shapeSeen(read(SEEN)));
 
+/** The settings of the computer or phone ask for less movement. */
+const asksForLess = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 function paint() {
   const d = document.documentElement.dataset;
   const l = now();
   for (const k of Object.keys(CHOICES) as Choice[]) {
-    if (k === "theme") continue;
+    if (k === "theme" || k === "motion") continue;
     if (l[k] === PLAIN[k]) delete d[k];
     else d[k] = l[k];
   }
   if (l.theme === "light" || (l.theme === "auto" && matchMedia("(prefers-color-scheme: light)").matches)) d.theme = "light";
   else delete d.theme;
+  d.motion = l.motion === "calm" || (l.motion === "auto" && asksForLess()) ? "calm" : "full";
 }
 const tell = () => {
   paint();
   listeners.forEach((f) => f());
 };
 
-/** Follows the computer's own light or dark setting, and the site's other open tabs. */
+/** Follows the computer's own settings for light or dark and for movement, and the site's other open tabs. */
 function start() {
   if (ready) return;
   ready = true;
   matchMedia("(prefers-color-scheme: light)").addEventListener("change", tell);
+  matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", tell);
   window.addEventListener("storage", (e) => {
     if (e.key !== null && e.key !== KEY && e.key !== SEEN) return;
     look = seen = null;
@@ -126,6 +131,9 @@ export const useLight = () => useSyncExternalStore(subscribe, isLight, () => fal
 export const isLight = () => typeof document !== "undefined" && document.documentElement.dataset.theme === "light";
 /** The colour of lines and dots drawn on a canvas, as "r,g,b". */
 export const ink = () => (isLight() ? "0,0,0" : "255,255,255");
-/** Less movement: asked for here, or in the settings of the computer. */
-export const calm = () =>
-  typeof window !== "undefined" && (document.documentElement.dataset.motion === "calm" || matchMedia("(prefers-reduced-motion: reduce)").matches);
+/** Less movement: chosen here, or asked for by the computer when nothing was chosen here. */
+export const calm = () => typeof document !== "undefined" && document.documentElement.dataset.motion === "calm";
+/** The same for a component, which is drawn again when it changes. */
+export const useCalm = () => useSyncExternalStore(subscribe, calm, () => false);
+/** True while the page is calm only because the computer asks for it, and nobody has chosen. */
+export const useStilled = () => useSyncExternalStore(subscribe, () => now().motion === "auto" && asksForLess(), () => false);

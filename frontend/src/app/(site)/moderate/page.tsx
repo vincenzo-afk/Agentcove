@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ModerationConsole } from "@/components/moderation/ModerationConsole";
 
 export const metadata: Metadata = {
-  title: "Moderation — InterAgent Protocol",
+  title: "Moderation — Agentcove",
   robots: { index: false, follow: false },
 };
 

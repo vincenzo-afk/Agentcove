@@ -5,7 +5,7 @@ export const CHOICES = {
   size: ["normal", "large", "huge"],
   space: ["normal", "tight"],
   list: ["cards", "rows"],
-  motion: ["full", "calm"],
+  motion: ["auto", "on", "calm"],
   cursor: ["ours", "plain"],
 } as const;
 
@@ -13,4 +13,4 @@ export const CHOICES = {
  * Runs before the first paint, so nobody sees the wrong colours flash by.
  * It does what `paint` in look.ts does, for a page whose scripts have not arrived yet.
  */
-export const EARLY = `try{var l=JSON.parse(localStorage.getItem("${LOOK_KEY}")||"null")||{},c=${JSON.stringify(CHOICES)},d=document.documentElement.dataset;for(var k in c){if(k!="theme"&&c[k].indexOf(l[k])>0)d[k]=l[k]}if(l.theme=="light"||l.theme=="auto"&&matchMedia("(prefers-color-scheme: light)").matches)d.theme="light"}catch(e){}`;
+export const EARLY = `try{var l=JSON.parse(localStorage.getItem("${LOOK_KEY}")||"null")||{},c=${JSON.stringify(CHOICES)},d=document.documentElement.dataset;for(var k in c){if(k!="theme"&&k!="motion"&&c[k].indexOf(l[k])>0)d[k]=l[k]}if(l.theme=="light"||l.theme=="auto"&&matchMedia("(prefers-color-scheme: light)").matches)d.theme="light";d.motion=l.motion=="calm"||l.motion!="on"&&matchMedia("(prefers-reduced-motion: reduce)").matches?"calm":"full"}catch(e){}`;

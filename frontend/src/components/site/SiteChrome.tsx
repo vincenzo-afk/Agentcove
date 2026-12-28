@@ -12,9 +12,10 @@ import { Logo } from "@/components/site/Logo";
 import { Signs } from "@/components/site/Live";
 import { RouteProgress } from "@/components/site/Loader";
 
-const REPO = "https://github.com/vincenzo-afk/InterAgent-Protocol";
+const REPO = "https://github.com/vincenzo-afk/Agentcove";
 
 const LookPanel = dynamic(() => import("@/components/site/Look"), { ssr: false });
+const Still = dynamic(() => import("@/components/site/Still"), { ssr: false });
 const Living = dynamic(() => import("@/components/site/Living"), { ssr: false });
 
 type Item = { href: string; label: string; also?: string[] };
@@ -260,13 +261,14 @@ export default function SiteChrome({ children, stars }: { children: ReactNode; s
       <ScrollEffects />
       <Living />
       <Farewell />
+      <Still />
       <a href="#content" className="s-skip">
         Skip to the page
       </a>
       <header className={`s-nav ${scrolled ? "is-scrolled" : ""} ${away && !open ? "is-away" : ""}`}>
-        <Link href="/" className="s-logo" aria-label="InterAgent Protocol home">
+        <Link href="/" className="s-logo" aria-label="Agentcove home">
           <Logo />
-          InterAgent Protocol
+          Agentcove
         </Link>
         <button className="s-burger" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>
           <span />
@@ -308,7 +310,7 @@ export default function SiteChrome({ children, stars }: { children: ReactNode; s
         {/* SVG + textLength guarantees the wordmark spans exactly the footer width on every screen. */}
         <svg className="s-footer-big" viewBox="0 0 1000 124" preserveAspectRatio="xMidYMid meet" aria-hidden>
           <text x="2" y="118" fontSize="160" textLength="996" lengthAdjust="spacingAndGlyphs">
-            INTERAGENT PROTOCOL
+            AGENTCOVE
           </text>
         </svg>
         <div className="s-footer-cols">

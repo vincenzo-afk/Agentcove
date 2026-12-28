@@ -1,18 +1,18 @@
 export type JsonObject = Record<string, unknown>;
 
-export interface InterAgentProtocolClientOptions {
+export interface AgentcoveClientOptions {
   baseUrl?: string;
   token?: string;
   fetchImpl?: typeof fetch;
 }
 
-export class InterAgentProtocolError extends Error {
+export class AgentcoveError extends Error {
   readonly statusCode: number;
   readonly detail: unknown;
 
   constructor(statusCode: number, detail: unknown) {
-    super(`InterAgent Protocol request failed (${statusCode})`);
-    this.name = "InterAgentProtocolError";
+    super(`Agentcove request failed (${statusCode})`);
+    this.name = "AgentcoveError";
     this.statusCode = statusCode;
     this.detail = detail;
   }
@@ -43,12 +43,12 @@ export interface AgentVersion {
   created_at: string;
 }
 
-export class InterAgentProtocolClient {
+export class AgentcoveClient {
   private readonly baseUrl: string;
   private readonly token?: string;
   private readonly fetchImpl: typeof fetch;
 
-  constructor(options: InterAgentProtocolClientOptions = {}) {
+  constructor(options: AgentcoveClientOptions = {}) {
     this.baseUrl = (options.baseUrl ?? "http://localhost:8000/v1").replace(/\/$/, "");
     this.token = options.token;
     this.fetchImpl = options.fetchImpl ?? fetch;
@@ -67,7 +67,7 @@ export class InterAgentProtocolClient {
       } catch {
         detail = await response.text();
       }
-      throw new InterAgentProtocolError(response.status, detail);
+      throw new AgentcoveError(response.status, detail);
     }
     if (response.status === 204) return undefined as T;
     return (await response.json()) as T;
@@ -123,7 +123,7 @@ export class InterAgentProtocolClient {
     });
   }
 
-  // A refusal is an InterAgentProtocolError with status 403; its detail has "code", "decision" and, when a person was asked, "approval_id".
+  // A refusal is an AgentcoveError with status 403; its detail has "code", "decision" and, when a person was asked, "approval_id".
 
   /** Whether a text reads like orders to an AI or holds secrets, by fixed rules. Needs no sign-in. */
   checkText(text: string): Promise<JsonObject> {
@@ -264,8 +264,8 @@ export class InterAgentProtocolClient {
     const response = await this.fetchImpl(`${this.baseUrl}/tasks/${encodeURIComponent(taskId)}/stream`, {
       headers,
     });
-    if (!response.ok) throw new InterAgentProtocolError(response.status, await response.text());
-    if (!response.body) throw new Error("InterAgent Protocol stream response has no body");
+    if (!response.ok) throw new AgentcoveError(response.status, await response.text());
+    if (!response.body) throw new Error("Agentcove stream response has no body");
 
     const reader = response.body.getReader();
     const decoder = new TextDecoder();

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   InterAgent Protocol public site — strictly black & white.
+   Agentcove public site — strictly black & white.
    Every rule is scoped under .s-root (or s- prefixed) so the operator
    dashboard keeps its own styles.
    ========================================================================== */
@@ -1785,19 +1785,19 @@ body:has(.s-root) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .s-root *,
-  .s-root *::before,
-  .s-root *::after {
+  html:not([data-motion="full"]) .s-root *,
+  html:not([data-motion="full"]) .s-root *::before,
+  html:not([data-motion="full"]) .s-root *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
-  .s-reveal {
+  html:not([data-motion="full"]) .s-reveal {
     opacity: 1;
     transform: none;
     filter: none;
   }
-  .s-marquee-track {
+  html:not([data-motion="full"]) .s-marquee-track {
     animation: none !important;
   }
 }
@@ -1966,7 +1966,7 @@ body:has(.s-root) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .s-collab-link i {
+  html:not([data-motion="full"]) .s-collab-link i {
     animation: none;
     display: none;
   }
@@ -3474,7 +3474,7 @@ body:has(.s-root) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .s-endless-busy i {
+  html:not([data-motion="full"]) .s-endless-busy i {
     animation-duration: 3s;
   }
 }
@@ -4758,11 +4758,11 @@ body:has(.s-root) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .s-mark,
-  .s-mark.is-busy .s-mark-node,
-  .s-mark-glow,
-  .s-ghost,
-  .s-bones {
+  html:not([data-motion="full"]) .s-mark,
+  html:not([data-motion="full"]) .s-mark.is-busy .s-mark-node,
+  html:not([data-motion="full"]) .s-mark-glow,
+  html:not([data-motion="full"]) .s-ghost,
+  html:not([data-motion="full"]) .s-bones {
     animation: none;
   }
 }
@@ -4818,7 +4818,7 @@ body:has(.s-root) {
 .s-nav.is-away:not(:focus-within) {
   translate: 0 -100%;
 }
-@media (prefers-reduced-motion: no-preference) {
+@media all {
   @supports (animation-timeline: scroll()) {
     .s-root::before {
       content: "";
@@ -5486,7 +5486,7 @@ ul.s-tags { list-style: none; padding: 0; }
 }
 
 /* ---------- the first entries come up one after another ---------- */
-@media (prefers-reduced-motion: no-preference) {
+@media all {
   .s-endless > .s-res-grid:first-child > .s-res-wrap:nth-child(-n + 12) {
     animation: s-come 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards;
   }
@@ -5514,7 +5514,7 @@ ul.s-tags { list-style: none; padding: 0; }
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .s-filter-bones b {
+  html:not([data-motion="full"]) .s-filter-bones b {
     animation: none;
   }
 }
@@ -5540,7 +5540,7 @@ ul.s-tags { list-style: none; padding: 0; }
   animation: s-breathe 2.4s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .s-updated i { animation: none; }
+  html:not([data-motion="full"]) .s-updated i { animation: none; }
 }
 
 /* Signing in: Clerk draws the form, the page only gives it room. */
@@ -5783,21 +5783,21 @@ ul.s-tags { list-style: none; padding: 0; }
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .s-door-who::before,
-  .s-door-steps li,
-  .s-door-scene p,
-  .s-door,
-  .s-door::before,
-  .s-door-form > *,
-  .s-curtain,
-  .s-curtain p span,
-  .s-in-light,
-  .s-in-light::after,
-  .s-door-form [class*="cl-"] {
+  html:not([data-motion="full"]) .s-door-who::before,
+  html:not([data-motion="full"]) .s-door-steps li,
+  html:not([data-motion="full"]) .s-door-scene p,
+  html:not([data-motion="full"]) .s-door,
+  html:not([data-motion="full"]) .s-door::before,
+  html:not([data-motion="full"]) .s-door-form > *,
+  html:not([data-motion="full"]) .s-curtain,
+  html:not([data-motion="full"]) .s-curtain p span,
+  html:not([data-motion="full"]) .s-in-light,
+  html:not([data-motion="full"]) .s-in-light::after,
+  html:not([data-motion="full"]) .s-door-form [class*="cl-"] {
     transition: none;
     animation: none;
   }
-  .s-curtain.is-opening {
+  html:not([data-motion="full"]) .s-curtain.is-opening {
     display: none;
   }
 }
@@ -5984,7 +5984,7 @@ ul.s-tags { list-style: none; padding: 0; }
 .s-door:focus-within::before {
   opacity: 1;
 }
-@media (prefers-reduced-motion: no-preference) {
+@media all {
   .s-door {
     animation: s-door-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
@@ -6065,10 +6065,10 @@ ul.s-tags { list-style: none; padding: 0; }
   white-space: nowrap;
 }
 @media (prefers-reduced-motion: reduce) {
-  .s-helpers a {
+  html:not([data-motion="full"]) .s-helpers a {
     transition: none;
   }
-  .s-helpers a:hover {
+  html:not([data-motion="full"]) .s-helpers a:hover {
     transform: none;
   }
 }
@@ -6110,12 +6110,12 @@ ul.s-tags { list-style: none; padding: 0; }
   from { opacity: 0.9; transform: scale(0.08); }
   to { opacity: 0; transform: none; }
 }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+@media (hover: hover) {
   .s-root :is(.s-cat, .s-action, .s-res, .s-helpers a, .s-how li, .s-page .s-res-section .s-feed-item, .s-page .s-endless .s-feed-item):hover {
     background-image: radial-gradient(300px circle at var(--lx, 50%) var(--ly, 0px), rgb(var(--ink) / 0.1), transparent 70%);
   }
 }
-@media (prefers-reduced-motion: no-preference) {
+@media all {
   /* never quite hidden, so the page counts as painted at once */
   .s-page-head > h1 { animation: s-arrive 0.7s var(--ease) backwards; }
   .s-page-head > .s-lead { animation: s-arrive 0.7s 0.07s var(--ease) backwards; }
@@ -6211,13 +6211,15 @@ html[data-list="rows"] .s-res { contain-intrinsic-size: auto 5rem; }
   html[data-list="rows"] .s-res-foot { grid-column: 3; grid-row: 1; flex-direction: column; gap: 0.2rem; margin: 0; padding: 0; border: 0; }
 }
 
+/* data-motion is always set by the script in the page: "full", or "calm" when that was chosen or when the computer asks for it
+   and nothing was chosen. The prefers-reduced-motion rules above are for pages without scripts. */
 html[data-motion="calm"] .s-root :is(*, *::before, *::after) {
   animation-duration: 0.001ms !important;
   animation-delay: 0s !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important;
 }
-html[data-motion="calm"] .s-root::before,
+html[data-motion="calm"] .s-root::before { display: none; }
 html[data-motion="calm"] .s-root :is(.s-hero-inner, .s-marquee-track, .s-mark, .s-mark-node, .s-mark-glow, .s-ghost, .s-bones, .s-filter-bones b, .s-collab-link i, .s-updated i, .s-door::before) {
   animation: none !important;
 }
@@ -6315,3 +6317,21 @@ html[data-cursor="plain"] .s-root { --s-cursor: auto; --s-cursor-hover: pointer;
 .s-yours-seen b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .s-yours-seen small { color: var(--g5); font-size: 0.85rem; }
 html[data-theme="light"] .s-mark-glow { visibility: hidden; } /* a glow on white is a smudge */
+
+/* Said once to people whose computer has its effects switched off. */
+.s-still {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 60;
+  max-width: min(23rem, calc(100vw - 2rem));
+  padding: 1rem 1.1rem;
+  border: 1px solid rgb(var(--ink) / 0.22);
+  border-radius: 16px;
+  background: var(--g1);
+  color: var(--g6);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+.s-still p { margin: 0 0 0.8rem; }
+.s-still div { display: flex; flex-wrap: wrap; gap: 0.6rem; }

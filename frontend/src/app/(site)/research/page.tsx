@@ -9,7 +9,7 @@ import { FollowButton } from "@/components/intel/Tracking";
 import { first, getPapers, pages, qs, type Search } from "@/lib/intel";
 
 export const metadata: Metadata = {
-  title: "AI research papers — InterAgent Protocol",
+  title: "AI research papers — Agentcove",
   description: "Recent AI papers from arXiv by topic, with the authors' code links and citation counts from OpenAlex.",
   alternates: { canonical: "/research" },
 };

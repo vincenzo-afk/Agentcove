@@ -109,13 +109,13 @@ export function clerk(): Promise<ClerkApp> {
     await Promise.all([script(`https://${at}/npm/@clerk/ui@1/dist/ui.browser.js`), script(`https://${at}/npm/@clerk/clerk-js@6/dist/clerk.browser.js`, KEY)]);
     const app = window.Clerk;
     if (!app) throw new Error("The sign-in service did not answer. Try again in a moment.");
-    await app.load({ ui: { ClerkUI: window.__internal_ClerkUICtor }, appearance: clerkLook(), localization: { signIn: { start: { titleCombined: "Continue to InterAgent Protocol" } } }, signInUrl: "/account", signUpUrl: "/account", afterSignOutUrl: "/account" });
+    await app.load({ ui: { ClerkUI: window.__internal_ClerkUICtor }, appearance: clerkLook(), localization: { signIn: { start: { titleCombined: "Continue to Agentcove" } } }, signInUrl: "/account", signUpUrl: "/account", afterSignOutUrl: "/account" });
     let last = app.user?.id;
     app.addListener(() => {
       if (app.user?.id === last) return;
       last = app.user?.id;
       if (!last) localStorage.removeItem("oan.chat.me"); // messages stop arriving for whoever left
-      window.dispatchEvent(new Event("iap-session"));
+      window.dispatchEvent(new Event("agentcove-session"));
     });
     return app;
   })().catch((e: Error) => {

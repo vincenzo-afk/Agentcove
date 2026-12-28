@@ -125,7 +125,7 @@ Coming back ─► bell (what changed) · messages · For you
 - Never write a claim the data does not support. "The maker does not say" is an answer.
 - Do not add a `loading.tsx` to `(site)`: streaming starts before `notFound()` runs, so missing pages would answer 200 instead of 404.
 - Closed sections are native `<details>`. They work without JavaScript, by keyboard and with find-in-page.
-- Animations stop when the visitor asks for less motion.
+- Animations stop when the visitor, or their computer, asks for less motion. What the visitor chose here counts more than the computer's setting.
 - Scroll effects never hide anything beforehand: without JavaScript every entry is simply there. The line and the sinking heading are
   CSS only and need a browser that knows scroll-driven animations; others show the page without them.
 
@@ -158,7 +158,7 @@ The half-filled circle in the menu ("Look" on a phone) opens a panel beside the 
 | Text | Normal, Large, Huge | Everything, not only the letters: 100, 112.5 or 125 percent |
 | Spacing | Roomy, Tight | Room around sections and cards |
 | Results | Cards, Rows | Lists of listings. On a phone, rows stay cards |
-| Movement | Full, Calm | Calm stops the dots and effects, as the setting for less motion of the computer does |
+| Movement | Auto, On, Calm | Auto follows the computer, which may ask for less motion. On shows every effect even then, and Calm stops them. While nothing is chosen and the computer asks for less, a small note offers to show them |
 | Pointer | Ours, Plain | The arrow drawn for this site, or the computer's own |
 | Topics | Up to 8 | Shown first on the home page, under *Yours* |
 | History | On, Off | The last 6 listings opened, on the home page. *Clear* empties it |

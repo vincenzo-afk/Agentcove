@@ -201,7 +201,7 @@ def whole(url: str) -> str:
     """Fetch a large file with one request and say where it lies. Read piece by piece, some thousand requests, Hugging Face stops answering."""
     target = Path(tempfile.gettempdir()) / url.rpartition("/")[2]
     for turn in range(6):  # goes on where a broken transfer stopped
-        if subprocess.run(["curl", "-fsSL", "-C", "-", "--retry", "5", "-A", "InterAgentProtocol-catalogue", "-o", str(target), url], check=False).returncode == 0:  # noqa: S603, S607 - fixed addresses
+        if subprocess.run(["curl", "-fsSL", "-C", "-", "--retry", "5", "-A", "Agentcove-catalogue", "-o", str(target), url], check=False).returncode == 0:  # noqa: S603, S607 - fixed addresses
             log("fetched", target.name, target.stat().st_size // 10**6, "MB")
             return target.as_posix()
         time.sleep(30 * (turn + 1))
@@ -397,7 +397,7 @@ def _get(url: str, headers: dict[str, str] | None = None) -> bytes:
 
     for turn in range(5):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "InterAgentProtocol-catalogue", **(headers or {})}), timeout=120) as answer:  # noqa: S310 - fixed https addresses
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Agentcove-catalogue", **(headers or {})}), timeout=120) as answer:  # noqa: S310 - fixed https addresses
                 return answer.read()
         except (OSError, HTTPException) as exc:  # HTTPError is one too
             if turn == 4 or (isinstance(exc, HTTPError) and exc.code < 500 and exc.code != 429):
@@ -849,7 +849,7 @@ def _ask(url: str) -> dict:
 
     for turn in range(6):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "InterAgentProtocol-catalogue"}), timeout=60) as answer:  # noqa: S310 - fixed https addresses
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Agentcove-catalogue"}), timeout=60) as answer:  # noqa: S310 - fixed https addresses
                 left, reset = int(answer.headers.get("x-ratelimit-remaining") or 999), int(answer.headers.get("x-ratelimit-reset") or 0)
                 data = json.load(answer)
             if left < 20:
@@ -900,7 +900,7 @@ def _search(phrase: str, since: str, until: str, until_time: float) -> Iterator[
     while page <= 10 and time.time() < until_time:
         words = f'"{phrase}" in:name,description stars:>=1 fork:false archived:false created:{since}..{until}'
         ask = urllib.request.Request(f"{ecosystem.SEARCH}?{urlencode({'q': words, 'sort': 'stars', 'per_page': 100, 'page': page})}", headers={  # noqa: S310 - a fixed https address
-            "User-Agent": "InterAgentProtocol-catalogue", "Accept": "application/vnd.github+json", "Authorization": f"Bearer {os.environ['GH_TOKEN']}"})
+            "User-Agent": "Agentcove-catalogue", "Accept": "application/vnd.github+json", "Authorization": f"Bearer {os.environ['GH_TOKEN']}"})
         try:
             with urllib.request.urlopen(ask, timeout=60) as answer:  # noqa: S310
                 data, left, reset = json.load(answer), int(answer.headers.get("x-ratelimit-remaining") or 1), int(answer.headers.get("x-ratelimit-reset") or 0)
@@ -1068,7 +1068,7 @@ def _amazon() -> Iterator[dict]:
     import io
     import urllib.request
 
-    with urllib.request.urlopen(urllib.request.Request(AMAZON, headers={"User-Agent": "InterAgentProtocol-catalogue"}), timeout=120) as answer:  # noqa: S310 - a fixed https address
+    with urllib.request.urlopen(urllib.request.Request(AMAZON, headers={"User-Agent": "Agentcove-catalogue"}), timeout=120) as answer:  # noqa: S310 - a fixed https address
         lines = io.TextIOWrapper(answer, "utf-8")
         for _ in range(5):  # about the file itself
             lines.readline()

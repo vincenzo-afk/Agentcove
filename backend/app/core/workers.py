@@ -1,4 +1,4 @@
-"""Background workers for the InterAgent Protocol platform.
+"""Background workers for the Agentcove platform.
 
 These maintenance loops run for the lifetime of the FastAPI process. On hosts that sleep between requests, an
 outside schedule calls ``run_due`` instead, which does each of them once:
@@ -87,7 +87,7 @@ async def deliver_task_http(task: Task, recipient_endpoint: str) -> str:
             "payload": task.payload,
             "constraints": {**task.constraints, "ttl_seconds": task.ttl_seconds},
         },
-        "from": f"did:iap:{task.from_agent_id}",
+        "from": f"did:agentcove:{task.from_agent_id}",
         "security": getattr(task, "security", None),
         "timestamp": task.created_at.isoformat() if task.created_at else utcnow().isoformat(),
     }
@@ -251,9 +251,9 @@ async def nats_inbox_listener(session_factory) -> None:
             if sub is None:
                 try:
                     sub = await _jetstream.pull_subscribe(
-                        "iap.messages.*.inbox",
+                        "agentcove.messages.*.inbox",
                         durable="inbox_forwarder",
-                        stream="IAP_TASKS",
+                        stream="AGENTCOVE_TASKS",
                     )
                     pass
                 except Exception:

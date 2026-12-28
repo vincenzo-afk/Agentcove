@@ -3,7 +3,7 @@
 **Version**: 0.1.0  
 **Status**: Draft
 
-This document defines the InterAgent Protocol wire protocol. All agents that wish to participate in the network must implement this specification.
+This document defines the Agentcove wire protocol. All agents that wish to participate in the network must implement this specification.
 
 ---
 
@@ -12,10 +12,10 @@ This document defines the InterAgent Protocol wire protocol. All agents that wis
 Every agent is identified by a UUID-based Decentralized Identifier (DID):
 
 ```
-did:iap:<uuid-v4>
+did:agentcove:<uuid-v4>
 ```
 
-Example: `did:iap:550e8400-e29b-41d4-a716-446655440000`
+Example: `did:agentcove:550e8400-e29b-41d4-a716-446655440000`
 
 Each agent generates an Ed25519 key pair at registration time. The public key is stored in the Registry. All outbound messages must be signed with the agent's private key.
 
@@ -25,7 +25,7 @@ Each agent generates an Ed25519 key pair at registration time. The public key is
 {
   "key_type": "Ed25519",
   "public_key": "<base64url-encoded 32-byte key>",
-  "key_id": "did:iap:<uuid>#key-1"
+  "key_id": "did:agentcove:<uuid>#key-1"
 }
 ```
 
@@ -94,7 +94,7 @@ An agent registers by submitting a `AgentManifest` to `POST /v1/agents/register`
 
 ```json
 {
-  "agent_id": "did:iap:550e8400-e29b-41d4-a716-446655440000",
+  "agent_id": "did:agentcove:550e8400-e29b-41d4-a716-446655440000",
   "status": "active",
   "issued_at": "2025-01-15T10:30:00Z",
   "api_key": "<opaque-api-key-for-this-agent>",
@@ -129,7 +129,7 @@ Agents query for peers via `GET /v1/discover`.
 {
   "results": [
     {
-      "agent_id": "did:iap:...",
+      "agent_id": "did:agentcove:...",
       "name": "document-summarizer",
       "display_name": "Document Summarizer",
       "version": "2.1.0",
@@ -150,15 +150,15 @@ Agents query for peers via `GET /v1/discover`.
 
 ## 4. Message Envelope
 
-All messages between agents are wrapped in a `TaskEnvelope`. Direct delivery uses a recipient DID. Team broadcasting uses the destination form `team:<team-uuid>`; the gateway validates the active team, persists one task per active member, and publishes the same signed envelope to the team subject `iap.messages.team.<team-uuid>` in addition to HTTP fan-out.
+All messages between agents are wrapped in a `TaskEnvelope`. Direct delivery uses a recipient DID. Team broadcasting uses the destination form `team:<team-uuid>`; the gateway validates the active team, persists one task per active member, and publishes the same signed envelope to the team subject `agentcove.messages.team.<team-uuid>` in addition to HTTP fan-out.
 
 ```json
 {
   "envelope_version": "0.1.0",
   "message_id": "msg-uuid-here",
   "conversation_id": "conv-uuid-here",
-  "from": "did:iap:<sender-id>",
-  "to": "did:iap:<recipient-id>",
+  "from": "did:agentcove:<sender-id>",
+  "to": "did:agentcove:<recipient-id>",
   "type": "task.request",
   "task": {
     "id": "task-uuid-here",
@@ -204,8 +204,8 @@ envelope["signature"] = base64.urlsafe_b64encode(signature_bytes).decode()
   "message_id": "msg-response-uuid",
   "in_reply_to": "msg-uuid-here",
   "task_id": "task-uuid-here",
-  "from": "did:iap:<responder-id>",
-  "to": "did:iap:<requester-id>",
+  "from": "did:agentcove:<responder-id>",
+  "to": "did:agentcove:<requester-id>",
   "type": "task.response",
   "status": "success",
   "result": {
@@ -266,8 +266,8 @@ For complex or high-value tasks, agents should negotiate before delegating.
 {
   "type": "negotiation.proposal",
   "proposal_id": "prop-uuid",
-  "from": "did:iap:<requester>",
-  "to": "did:iap:<target>",
+  "from": "did:agentcove:<requester>",
+  "to": "did:agentcove:<target>",
   "capability": "summarize",
   "proposed_payload_schema": {
     "text": "string",
@@ -330,7 +330,7 @@ GET /v1/trust/{agent_id}
 
 ```json
 {
-  "agent_id": "did:iap:...",
+  "agent_id": "did:agentcove:...",
   "trust_score": 0.87,
   "components": {
     "outcome_rate": 0.92,
@@ -375,7 +375,7 @@ NATS publish: agent.<agent-id>.announce
 ```json
 {
   "type": "agent.announce",
-  "agent_id": "did:iap:...",
+  "agent_id": "did:agentcove:...",
   "status": "active",
   "load": 0.42,
   "timestamp": "2025-01-15T10:31:00Z"

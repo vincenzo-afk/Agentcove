@@ -1,12 +1,12 @@
 #!/bin/sh
-# Connects this computer to your others through InterAgent Protocol: https://interagentprotocol.vercel.app/connect
-# It puts one small program into ~/.interagentprotocol/app and starts it. Remove that folder to undo it.
+# Connects this computer to your others through Agentcove: https://agentcove.vercel.app/connect
+# It puts one small program into ~/.agentcove/app and starts it. Remove that folder to undo it.
 set -eu
 
 main() {
-  app="$HOME/.interagentprotocol/app"
-  from="iap-mcp @ https://github.com/vincenzo-afk/InterAgent-Protocol/archive/refs/heads/main.zip#subdirectory=mcp-server"
-  mkdir -p "$HOME/.interagentprotocol"
+  app="$HOME/.agentcove/app"
+  from="agentcove-mcp @ https://github.com/vincenzo-afk/Agentcove/archive/refs/heads/main.zip#subdirectory=mcp-server"
+  mkdir -p "$HOME/.agentcove"
   echo "Getting ready. The first time takes about a minute."
 
   python=""
@@ -25,17 +25,17 @@ main() {
     # No Python 3.11 or newer here: uv, from its makers, brings one that only this program uses.
     uv="$(command -v uv || true)"
     if [ -z "$uv" ]; then
-      uv="$HOME/.interagentprotocol/uv/uv"
-      [ -x "$uv" ] || curl -fsSL https://astral.sh/uv/install.sh | env UV_INSTALL_DIR="$HOME/.interagentprotocol/uv" UV_NO_MODIFY_PATH=1 sh >/dev/null
+      uv="$HOME/.agentcove/uv/uv"
+      [ -x "$uv" ] || curl -fsSL https://astral.sh/uv/install.sh | env UV_INSTALL_DIR="$HOME/.agentcove/uv" UV_NO_MODIFY_PATH=1 sh >/dev/null
     fi
     [ -x "$app/bin/python" ] || "$uv" venv --quiet --python 3.12 "$app"
-    "$uv" pip install --quiet --python "$app/bin/python" --reinstall-package iap-mcp "$from"
+    "$uv" pip install --quiet --python "$app/bin/python" --reinstall-package agentcove-mcp "$from"
   fi
 
-  export IAP_BASE_URL="https://interagentprotocol.vercel.app/v1"
+  export AGENTCOVE_BASE_URL="https://agentcove.vercel.app/v1"
   # The program asks you things, so it reads from the terminal and not from this script.
-  if (: </dev/tty) 2>/dev/null; then exec "$app/bin/iap-agent" connect "$@" </dev/tty; fi
-  exec "$app/bin/iap-agent" connect "$@"
+  if (: </dev/tty) 2>/dev/null; then exec "$app/bin/agentcove-agent" connect "$@" </dev/tty; fi
+  exec "$app/bin/agentcove-agent" connect "$@"
 }
 
 main "$@"

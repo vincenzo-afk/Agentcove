@@ -4,7 +4,7 @@ import { Unavailable } from "@/components/catalogue/Unavailable";
 import { getQuality } from "@/lib/catalogue";
 
 export const metadata: Metadata = {
-  title: "Catalogue quality — InterAgent Protocol",
+  title: "Catalogue quality — Agentcove",
   description: "How complete, current and verified the catalogue is, counted from the data itself.",
   alternates: { canonical: "/explore/quality" },
 };
