@@ -56,7 +56,8 @@ SOURCES = (OWN, "gitskills", "skills-2m", "mcptoplist", "huggingface-spaces", "h
            "verda", "ibm-cloud", "exoscale", "oracle-cloud", "runpod", "cudo", "ovhcloud",
            "spack", "scoop", "nixpkgs", "opentelemetry", "elastic", "macports", "metacpan", "clojars",
            "debian", "alpine", "arduino", "guix", "vcpkg", "raycast", "chocolatey", "google-cloud", "upcloud", "thunder-compute",
-           "power-platform", "datadog", "new-relic", "coreweave", "crusoe", "nebius", "digitalocean", "lambda", "hyperstack", "alibaba-cloud")  # only add at the end: files hold the place in this list
+           "power-platform", "datadog", "new-relic", "coreweave", "crusoe", "nebius", "digitalocean", "lambda", "hyperstack", "alibaba-cloud",
+           "prime-environments", "llama-hub", "langchain-docs", "langfuse", "mlflow", "promptfoo", "nuclei", "tencent-cloud", "huawei-cloud", "baseten", "hf-endpoints")  # only add at the end: files hold the place in this list
 # Not read any more, as their terms or robots.txt ask for: ngc, snapcraft, metacpan and chocolatey. They keep their place.
 # Collections with a page for every entry; the entry carries its site, repository, licence and price.
 PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmcp.org/{}", "allagents": "https://allagents.app/agent/{}",
@@ -97,7 +98,18 @@ PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmc
          "digitalocean": "https://docs.digitalocean.com/products/droplets/details/features/", "lambda": "https://docs.lambda.com/products/instances/",
          "hyperstack": "https://docs.hyperstack.cloud/docs/hardware/flavors/", "alibaba-cloud": "https://www.alibabacloud.com/help/en/ecs/user-guide/gpu-accelerated-compute-optimized-and-vgpu-accelerated-instance-families-1",
          "google-cloud": "https://cloud.google.com/compute/docs/accelerator-optimized-machines",
-         "upcloud": "https://upcloud.com/pricing/", "thunder-compute": "https://www.thundercompute.com/pricing"}
+         "upcloud": "https://upcloud.com/pricing/", "thunder-compute": "https://www.thundercompute.com/pricing",
+         "prime-environments": "https://github.com/PrimeIntellect-ai/community-environments/tree/main/environments/{}",
+         "llama-hub": "https://pypi.org/project/{}/",
+         "langchain-docs": "https://docs.langchain.com/oss/python/integrations/{}",
+         "langfuse": "https://langfuse.com/integrations/{}",
+         "mlflow": "https://mlflow.org/docs/latest/genai/tracing/integrations/listing/{}",
+         "promptfoo": "https://www.promptfoo.dev/docs/red-team/plugins/{}/",
+         "nuclei": "https://github.com/projectdiscovery/nuclei-templates/blob/main/http/{}.yaml",
+         "tencent-cloud": "https://www.tencentcloud.com/document/product/560/19701",
+         "huawei-cloud": "https://support.huaweicloud.com/intl/en-us/productdesc-ecs/ecs_01_0045.html",
+         "baseten": "https://docs.baseten.co/deployment/resources",
+         "hf-endpoints": "https://huggingface.co/docs/inference-endpoints/pricing"}
 KINDS = tuple(sorted(BY_SLUG))
 Row = tuple[str, str, int, str, str, str | None, str, tuple[str | None, ...]]  # kind, source, count, name, ref, publisher, summary, more
 SEP = "\x1f"
