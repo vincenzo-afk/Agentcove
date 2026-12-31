@@ -58,7 +58,8 @@ export interface MarketplaceSearchFilters {
   max_latency_p95_ms?: number;
 }
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL || "http://localhost:8000/v1";
+// Pages made on the server ask the API directly; the browser asks through the public address.
+const BASE_URL = (typeof window === "undefined" ? process.env.API_BASE_URL : process.env.NEXT_PUBLIC_API_BASE_URL) || process.env.API_BASE_URL || "http://localhost:8000/v1";
 
 function authHeaders(token: string | null): Record<string, string> {
   const headers: Record<string, string> = {

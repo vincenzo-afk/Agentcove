@@ -7,8 +7,8 @@ import { API_BASE_URL } from "@/lib/hub";
 
 /** Joins a computer: one command there, one click in its browser. */
 const COMPUTERS: [string, string, string][] = [
-  ["Mac or Linux", "Open the app called Terminal (on a Mac: press Command and Space, type Terminal), paste this line and press Enter.", "curl -fsSL https://agentcove.vercel.app/connect.sh | sh"],
-  ["Windows", "Open the app called PowerShell (press the Windows key and type PowerShell), paste this line and press Enter.", "irm https://agentcove.vercel.app/connect.ps1 | iex"],
+  ["Mac or Linux", "Open the app called Terminal (on a Mac: press Command and Space, type Terminal), paste this line and press Enter.", "curl -fsSL https://agentcove.dpdns.org/connect.sh | sh"],
+  ["Windows", "Open the app called PowerShell (press the Windows key and type PowerShell), paste this line and press Enter.", "irm https://agentcove.dpdns.org/connect.ps1 | iex"],
 ];
 const INSTALL = 'pip install "git+https://github.com/vincenzo-afk/Agentcove#subdirectory=mcp-server"';
 

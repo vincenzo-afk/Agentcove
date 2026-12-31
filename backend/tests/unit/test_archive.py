@@ -277,3 +277,11 @@ def test_files_from_before_the_vocabularies_still_open(small):
     db.close()
     archive.reset()
     assert archive.page("skills", "", 0, 1)[1][0]["name"] == "review-0"
+
+
+def test_every_entry_says_something_about_its_price():
+    from app.catalogue.archive import SOURCES, _record, pack
+
+    for number, source in enumerate(SOURCES):
+        ref = "owner/market#plugin" if source == "plugins-atlas" else "owner/name/folder"
+        assert _record((0, 1, number, 3, pack("A name", ref, "maker", "What it does")), "skills")["pricing"], source

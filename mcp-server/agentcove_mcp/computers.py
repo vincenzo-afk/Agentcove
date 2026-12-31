@@ -35,7 +35,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from .identity import KeyStore, StoredAgent, build_manifest, private_key_pem, public_key_string, registration_proof, slugify
 
-LIVE = "https://agentcove.vercel.app/v1"
+LIVE = "https://agentcove.dpdns.org/v1"
 CAPABILITIES = [{"name": "hello", "description": "Says which computer this is"}, {"name": "do-task", "description": "Does a job written in plain words"}]
 MOST_WORDS, MOST_BACK = 20_000, 60_000
 CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]")  # could hide part of a job in the terminal

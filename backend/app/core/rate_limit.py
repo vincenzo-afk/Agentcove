@@ -194,7 +194,7 @@ def caller_address(request: Request) -> str | None:
     secret, headers = get_settings().oan_site_secret, request.headers
     if secret and (visitor := headers.get("X-Agentcove-Visitor")) and hmac.compare_digest(headers.get("X-Agentcove-Site", "").encode(), secret.encode()):
         return visitor[:64]
-    if get_settings().serverless and (seen := headers.get("X-Vercel-Forwarded-For")):  # Vercel sets this itself; what a caller sends under this name is dropped
+    if (name := get_settings().address_header) and (seen := headers.get(name)):
         return seen.split(",")[0].strip()[:64]
     return request.client.host if request.client else None
 
@@ -269,7 +269,9 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 if person := said_yes(token):
                     return f"person:{person['sub']}"
         # Fall back to IP
-        return caller_address(request)
+        who = caller_address(request)
+        # Pages of the site are read for all visitors together: one limit for them would close the site when it is busy.
+        return None if who and who == get_settings().own_address and request.method in ("GET", "HEAD") else who
 
     @staticmethod
     def _bucket(request: Request) -> str:

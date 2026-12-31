@@ -103,7 +103,7 @@ export function popularityText(r: Card): string | null {
 export function ResourceCard({ r }: { r: Card }) {
   const pop = popularityText(r);
   const facts = [
-    ...(r.pricing !== "unknown" ? [CARD_FACTS[r.pricing] ?? heading(r.pricing)] : []),
+    ...(r.pricing && r.pricing !== "unknown" ? [CARD_FACTS[r.pricing] ?? heading(r.pricing)] : []),
     ...(r.license_class && r.license_class !== "unknown" ? [CARD_FACTS[r.license_class] ?? heading(r.license_class)] : []),
     ...highlight(r.attributes),
   ].slice(0, 4);

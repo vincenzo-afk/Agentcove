@@ -47,7 +47,7 @@ function Friends() {
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     const r = await authed("profile", "/friends");
-    if (!r.ok) throw new Error(r.status === 404 ? "Friends work on agentcove.vercel.app, not in this preview." : await said(r));
+    if (!r.ok) throw new Error(r.status === 404 ? "Friends work on agentcove.dpdns.org, not in this preview." : await said(r));
     setAll(await r.json());
   }, []);
   useEffect(() => {

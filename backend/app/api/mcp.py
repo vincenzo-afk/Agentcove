@@ -58,7 +58,8 @@ class Api:
         self.site = get_settings().site_url.rstrip("/")
 
     async def __call__(self, method: str, path: str, *, mine: bool = False, **more: Any) -> Any:
-        headers = {"X-Vercel-Forwarded-For": self.address}  # so that limits count the caller; read only where Vercel sets it
+        name = get_settings().address_header
+        headers = {name: self.address} if name else {}  # so that limits count the caller
         if mine:
             if not self.key.lower().startswith("bearer "):
                 raise Failed(f"This needs the user's key. Ask them to sign in at {self.site}/account, make one under AI keys and put it into the "

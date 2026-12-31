@@ -68,16 +68,23 @@ def test_counts_start_again_and_do_not_pile_up(monkeypatch):
     assert len(rate_limit._here) <= 10
 
 
-@pytest.mark.parametrize(("headers", "serverless", "expected"), [
+@pytest.mark.parametrize(("headers", "known", "expected"), [
     ({}, True, "9.9.9.9"),
     ({"X-Vercel-Forwarded-For": "1.2.3.4"}, True, "1.2.3.4"),
     ({"X-Vercel-Forwarded-For": "1.2.3.4"}, False, "9.9.9.9"),  # elsewhere anyone could write it
     ({"X-Agentcove-Visitor": "5.5.5.5", "X-Agentcove-Site": "right"}, True, "5.5.5.5"),
     ({"X-Agentcove-Visitor": "5.5.5.5", "X-Agentcove-Site": "wrong"}, False, "9.9.9.9"),
 ])
-def test_who_is_calling(monkeypatch, headers, serverless, expected):
-    monkeypatch.setattr(rate_limit, "get_settings", lambda: SimpleNamespace(oan_site_secret="right", serverless=serverless))
+def test_who_is_calling(monkeypatch, headers, known, expected):
+    monkeypatch.setattr(rate_limit, "get_settings", lambda: SimpleNamespace(oan_site_secret="right", address_header="X-Vercel-Forwarded-For" if known else ""))
     assert rate_limit.caller_address(SimpleNamespace(headers=headers, client=SimpleNamespace(host="9.9.9.9"))) == expected
+
+
+@pytest.mark.parametrize(("own", "method", "expected"), [("127.0.0.1", "GET", None), ("127.0.0.1", "POST", "127.0.0.1"), ("", "GET", "127.0.0.1")])
+def test_pages_of_the_site_do_not_share_one_limit(monkeypatch, own, method, expected):
+    monkeypatch.setattr(rate_limit, "get_settings", lambda: SimpleNamespace(oan_site_secret="", address_header="", own_address=own))
+    asked = SimpleNamespace(headers={}, method=method, client=SimpleNamespace(host="127.0.0.1"))
+    assert rate_limit.RateLimitMiddleware._get_client_id(None, asked) == expected
 
 
 async def test_one_failing_step_does_not_stop_the_others(monkeypatch):

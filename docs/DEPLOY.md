@@ -1,6 +1,6 @@
 # Put it online
 
-Two ways: Vercel with a free database, described here, or your own machines with [Docker](../infra/docker) or [Kubernetes](../infra/k8s/README.md).
+Three ways: for free on [Cloudflare and Render](CLOUDFLARE.md), which is how the public site runs; Vercel with a free database, described here; or your own machines with [Docker](../infra/docker) or [Kubernetes](../infra/k8s/README.md).
 
 [vercel.json](../vercel.json) puts the website and the server in one project under one address: `/v1/…` goes to the server, everything else to the website. This uses Vercel Services, which are in beta.
 

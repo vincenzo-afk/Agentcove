@@ -1,0 +1,152 @@
+name: Cloudflare
+
+# Builds the website, tries it with what the free plans allow, and on main puts it online: the server on Render, then the
+# Worker in front of it on Cloudflare. That waits until the repository has the variables and secrets in docs/CLOUDFLARE.md.
+on:
+  push:
+    branches: [main]
+    paths: [frontend/**, backend/**, infra/render/**, .github/workflows/cloudflare.yml]
+  pull_request:
+    paths: [frontend/**, backend/**, infra/render/**, .github/workflows/cloudflare.yml]
+  workflow_run: # a new search file is taken along with the next start
+    workflows: [Archive]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  WRANGLER_SEND_METRICS: "false"
+  WRANGLER: wrangler@4.177.0
+
+jobs:
+  site:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write # the built website is kept in the release "site", where Render takes it from
+    env:
+      SITE: ${{ github.event_name == 'pull_request' && 'http://localhost:8787' || vars.SITE_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - run: npm install -g pnpm@11.21.0
+      - name: Packages and the API, side by side
+        run: |
+          (cd frontend && pnpm install --frozen-lockfile) & a=$!
+          docker build -q --target api -t api -f infra/render/Dockerfile . & b=$!
+          wait $a; wait $b
+      - name: Build the website
+        env:
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
+          API_BASE_URL: http://127.0.0.1:8001/v1
+        run: |
+          docker run -d --name api -p 127.0.0.1:8001:8001 api uvicorn app.serve:app --host 0.0.0.0 --port 8001 --no-access-log
+          curl -sf --retry 60 --retry-delay 1 --retry-all-errors -o /dev/null $API_BASE_URL/catalogue/categories
+          cd frontend
+          NEXT_PUBLIC_SITE_URL=$SITE NEXT_PUBLIC_API_BASE_URL=$SITE/v1 pnpm build
+          docker rm -f api > /dev/null
+          test -f .next/standalone/server.js
+          cp -r .next/static .next/standalone/.next/static
+          cp -r public .next/standalone/public
+          mkdir -p .cloudflare/files/_next /tmp/site
+          cp -r .next/static .cloudflare/files/_next/static
+          cp -r public/. cloudflare/_headers .cloudflare/files/
+          tar -czf /tmp/site/site.tar.gz -C .next/standalone .
+          ls -l /tmp/site
+      - name: Run it with as little as Render's free plan has
+        run: |
+          python3 -m http.server 9000 --bind 127.0.0.1 -d /tmp/site > /dev/null 2>&1 &
+          docker build -q --network host --build-arg SITE=http://127.0.0.1:9000/site.tar.gz -t agentcove -f infra/render/Dockerfile .
+          docker image inspect agentcove --format 'image: {{.Size}} bytes'
+          docker network create try
+          docker run -d --name db --network try -e POSTGRES_USER=agentcove -e POSTGRES_PASSWORD=agentcove pgvector/pgvector:pg16
+          until docker exec db pg_isready -h 127.0.0.1 -U agentcove; do sleep 1; done
+          openssl genrsa -out /tmp/private.pem 2048; openssl rsa -in /tmp/private.pem -pubout -out /tmp/public.pem
+          export DATABASE_URL=postgresql://agentcove:agentcove@db:5432/agentcove JWT_PRIVATE_KEY_PEM="$(cat /tmp/private.pem)" JWT_PUBLIC_KEY_PEM="$(cat /tmp/public.pem)"
+          docker run --rm --network try -e DATABASE_URL agentcove alembic upgrade head 2>&1 | tail -2
+          docker run -d --name server --network try --cpus 0.1 --memory 512m --memory-swap 512m -p 8000:8000 -e PORT=8000 \
+            -e DATABASE_URL -e JWT_PRIVATE_KEY_PEM -e JWT_PUBLIC_KEY_PEM -e OAN_SITE_SECRET=try -e CRON_SECRET=try -e SITE_URL=http://localhost:8787 agentcove
+          t=$SECONDS; until curl -sf -m 60 -o /dev/null localhost:8000/well; do [ $((SECONDS-t)) -lt 500 ] || { docker logs server; exit 1; }; sleep 1; done
+          echo "answered after $((SECONDS-t))s"
+          [ "$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/)" = 403 ] # nobody gets past Cloudflare
+          [ "$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/v1/catalogue/categories -H 'X-Agentcove-Site: guess')" = 403 ]
+      - name: Visit it through the Worker
+        working-directory: frontend
+        run: |
+          nohup npx --yes $WRANGLER dev --port 8787 --var SERVER:http://localhost:8000 --var OAN_SITE_SECRET:try --var CRON_SECRET:try > /tmp/dev.log 2>&1 &
+          here=http://localhost:8787
+          for i in $(seq 1 60); do curl -sf -m 30 -o /dev/null $here/connect.sh && break || sleep 2; done
+          bad=0
+          for p in / /explore/compute /explore/memory "/explore?q=voice+agent" /connect /published /llms.txt /robots.txt /manifest.webmanifest /sitemap.xml "/v1/catalogue/resources?q=mcp" "/v1/catalogue/resources?q=google+cloud+a100"; do
+            for turn in 1 2; do said=$(curl -s --compressed -m 120 -o /tmp/page -w '%{http_code} %{time_total}s %{size_download}' "$here$p"); echo "$said $p"; done
+            case "$said" in 200*) ;; *) bad=1; head -c 400 /tmp/page;; esac
+          done
+          n=$(curl -s --compressed $here/explore/memory | grep -o '/r/[a-z0-9-]*' | sort -u | wc -l)
+          echo "links to listings on a list: $n"; [ "$n" -ge 10 ] || bad=1
+          css=$(curl -s --compressed $here/ | grep -o '/_next/static/[^"]*\.css' | head -1)
+          curl -sI "$here$css" | tee /dev/stderr | grep -qi 'immutable' || bad=1
+          curl -sI $here/ | grep -i "content-security-policy" | cut -c1-80 || bad=1
+          for p in "/v1/profiles/me 401" "/v1/internal/run-due 404" "/nothing-here 404"; do
+            set -- $p; code=$(curl -s -m 60 -o /dev/null -w '%{http_code}' "$here$1"); echo "$code $1 (should be $2)"; [ "$code" = "$2" ] || bad=1
+          done
+          code=$(curl -s -m 200 -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer try' $here/v1/internal/run-due); echo "$code the timer's work"; [ "$code" = 200 ] || bad=1
+          # Ten visitors at once.
+          for i in $(seq 1 10); do curl -s -m 120 -o /dev/null -w '%{http_code} %{time_total}s at once\n' "$here/explore?q=agent$i" & done; wait $(jobs -p | tail -10)
+          # The free plan allows about 10 ms of CPU for each request.
+          ticks() { cat $(pgrep workerd | sed 's#.*#/proc/&/stat#') | awk '{s+=$14+$15} END {print s}'; }
+          before=$(ticks); for i in $(seq 1 100); do curl -s -o /dev/null $here/v1/catalogue/categories; done
+          echo "CPU of the Worker for one request, at most: $(( ($(ticks)-before)*10/100 )) ms"
+          docker stats --no-stream --format 'memory {{.MemUsage}}' server
+          docker inspect server --format 'running {{.State.Running}}, out of memory {{.State.OOMKilled}}' | tee /dev/stderr | grep -q 'running true, out of memory false' || bad=1
+          docker logs server 2>&1 | grep -v 'Connection refused' | tail -30
+          if docker logs server 2>&1 | grep -q '⨯\|Traceback'; then echo 'a page or the API failed'; bad=1; fi
+          tail -15 /tmp/dev.log
+          exit $bad
+      - name: Keep the website for Render
+        if: github.event_name != 'pull_request' && vars.SITE_URL != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The files of the last website stay for those who have one of its pages open.
+          if gh release download site -p site.tar.gz -D /tmp/last; then
+            mkdir /tmp/last/site && tar -xzf /tmp/last/site.tar.gz -C /tmp/last/site ./.next/static && cp -rn /tmp/last/site/.next/static/. frontend/.cloudflare/files/_next/static/ || true
+          else
+            gh release create site --prerelease --latest=false --target "$GITHUB_SHA" -t Site -n "The built website, for the server. Made by the Cloudflare workflow."
+          fi
+          gh release upload site /tmp/site/site.tar.gz --clobber
+      - name: Put the server online
+        if: github.event_name != 'pull_request' && vars.RENDER_SERVICE_ID != ''
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          SERVICE: ${{ vars.RENDER_SERVICE_ID }}
+        run: |
+          render() { curl -sf --retry 5 --retry-all-errors -H "Authorization: Bearer $RENDER_API_KEY" -H 'Content-Type: application/json' "https://api.render.com/v1/services/$SERVICE/deploys$1" "${@:2}"; }
+          id=$(render "" -d '{"clearCache":"clear"}' | jq -r .id)
+          for i in $(seq 1 120); do
+            status=$(render "/$id" | jq -r .status)
+            case $status in
+              live) echo live; exit 0;;
+              *failed|canceled|deactivated) echo "$status"; exit 1;;
+            esac
+            sleep 15
+          done
+          echo "still $status"; exit 1
+      - name: Put the Worker online
+        if: github.event_name != 'pull_request' && vars.RENDER_SERVICE_ID != ''
+        working-directory: frontend
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes $WRANGLER deploy --var "SERVER:${{ vars.SERVER_URL }}"
+          sleep 20
+          for p in / /explore/compute "/v1/catalogue/resources?q=mcp"; do curl -sf --retry 5 --retry-all-errors -m 90 -o /dev/null -w "%{http_code} %{time_total}s $p\n" "$SITE$p"; done

@@ -4,7 +4,7 @@
 
 > The protocol and infrastructure layer for interoperable AI-agent networks.
 
-**[Open the site: agentcove.vercel.app](https://agentcove.vercel.app)**
+**[Open the site: agentcove.dpdns.org](https://agentcove.dpdns.org)**
 
 [![CI](https://github.com/vincenzo-afk/Agentcove/actions/workflows/ci.yml/badge.svg)](https://github.com/vincenzo-afk/Agentcove/actions/workflows/ci.yml)
 [![Security Scan](https://github.com/vincenzo-afk/Agentcove/actions/workflows/security.yml/badge.svg)](https://github.com/vincenzo-afk/Agentcove/actions/workflows/security.yml)
@@ -164,8 +164,8 @@ Then ask: *"Add this project's GitHub link to my Agentcove page."* The AI shows 
 Run this on each computer and click Connect on the page it opens. The page and the window show the same code.
 
 ```bash
-curl -fsSL https://agentcove.vercel.app/connect.sh | sh          # Mac, Linux
-irm https://agentcove.vercel.app/connect.ps1 | iex               # Windows, in PowerShell
+curl -fsSL https://agentcove.dpdns.org/connect.sh | sh          # Mac, Linux
+irm https://agentcove.dpdns.org/connect.ps1 | iex               # Windows, in PowerShell
 ```
 
 Then they give each other jobs: `agentcove-agent tell mac "Which macOS version is this?"`. The AI app there (Grok, Claude Code, Codex or

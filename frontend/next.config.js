@@ -45,8 +45,8 @@ const nextConfig = {
     // The addresses from before the project was renamed. What a browser kept there (saved lists, messages) stays reachable.
     {
       source: "/:path((?!api/|_next/|saved|chat|sw\\.js).*)",
-      has: [{ type: "host", value: "(?:openagentnet|interagentprotocol)\\.vercel\\.app" }],
-      destination: "https://agentcove.vercel.app/:path",
+      has: [{ type: "host", value: "(?:openagentnet|interagentprotocol|agentcove)\\.vercel\\.app" }],
+      destination: "https://agentcove.dpdns.org/:path",
       permanent: false,
     },
     { source: "/people", destination: "/published", permanent: true },
