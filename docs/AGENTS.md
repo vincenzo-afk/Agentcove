@@ -126,7 +126,7 @@ print(f"Agent ID: {identity.agent_id}")
 ```python
 from agentcove import AgentcoveClient
 
-client = AgentcoveClient(registry_url="https://agentcove.agentcove.workers.dev")
+client = AgentcoveClient(registry_url="https://agentcove.dpdns.org")
 result = client.register(identity)
 print(f"Registered. Token: {result.api_token}")
 
@@ -242,7 +242,7 @@ registration_payload = {
 
 import httpx
 response = httpx.post(
-    "https://agentcove.agentcove.workers.dev/v1/agents/register",
+    "https://agentcove.dpdns.org/v1/agents/register",
     json=registration_payload
 )
 result = response.json()

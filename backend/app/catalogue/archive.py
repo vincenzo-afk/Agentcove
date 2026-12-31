@@ -444,7 +444,7 @@ def _record(row: tuple[int, int, int, int, bytes], kind: str, words: bytes = VOC
     name, ref, publisher, summary, *more = unpack(doc, words)
     source = SOURCES[source]
     rec: dict[str, Any] = {"slug": _slug(name, code), "name": name, "resource_type": kind, "categories": [kind], "summary": summary,
-                           "publisher": publisher or None, "source": source, "source_id": ref, "popularity": count, "information_status": "extracted"}
+                           "publisher": publisher or None, "source": source, "source_id": ref, "popularity": count, "information_status": "extracted", "pricing": "unknown"}
     if source == OWN:
         site, repo, rec["source"], rec["source_id"], rec["license"], rec["pricing"] = (x or None for x in (*more, *[""] * 6)[:6])
         rec |= {"website_url": site, "repo_url": repo, "pricing": rec["pricing"] or "unknown"}

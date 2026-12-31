@@ -317,6 +317,6 @@ def test_keys_from_before_the_rename_are_taken_along(tmp_path, monkeypatch, befo
     (old / f"{agent_id}.json").write_text(json.dumps({
         "agent_id": agent_id, "did": f"did:oan:{agent_id}", "name": "mac", "display_name": "Mac",
         "base_url": f"https://{host}.vercel.app/v1", "private_key_pem": "x"}))
-    found = KeyStore().find(None, "https://agentcove.agentcove.workers.dev/v1")
+    found = KeyStore().find(None, "https://agentcove.dpdns.org/v1")
     assert found and found.agent_id == agent_id
     assert (old / f"{agent_id}.json").exists()  # the running program may still read it

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Connects this computer to your others through Agentcove: https://agentcove.agentcove.workers.dev/connect
+# Connects this computer to your others through Agentcove: https://agentcove.dpdns.org/connect
 # It puts one small program into ~/.agentcove/app and starts it. Remove that folder to undo it.
 set -eu
 
@@ -32,7 +32,7 @@ main() {
     "$uv" pip install --quiet --python "$app/bin/python" --reinstall-package agentcove-mcp "$from"
   fi
 
-  export AGENTCOVE_BASE_URL="https://agentcove.agentcove.workers.dev/v1"
+  export AGENTCOVE_BASE_URL="https://agentcove.dpdns.org/v1"
   # The program asks you things, so it reads from the terminal and not from this script.
   if (: </dev/tty) 2>/dev/null; then exec "$app/bin/agentcove-agent" connect "$@" </dev/tty; fi
   exec "$app/bin/agentcove-agent" connect "$@"

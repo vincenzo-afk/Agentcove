@@ -87,17 +87,18 @@ jobs:
           for i in $(seq 1 60); do curl -sf -m 30 -o /dev/null $here/connect.sh && break || sleep 2; done
           bad=0
           for p in / /explore/compute /explore/memory "/explore?q=voice+agent" /connect /published /llms.txt /robots.txt /manifest.webmanifest /sitemap.xml "/v1/catalogue/resources?q=mcp" "/v1/catalogue/resources?q=google+cloud+a100"; do
-            for turn in 1 2; do said=$(curl -s -m 120 -o /tmp/page -w '%{http_code} %{time_total}s %{size_download}' "$here$p"); echo "$said $p"; done
+            for turn in 1 2; do said=$(curl -s --compressed -m 120 -o /tmp/page -w '%{http_code} %{time_total}s %{size_download}' "$here$p"); echo "$said $p"; done
             case "$said" in 200*) ;; *) bad=1; head -c 400 /tmp/page;; esac
           done
-          n=$(curl -s $here/explore/memory | grep -o '/r/[a-z0-9-]*' | sort -u | wc -l)
+          n=$(curl -s --compressed $here/explore/memory | grep -o '/r/[a-z0-9-]*' | sort -u | wc -l)
           echo "links to listings on a list: $n"; [ "$n" -ge 10 ] || bad=1
-          css=$(curl -s $here/ | grep -o '/_next/static/[^"]*\.css' | head -1)
+          css=$(curl -s --compressed $here/ | grep -o '/_next/static/[^"]*\.css' | head -1)
           curl -sI "$here$css" | tee /dev/stderr | grep -qi 'immutable' || bad=1
           curl -sI $here/ | grep -i "content-security-policy" | cut -c1-80 || bad=1
-          for p in "/v1/profiles/me 401" "/v1/internal/run-due 401" "/nothing-here 404"; do
+          for p in "/v1/profiles/me 401" "/v1/internal/run-due 404" "/nothing-here 404"; do
             set -- $p; code=$(curl -s -m 60 -o /dev/null -w '%{http_code}' "$here$1"); echo "$code $1 (should be $2)"; [ "$code" = "$2" ] || bad=1
           done
+          code=$(curl -s -m 200 -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer try' $here/v1/internal/run-due); echo "$code the timer's work"; [ "$code" = 200 ] || bad=1
           # Ten visitors at once.
           for i in $(seq 1 10); do curl -s -m 120 -o /dev/null -w '%{http_code} %{time_total}s at once\n' "$here/explore?q=agent$i" & done; wait $(jobs -p | tail -10)
           # The free plan allows about 10 ms of CPU for each request.
@@ -106,7 +107,8 @@ jobs:
           echo "CPU of the Worker for one request, at most: $(( ($(ticks)-before)*10/100 )) ms"
           docker stats --no-stream --format 'memory {{.MemUsage}}' server
           docker inspect server --format 'running {{.State.Running}}, out of memory {{.State.OOMKilled}}' | tee /dev/stderr | grep -q 'running true, out of memory false' || bad=1
-          docker logs server 2>&1 | tail -30
+          docker logs server 2>&1 | grep -v 'Connection refused' | tail -30
+          if docker logs server 2>&1 | grep -q '⨯\|Traceback'; then echo 'a page or the API failed'; bad=1; fi
           tail -15 /tmp/dev.log
           exit $bad
       - name: Keep the website for Render
