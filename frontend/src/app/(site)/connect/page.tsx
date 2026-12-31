@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { useEffect, useState } from "react";
 import { CopyButton, Reveal } from "@/components/site/Effects";
 import { API_BASE_URL } from "@/lib/hub";

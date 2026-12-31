@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { useState } from "react";
 import type { WheelData } from "@/lib/arena";
 import { dash, Mark } from "./Mark";

@@ -184,6 +184,36 @@ export function CountUp({ to, suffix = "" }: { to: number; suffix?: string }) {
   );
 }
 
+/** A number that is there from the start and runs up the last part when it comes into view. */
+export function Count({ of }: { of: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || reducedMotion()) return;
+    let raf = 0;
+    const show = (n: number) => (el.textContent = n.toLocaleString("en-GB"));
+    const stop = observeOnce(el, () => {
+      const start = performance.now();
+      const step = (t: number) => {
+        const p = Math.min(1, Math.max(0, (t - start) / 1100));
+        show(Math.round(of * (1 - 0.35 * Math.pow(1 - p, 4))));
+        if (p < 1) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    });
+    return () => {
+      stop();
+      cancelAnimationFrame(raf);
+      show(of);
+    };
+  }, [of]);
+  return (
+    <span ref={ref} style={{ fontVariantNumeric: "tabular-nums" }}>
+      {of.toLocaleString("en-GB")}
+    </span>
+  );
+}
+
 /** Interactive constellation of "agents" linking to each other and the cursor. */
 export function AgentField({ density = 1 }: { density?: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);

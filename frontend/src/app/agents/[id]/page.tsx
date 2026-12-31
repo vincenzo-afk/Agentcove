@@ -1,5 +1,5 @@
 import { AgentMessages } from "@/components/AgentMessages";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { notFound } from "next/navigation";
 import SendTaskForm from "@/components/SendTaskForm";
 import { fetchAgentDetail, fetchTrust, fetchTrustEvents } from "@/lib/api";

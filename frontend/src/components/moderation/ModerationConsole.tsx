@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { call, parseAttributes } from "@/lib/moderation";
 import { moveOldSignIns, signedIn, signIn, signOut } from "@/lib/session";

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { ChangeEvent, useState } from "react";
 import { shape, toggleSave, updateTracking, useTracking, type FollowKind, type SavedItem, type SaveKind } from "@/components/intel/Tracking";
 import { day } from "@/lib/intel";

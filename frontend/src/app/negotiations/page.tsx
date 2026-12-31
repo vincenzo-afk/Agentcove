@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 
 import { authed, moveOldSignIns, signedIn } from "@/lib/session";
 

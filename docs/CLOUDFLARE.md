@@ -15,7 +15,8 @@ Visitors only ever talk to Cloudflare. The server answers nobody who does not kn
   together (one service, all month). A service sleeps after 15 quiet minutes and takes about a minute to wake; the Worker's timer
   asks every ten minutes. Without a payment method nothing can be billed: past a limit the service stops until the next month.
   Render says free services are not meant for production.
-- Pages and lists that are the same for everybody are kept near the visitor for five minutes.
+- Pages and lists that are the same for everybody are kept near the visitor. A copy older than five minutes is still shown at once and
+  renewed behind the visitor's back; for a day it also stands in when the server does not answer.
 
 ## Setting it up
 

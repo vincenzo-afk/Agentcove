@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { Chips } from "@/components/intel/Pager";
 import { compareHref, money, score, type FullRow, type ModelCard, type OptionCounts, type Row, type Status, type TierId, type Track } from "@/lib/arena";
 import { day, type Search } from "@/lib/intel";

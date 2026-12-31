@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { notFound } from "next/navigation";
 import { ArenaTabs, Model, MODEL_FILTERS, ModelFilters, NotEvaluated, PICKS, setupText, Tier } from "@/components/arena/Bits";
 import { CostChart } from "@/components/arena/CostChart";

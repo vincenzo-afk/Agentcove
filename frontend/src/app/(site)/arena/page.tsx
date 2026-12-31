@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { ArenaTabs, NotEvaluated, StatusLine, Tier } from "@/components/arena/Bits";
 import { Unavailable } from "@/components/catalogue/Unavailable";
 import { getArena, score } from "@/lib/arena";

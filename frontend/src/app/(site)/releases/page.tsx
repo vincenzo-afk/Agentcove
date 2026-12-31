@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { FollowList } from "@/components/intel/FollowList";
 import type { Metadata } from "next";
 import { Unavailable } from "@/components/catalogue/Unavailable";

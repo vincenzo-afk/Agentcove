@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { FormEvent, useState } from "react";
 import { ask } from "@/lib/ask";
 import { ago, day } from "@/lib/intel";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { KindIcon } from "@/components/site/KindIcon";
 import { SaveButton } from "@/components/intel/Tracking";
 import { CARD_FACTS, oneOf, plainValue } from "@/lib/plain";

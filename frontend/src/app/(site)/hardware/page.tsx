@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { plainValue } from "@/lib/plain";
 import { Unavailable } from "@/components/catalogue/Unavailable";
 import { hardwareMatch, label, type HardwareMatch, type Params } from "@/lib/catalogue";

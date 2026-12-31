@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { PICTURE } from "@/lib/discovery";
 import { notFound } from "next/navigation";
 import { CopyButton } from "@/components/site/Effects";

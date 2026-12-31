@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { FormEvent, useEffect, useState } from "react";
 import { usePerson, PersonOnly } from "@/components/site/Person";
 import { Loader } from "@/components/site/Loader";

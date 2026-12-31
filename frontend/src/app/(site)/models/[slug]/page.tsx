@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { notFound } from "next/navigation";
 import { CompareLink, NotEvaluated, Score, setupText, Source, Tier } from "@/components/arena/Bits";
 import { Wheel } from "@/components/arena/Wheel";

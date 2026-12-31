@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { type Computer, Dot } from "@/components/profiles/Friends";
 import { MemberOnly } from "@/components/profiles/MyProfile";

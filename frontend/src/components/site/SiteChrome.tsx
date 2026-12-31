@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { ReactNode, useEffect, useRef, useState } from "react";
-import { useLook } from "@/lib/look";
+import { calm, useLook } from "@/lib/look";
 import { moveOldSignIns } from "@/lib/session";
 import { ScrollEffects } from "@/components/site/Effects";
 import { Farewell, InLight } from "@/components/site/Farewell";
@@ -255,6 +255,13 @@ export default function SiteChrome({ children, stars }: { children: ReactNode; s
     setAway(false);
   }, [path]);
   useEffect(() => void moveOldSignIns(), []);
+  // Another page comes in softly. Not the first one, which is there already.
+  const before = useRef(path);
+  useEffect(() => {
+    if (before.current === path) return;
+    before.current = path;
+    if (!calm()) document.getElementById("content")?.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 320, easing: "ease-out" });
+  }, [path]);
 
   return (
     <div className="s-root">

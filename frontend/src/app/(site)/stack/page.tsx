@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { ResourceCard } from "@/components/catalogue/ResourceCard";
 import { Unavailable } from "@/components/catalogue/Unavailable";
 import { getStack, type Params } from "@/lib/catalogue";

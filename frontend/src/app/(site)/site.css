@@ -6335,3 +6335,97 @@ html[data-theme="light"] .s-mark-glow { visibility: hidden; } /* a glow on white
 }
 .s-still p { margin: 0 0 0.8rem; }
 .s-still div { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+
+/* ---------- moving with the page ----------
+   Only where motion is wanted (data-motion comes from the script in the page), and only by the browser itself:
+   opacity, transform and clip-path, tied to the scroll position, so nothing runs while the page stands still. */
+.s-lit { color: inherit; }
+html[data-motion="full"] .s-action {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition: color 0.35s, border-color 0.35s, translate 0.45s var(--ease);
+}
+html[data-motion="full"] .s-action::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--white);
+  clip-path: circle(0 at 1.8rem calc(100% - 1.8rem));
+  transition: clip-path 0.55s var(--ease);
+}
+html[data-motion="full"] .s-action i {
+  display: inline-block;
+  transition: translate 0.35s var(--ease);
+}
+@media (hover: hover) {
+  html[data-motion="full"] .s-action:hover { background: var(--g1); translate: 0 -4px; }
+  html[data-motion="full"] .s-action:hover::before { clip-path: circle(150% at 1.8rem calc(100% - 1.8rem)); }
+  html[data-motion="full"] .s-action:hover i { translate: 0.5rem 0; }
+  html[data-motion="full"] .s-cat,
+  html[data-motion="full"] .s-res { transition: border-color 0.2s, background 0.2s, translate 0.45s var(--ease); }
+  html[data-motion="full"] .s-cat:hover,
+  html[data-motion="full"] .s-res:hover { translate: 0 -3px; }
+}
+html[data-motion="full"] :is(.s-action, .s-cat, .s-res):active { translate: 0 0; scale: 0.99; }
+
+@supports (animation-timeline: view()) {
+  /* Headings are uncovered from below. */
+  html[data-motion="full"] .s-section-head h2,
+  html[data-motion="full"] .s-shelf-head h2 {
+    animation: s-uncover linear both;
+    animation-timeline: view();
+    animation-range: entry 10% cover 28%;
+  }
+  /* The three steps: a line is drawn from one to the next. */
+  html[data-motion="full"] .s-how li { position: relative; }
+  html[data-motion="full"] .s-how li::before {
+    content: "";
+    position: absolute;
+    top: 1.2rem;
+    left: 3.2rem;
+    right: -1.7rem;
+    height: 1px;
+    background: var(--g5);
+    transform-origin: 0 50%;
+    animation: s-read linear both;
+    animation-timeline: view();
+    animation-range: cover 22% cover 48%;
+  }
+  html[data-motion="full"] .s-how li:last-child::before { right: 0; opacity: 0.4; }
+  html[data-motion="full"] .s-how li > span {
+    animation: s-ink-in linear both;
+    animation-timeline: view();
+    animation-range: cover 18% cover 34%;
+  }
+  /* The last question lights up while it is read. */
+  html[data-motion="full"] .s-lit {
+    color: transparent;
+    background: linear-gradient(90deg, var(--white) 50%, var(--g3) 60%) 100% 0 / 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    animation: s-light linear both;
+    animation-timeline: view();
+    animation-range: entry 40% cover 45%;
+  }
+  html[data-motion="full"] .s-footer-big {
+    animation: s-uncover linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 90%;
+  }
+}
+@keyframes s-uncover {
+  from { clip-path: inset(0 0 100% 0); transform: translateY(0.45em); }
+  to { clip-path: inset(-0.2em -0.2em -0.2em -0.2em); transform: none; }
+}
+@keyframes s-ink-in {
+  from { background: transparent; color: inherit; transform: scale(0.8); }
+  to { background: var(--white); color: var(--black); transform: none; }
+}
+@keyframes s-light {
+  to { background-position: 0 0; }
+}
+@media (max-width: 900px) {
+  html[data-motion="full"] .s-how li::before { display: none; } /* one below the other */
+}

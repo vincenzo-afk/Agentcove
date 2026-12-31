@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { ArenaTabs, Profile, Score, setupText, Tier } from "@/components/arena/Bits";
 import { Mark } from "@/components/arena/Mark";
 import { Wheel } from "@/components/arena/Wheel";

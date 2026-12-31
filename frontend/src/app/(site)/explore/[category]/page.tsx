@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PICTURE } from "@/lib/discovery";
 import { Suspense } from "react";
 import { FollowList } from "@/components/intel/FollowList";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { notFound } from "next/navigation";
 import { ActiveFilters, FacetPanel, Interpretation, Pagination, SortBar } from "@/components/catalogue/Facets";
 import { ClickTracker } from "@/components/catalogue/ClickTracker";

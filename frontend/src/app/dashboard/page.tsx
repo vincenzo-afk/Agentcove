@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { fetchAgents, fetchListings } from "@/lib/api";
 import NetworkGraph from "@/components/NetworkGraph";
 

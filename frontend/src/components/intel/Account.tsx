@@ -4,7 +4,7 @@
  * The account page: the sign-in itself, keys for a person's AI, and the digest by email. Clerk keeps the address,
  * the password and the keys; this site keeps only what somebody follows and how often they want to hear about it.
  */
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { useCallback, useEffect, useState } from "react";
 import { authed, signOut } from "@/lib/session";
 import { clerk } from "@/lib/clerk";

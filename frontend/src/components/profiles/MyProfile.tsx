@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { FormEvent, ReactNode, useCallback, useEffect, useState } from "react";
 import { EntryRow } from "@/components/profiles/Rows";
 import { topicName } from "@/lib/plain";

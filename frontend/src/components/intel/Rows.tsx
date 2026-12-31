@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import type { ReactNode } from "react";
 import { SaveButton } from "@/components/intel/Tracking";
 import { oneOf } from "@/lib/plain";
