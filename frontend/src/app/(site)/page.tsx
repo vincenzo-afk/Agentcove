@@ -10,6 +10,7 @@ import { AgentField, Count, Reveal, Scramble } from "@/components/site/Effects";
 import { Yours } from "@/components/site/Yours";
 import { getCategories, getExample, getHighlights, heading, SITE_URL } from "@/lib/catalogue";
 import { ABOUT, REPO } from "@/lib/discovery";
+import { orKeepLast } from "@/lib/lastGood";
 import { GOALS, oneOf, TOPICS, topicName } from "@/lib/plain";
 
 export const metadata = { alternates: { canonical: "/" } };
@@ -161,7 +162,8 @@ async function Shelves() {
 }
 
 export default async function Landing() {
-  const cats = await getCategories();
+  // All three at once. The sections further down get the same answers again without asking twice.
+  const [cats] = await orKeepLast(getCategories(), getExample(EXAMPLE), getHighlights());
   const everyone = Object.keys(TOPICS).filter((k) => !TOPICS[k].builders);
   const count = (slug: string) => cats?.categories.find((c) => c.slug === slug)?.count;
   return (

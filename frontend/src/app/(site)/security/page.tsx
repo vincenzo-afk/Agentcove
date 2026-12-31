@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "@/components/site/Link";
 import { Unavailable } from "@/components/catalogue/Unavailable";
 import { getSecurityFlagged } from "@/lib/intel";
+import { orKeepLast } from "@/lib/lastGood";
 
 export const metadata: Metadata = {
   title: "Security reports — Agentcove",
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default async function SecurityPage() {
-  const data = await getSecurityFlagged();
+  const [data] = await orKeepLast(getSecurityFlagged());
   if (!data) return <Unavailable />;
   return (
     <div className="s-page">

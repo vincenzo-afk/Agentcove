@@ -3,6 +3,7 @@ import Link from "@/components/site/Link";
 import { ArenaTabs, NotEvaluated, StatusLine, Tier } from "@/components/arena/Bits";
 import { Unavailable } from "@/components/catalogue/Unavailable";
 import { getArena, score } from "@/lib/arena";
+import { orKeepLast } from "@/lib/lastGood";
 import { day } from "@/lib/intel";
 
 export const metadata: Metadata = {
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ArenaPage() {
-  const data = await getArena();
+  const [data] = await orKeepLast(getArena());
   if (!data) return <Unavailable />;
   const { counts } = data;
   const families = [...new Set(data.categories.map((c) => c.family))];

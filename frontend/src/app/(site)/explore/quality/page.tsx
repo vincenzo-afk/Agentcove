@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "@/components/site/Link";
 import { Unavailable } from "@/components/catalogue/Unavailable";
 import { getQuality } from "@/lib/catalogue";
+import { orKeepLast } from "@/lib/lastGood";
 
 export const metadata: Metadata = {
   title: "Catalogue quality — Agentcove",
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 const pct = (v: number | null) => (v === null ? "—" : `${v}%`);
 
 export default async function QualityPage() {
-  const q = await getQuality();
+  const [q] = await orKeepLast(getQuality());
   if (!q) return <Unavailable />;
   const tiles: [string, string, string][] = [
     ["Resources", q.resources.toLocaleString("en-GB"), "Visible listings"],

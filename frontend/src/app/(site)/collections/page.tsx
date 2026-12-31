@@ -3,6 +3,7 @@ import Link from "@/components/site/Link";
 import { CollectionForm } from "@/components/catalogue/CollectionForm";
 import { Unavailable } from "@/components/catalogue/Unavailable";
 import { getCollections } from "@/lib/catalogue";
+import { orKeepLast } from "@/lib/lastGood";
 
 export const metadata: Metadata = {
   title: "Collections — Agentcove",
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default async function CollectionsPage() {
-  const data = await getCollections();
+  const [data] = await orKeepLast(getCollections());
   if (!data) return <Unavailable />;
   return (
     <div className="s-page">
