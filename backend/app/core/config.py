@@ -119,6 +119,9 @@ class Settings(BaseSettings):
     oan_site_secret: str = ""
     # Set by itself on Vercel: no loops in the background, few database connections.
     serverless: bool = bool(os.environ.get("VERCEL"))
+    # The header in which the network in front of this server says who asks. Only for hosts that write it themselves and
+    # drop what a caller sends under that name. "website" in it stands for our own pages.
+    address_header: str = "X-Vercel-Forwarded-For" if os.environ.get("VERCEL") else ""
 
     @field_validator("database_url", "database_url_unpooled")
     @classmethod

@@ -3,6 +3,9 @@
 allowBuilds:
   unrs-resolver: true
   sharp: true
+  # Only needed to build for Cloudflare.
+  esbuild: true
+  workerd: true
 minimumReleaseAgeExclude:
   - '@next/env@15.5.31'
   - '@next/eslint-plugin-next@15.5.31'

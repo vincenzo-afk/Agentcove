@@ -1,0 +1,99 @@
+name: Cloudflare
+
+# Builds the site for Cloudflare, tries it, and on main puts it online. The last part waits until the repository has the
+# variables CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_SITE_URL and the secret CLOUDFLARE_API_TOKEN. See docs/CLOUDFLARE.md.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: [frontend/**, backend/**, .github/workflows/cloudflare.yml]
+  workflow_run: # a new search file
+    workflows: [Archive]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  try:
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SITE: http://localhost:8787
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - run: npm install -g pnpm@11.21.0
+      - run: pnpm install --frozen-lockfile
+        working-directory: frontend
+      - name: Build the API and the website
+        run: |
+          docker build -q -t agentcove-api -f backend/cloudflare.Dockerfile backend & api=$!
+          (cd frontend && NEXT_PUBLIC_SITE_URL=$SITE API_BASE_URL=$SITE/v1 NEXT_PUBLIC_API_BASE_URL=$SITE/v1 pnpm exec opennextjs-cloudflare build)
+          wait $api
+          docker image inspect agentcove-api --format 'image: {{.Size}} bytes'
+      - name: Run the API with as little as Cloudflare's "basic" size has
+        run: |
+          docker run -d --name api --cpus 0.25 --memory 1g --memory-swap 1g -p 8000:8000 agentcove-api
+          for i in $(seq 1 120); do curl -sf -o /dev/null localhost:8000/v1/health && break || sleep 1; done
+          echo "answered after ${i}s"
+          for p in "catalogue/categories" "catalogue/resources?q=voice+agent" "catalogue/resources?q=google+cloud+a100" "catalogue/resources?category=memory&page=40" "catalogue/resources?q=mcp"; do
+            curl -s -o /dev/null -w "%{http_code} %{time_total}s $p\n" "localhost:8000/v1/$p"
+          done
+          docker stats --no-stream --format 'memory {{.MemUsage}} cpu {{.CPUPerc}}' api
+          docker inspect api --format 'out of memory: {{.State.OOMKilled}}' | tee /dev/stderr | grep -q false
+          docker rm -f api
+      - name: Run all of it as Cloudflare would
+        working-directory: frontend
+        run: |
+          nohup pnpm exec wrangler dev --port 8787 --var SITE_URL:$SITE --var "CORS_ORIGINS:[\"$SITE\"]" > /tmp/dev.log 2>&1 &
+          for i in $(seq 1 90); do [ "$(curl -s -m 30 -o /dev/null -w '%{http_code}' $SITE/v1/health)" = 200 ] && break || sleep 5; done
+          bad=0
+          for p in / /explore/compute /explore/memory "/search?q=voice+agent" /connect /llms.txt /robots.txt /manifest.webmanifest /v1/health "/v1/catalogue/resources?q=mcp"; do
+            for turn in 1 2; do said=$(curl -s -m 90 -o /tmp/page -w '%{http_code} %{time_total}s %{size_download}' "$SITE$p"); echo "$said $p"; done
+            case "$said" in 200*) ;; *) bad=1; head -c 400 /tmp/page;; esac
+          done
+          curl -s $SITE/explore/memory | grep -qi 'unavailable\|cannot be reached' && { echo "the page has no listings"; bad=1; }
+          tail -60 /tmp/dev.log
+          exit $bad
+
+  deploy:
+    if: >-
+      github.ref == 'refs/heads/main' && vars.CLOUDFLARE_SITE_URL != '' && github.event_name != 'pull_request'
+      && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SITE: ${{ vars.CLOUDFLARE_SITE_URL }}
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - run: npm install -g pnpm@11.21.0
+      - run: pnpm install --frozen-lockfile
+        working-directory: frontend
+      - run: NEXT_PUBLIC_SITE_URL=$SITE API_BASE_URL=$SITE/v1 NEXT_PUBLIC_API_BASE_URL=$SITE/v1 pnpm exec opennextjs-cloudflare build
+        working-directory: frontend
+      - run: pnpm exec wrangler deploy --var "SITE_URL:$SITE" --var "CORS_ORIGINS:[\"$SITE\"]" --var "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:$NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY"
+        working-directory: frontend
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: Is it there
+        run: |
+          for i in $(seq 1 40); do [ "$(curl -s -m 30 -o /dev/null -w '%{http_code}' $SITE/v1/health)" = 200 ] && break || sleep 10; done
+          for p in / /explore/compute "/v1/catalogue/resources?q=mcp"; do curl -sf -m 90 -o /dev/null -w "%{http_code} %{time_total}s $p\n" "$SITE$p"; done

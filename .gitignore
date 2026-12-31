@@ -40,6 +40,8 @@ htmlcov/
 # Node (frontend)
 node_modules/
 .next/
+.open-next/
+.wrangler/
 out/
 
 # Keys
