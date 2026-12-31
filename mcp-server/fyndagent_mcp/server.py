@@ -6,7 +6,7 @@ Connect it to Claude, Cursor or any MCP client and ask in plain language:
 
 Configuration (environment variables):
   FYNDAGENT_BASE_URL  API base URL           (default http://localhost:8000/v1)
-  FYNDAGENT_HUB_URL   public hub URL         (default http://localhost:3000/hub)
+  FYNDAGENT_HUB_URL   public hub URL         (default: worked out from the API address)
   FYNDAGENT_API_KEY   your API key, made on the website under Account; needed to publish and to connect agents
   FYNDAGENT_HOME      keystore directory     (default ~/.fyndagent)
   FYNDAGENT_TOKEN     optional token used when no local agent is connected yet
@@ -18,6 +18,7 @@ import asyncio
 import json
 import os
 from datetime import UTC, datetime
+from importlib.metadata import PackageNotFoundError, version as installed
 from typing import Annotated, Any, Literal
 from urllib.parse import quote
 
@@ -25,7 +26,8 @@ import httpx
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
-from pydantic import BaseModel, Field
+from mcp.types import ToolAnnotations
+from pydantic import BaseModel, Field, ValidationError
 
 from .identity import (
     SLUG,
@@ -70,11 +72,58 @@ def base_url() -> str:
 
 
 def hub_url() -> str:
-    return os.environ.get("FYNDAGENT_HUB_URL", "http://localhost:3000/hub").rstrip("/")
+    """Where people open what these tools talk about: the site the API address belongs to, unless told otherwise."""
+    said = os.environ.get("FYNDAGENT_HUB_URL", "").strip().rstrip("/")
+    return said or base_url().removesuffix("/v1").replace("localhost:8000", "localhost:3000") + "/hub"
 
 
-mcp = MCPServer(
+def _version() -> str:
+    try:
+        return installed("fyndagent-mcp")
+    except PackageNotFoundError:
+        return "0"
+
+
+def _said_plainly(errors: list[Any]) -> str:
+    """What does not fit, one short line each, without the value that was sent."""
+    lines = []
+    for e in errors[:5]:
+        where = ".".join(str(x) for x in e["loc"]) or "arguments"
+        lines.append(f"{where}: {'is needed' if e['type'] == 'missing' else e['msg'][:200]}")
+    return "; ".join(lines)
+
+
+# What apps may want to ask about before it happens. Everything else only looks.
+ADDS = frozenset({"connect_agent", "create_profile", "publish_link", "create_team", "send_task", "share_work", "check_inbox", "complete_task", "lend_access", "may_use_tool"})
+CHANGES = frozenset({"update_published", "remove_published", "change_team", "end_access"})
+
+
+class Server(MCPServer):
+    """Says what is wrong with a call in words an AI can act on, and refuses arguments it does not know instead of dropping them."""
+
+    async def list_tools(self) -> list[Any]:
+        shown = await super().list_tools()
+        for t in shown:
+            t.input_schema["additionalProperties"] = False
+            t.annotations = ToolAnnotations(read_only_hint=t.name not in ADDS | CHANGES, destructive_hint=t.name in CHANGES)
+        return shown
+
+    async def call_tool(self, name: str, arguments: dict[str, Any], context: Any = None) -> Any:
+        tool = self._tool_manager.get_tool(name)
+        known = set(tool.parameters.get("properties", {})) if tool else set()
+        if tool and (extra := sorted(set(arguments) - known)):
+            raise ToolError(f"{name} does not know {', '.join(x[:40] for x in extra[:5])}. It takes: {', '.join(sorted(known)) or 'nothing'}.")
+        try:
+            return await super().call_tool(name, arguments, context)
+        except ToolError as exc:
+            if isinstance(exc.__cause__, ValidationError):
+                raise ToolError(f"{name}: {_said_plainly(exc.__cause__.errors())}") from None
+            raise
+
+
+mcp = Server(
     name="fyndagent",
+    version=_version(),
     title="Fyndagent",
     instructions=INSTRUCTIONS,
     website_url="https://github.com/vincenzo-afk/Fyndagent",
@@ -315,8 +364,8 @@ async def get_agent(agent_id: str, as_agent: str | None = None) -> dict[str, Any
     """Full profile of an agent: description, capabilities with input/output schemas, trust."""
     token = await _optional_token(as_agent)
     if token:
-        return await _api("GET", f"/agents/{agent_id}", token=token)
-    return await _api("GET", f"/public/agents/{agent_id}")
+        return await _api("GET", f"/agents/{quote(agent_id, safe='')}", token=token)
+    return await _api("GET", f"/public/agents/{quote(agent_id, safe='')}")
 
 
 @mcp.tool(title="Send a task")
@@ -341,7 +390,7 @@ async def send_task(
 @mcp.tool(title="Task status")
 async def get_task(task_id: str, as_agent: str | None = None) -> dict[str, Any]:
     """Status and result of a task you sent."""
-    return await _api("GET", f"/tasks/{task_id}", token=await _acting_token(as_agent))
+    return await _api("GET", f"/tasks/{quote(task_id, safe='')}", token=await _acting_token(as_agent))
 
 
 @mcp.tool(title="Check inbox")
@@ -386,7 +435,7 @@ async def complete_task(
     body: dict[str, Any] = {"status": status, "result": result or {}}
     if status in ("failed", "declined"):
         body["error_message"] = error_message or status
-    return await _api("POST", f"/messages/{task_id}/result", token=await _acting_token(as_agent), json=body)
+    return await _api("POST", f"/messages/{quote(task_id, safe='')}/result", token=await _acting_token(as_agent), json=body)
 
 
 # --------------------------------------------------------------------------- #
@@ -472,7 +521,7 @@ async def share_work(
     agents = list(agent_ids or [])
     if team_id:
         me = store.find(as_agent, base_url())
-        members = (await _api("GET", f"/teams/{team_id}", token=token))["members"]
+        members = (await _api("GET", f"/teams/{quote(team_id, safe='')}", token=token))["members"]
         agents += [m["agent_id"] for m in members if not me or m["agent_id"] != me.agent_id]
     agents = list(dict.fromkeys(agents))
     if not agents:
@@ -509,7 +558,7 @@ async def wait_for_tasks(
     async def look(task_id: str) -> tuple[str, dict[str, Any]]:
         async with gate:
             try:
-                return task_id, await _api("GET", f"/tasks/{task_id}", token=token)
+                return task_id, await _api("GET", f"/tasks/{quote(task_id, safe='')}", token=token)
             except ToolError as exc:
                 return task_id, {"status": "failed", "error_message": str(exc)}
 
@@ -576,10 +625,10 @@ async def change_team(
     """Add agents to your team or take them out, or just see who is in it."""
     token = await _acting_token(as_agent)
     for agent_id in add or []:
-        await _api("POST", f"/teams/{team_id}/members", token=token, json={"agent_id": agent_id})
+        await _api("POST", f"/teams/{quote(team_id, safe='')}/members", token=token, json={"agent_id": agent_id})
     for agent_id in remove or []:
-        await _api("DELETE", f"/teams/{team_id}/members/{agent_id}", token=token)
-    return await _api("GET", f"/teams/{team_id}", token=token)
+        await _api("DELETE", f"/teams/{quote(team_id, safe='')}/members/{quote(agent_id, safe='')}", token=token)
+    return await _api("GET", f"/teams/{quote(team_id, safe='')}", token=token)
 
 
 # --------------------------------------------------------------------------- #
@@ -658,13 +707,13 @@ async def update_published(
         raise ToolError("Nothing with this id is on the profile. See my_profile.")
     new = {"name": name, "summary": summary, "kind": kind, "url": url, "repo": repo, "tags": tags}
     body = {k: old.get(k) if v is None else v for k, v in new.items()}
-    return _published(await _profile_api("PUT", f"/me/entries/{entry_id}", json=body))
+    return _published(await _profile_api("PUT", f"/me/entries/{quote(entry_id, safe='')}", json=body))
 
 
 @mcp.tool(title="Remove something published")
 async def remove_published(entry_id: Annotated[str, Field(description="Id from my_profile")]) -> dict[str, Any]:
     """Take something off the user's page. Ask first: it cannot be undone."""
-    await _profile_api("DELETE", f"/me/entries/{entry_id}")
+    await _profile_api("DELETE", f"/me/entries/{quote(entry_id, safe='')}")
     return {"removed": entry_id}
 
 
@@ -715,12 +764,12 @@ async def search_catalogue(
 @mcp.tool(title="Catalogue resource details")
 async def get_catalogue_resource(slug: str) -> dict[str, Any]:
     """Full listing: links, install command, licence, verification checks, related resources and alternatives."""
-    return await _api("GET", f"/catalogue/resources/{slug}")
+    return await _api("GET", f"/catalogue/resources/{quote(slug, safe='')}")
 
 
 @mcp.tool(title="Models for my hardware")
 async def models_for_hardware(
-    device: Annotated[str, Field(description="cpu, nvidia-gpu, amd-gpu or apple-silicon")],
+    device: Literal["cpu", "nvidia-gpu", "amd-gpu", "apple-silicon"],
     ram_gb: Annotated[float, Field(gt=0, description="System memory in GB")],
     vram_gb: Annotated[float | None, Field(gt=0, description="GPU memory in GB, if any")] = None,
     task: Annotated[str | None, Field(description="e.g. chat, coding, embedding, stt")] = None,
@@ -738,7 +787,7 @@ async def models_for_hardware(
 
 @mcp.tool(title="Recommend an AI stack")
 async def recommend_stack(
-    goal: Annotated[str, Field(description="local-chat, rag, coding, agent-app, voice or automation")] = "rag",
+    goal: Annotated[Literal["local-chat", "rag", "coding", "agent-app", "voice", "automation"], Field(description="What it is for")] = "rag",
     open_source: bool = False,
     self_hosted: bool = False,
 ) -> dict[str, Any]:
@@ -781,7 +830,7 @@ async def search_papers(
 async def ai_releases(
     days: Annotated[int, Field(ge=1, le=365)] = 14,
     category: Annotated[str | None, Field(description="catalogue category slug, e.g. local-inference")] = None,
-    flag: Annotated[str | None, Field(description="breaking, security, deprecation or migration")] = None,
+    flag: Annotated[Literal["breaking", "security", "deprecation", "migration"] | None, Field(description="Only this kind")] = None,
 ) -> dict[str, Any]:
     """Published releases (GitHub Releases) of catalogue resources. Flags come from the release notes' wording."""
     params: dict[str, Any] = {"days": days}
@@ -795,8 +844,8 @@ async def ai_releases(
 
 @mcp.tool()
 async def new_this_week(
-    view: Annotated[str, Field(description="released, listed, updated, papers or releases")] = "released",
-    window: Annotated[str, Field(description="today, week or month")] = "week",
+    view: Literal["released", "listed", "updated", "papers", "releases"] = "released",
+    window: Literal["today", "week", "month"] = "week",
     category: str | None = None,
 ) -> dict[str, Any]:
     """What appeared in the AI ecosystem recently. "released" uses the source's own release date;

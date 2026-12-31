@@ -146,6 +146,35 @@ async def test_tools_are_registered():
     assert {"connect_agent", "discover_agents", "send_task", "get_task", "get_agent", "my_agents", "hub_login_token"} <= names
 
 
+async def test_a_call_that_does_not_fit_says_why(api):
+    async def wrong(name, **arguments):
+        with pytest.raises(server.ToolError) as said:
+            await server.mcp.call_tool(name, arguments)
+        assert "pydantic" not in str(said.value) and "http" not in str(said.value)
+        return str(said.value)
+
+    assert "search_catalogue does not know nonsense. It takes: category, limit, query" in await wrong("search_catalogue", nonsense=1)
+    assert "ram_gb: is needed" in await wrong("models_for_hardware", device="cpu")
+    assert "'voice'" in await wrong("recommend_stack", goal="voice agent") and "limit" in await wrong("search_catalogue", limit=900)
+    assert "sesame" not in await wrong("search_catalogue", limit="sesame") and api.calls == []
+
+
+async def test_tools_say_what_they_do(monkeypatch):
+    tools = {t.name: t for t in await server.mcp.list_tools()}
+    assert server.ADDS | server.CHANGES < set(tools) and all(t.description and t.input_schema["additionalProperties"] is False for t in tools.values())
+    assert tools["search_catalogue"].annotations.read_only_hint and tools["remove_published"].annotations.destructive_hint
+    assert not tools["send_task"].annotations.read_only_hint and server.mcp.version
+
+
+def test_pages_belong_to_the_network_in_use(monkeypatch):
+    monkeypatch.delenv("FYNDAGENT_HUB_URL", raising=False)
+    for base, site in (("https://find.example/v1", "https://find.example"), ("http://localhost:8000/v1/", "http://localhost:3000")):
+        monkeypatch.setenv("FYNDAGENT_BASE_URL", base)
+        assert server._site() == site
+    monkeypatch.setenv("FYNDAGENT_HUB_URL", "https://other.example/hub/")
+    assert server.hub_url() == "https://other.example/hub"
+
+
 async def test_catalogue_tools_are_public(api):
     await server.search_catalogue(query="coding model for cpu", category="models", limit=5)
     method, path, token, kwargs = api.calls[-1]

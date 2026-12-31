@@ -93,6 +93,16 @@ jobs:
           DATABASE_URL: postgresql+asyncpg://fyndagent:fyndagent@localhost:5432/fyndagent
           REDIS_URL: redis://localhost:6379/0
 
+      - name: Use every tool of both MCP servers
+        run: |
+          python -m venv /tmp/mcp && /tmp/mcp/bin/pip install -q -e mcp-server
+          (cd backend && nohup python -m tests.served 8001 > /tmp/served.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8001/v1/health && break || sleep 1; done
+          timeout 300 /tmp/mcp/bin/python mcp-server/tests/every_tool.py http://127.0.0.1:8001 /tmp/mcp/bin/fyndagent-mcp || { tail -40 /tmp/served.log; exit 1; }
+        env:
+          DATABASE_URL: postgresql+asyncpg://fyndagent:fyndagent@localhost:5432/fyndagent
+          REDIS_URL: redis://localhost:6379/0
+
   frontend:
     runs-on: ubuntu-latest
     steps:
