@@ -1103,6 +1103,9 @@ def _european() -> Iterator[dict]:
                 yield {"gpu": gpu, "provider": r["name"], "source_url": r["website"], "country": r["hqCountry"]}
 
 
+SMALL = {"bestneoclouds": NEOCLOUDS, "kingy": KINGY, "hundredthrun": HUNDRED, "eurocomputeindex": EUROPE}
+
+
 def small_clouds(known: Known) -> Iterator[tuple[float, Out]]:
     """GPUs at clouds the other price lists do not have."""
     import csv
@@ -1110,7 +1113,8 @@ def small_clouds(known: Known) -> Iterator[tuple[float, Out]]:
     def table(url: str) -> Callable[[], Iterable[dict]]:
         return lambda: csv.DictReader(_get(url).decode("utf-8").splitlines())
 
-    for source, read in (("bestneoclouds", table(NEOCLOUDS)), ("kingy", table(KINGY)), ("hundredthrun", table(HUNDRED)), ("eurocomputeindex", _european)):
+    for source, url in SMALL.items():
+        read = _european if url == EUROPE else table(url)
         try:
             found = list(read())
         except OSError as exc:  # moved or down: the others go on
@@ -2171,16 +2175,21 @@ def main(export: Path, target: Path) -> None:
         if row[1] != archive.OWN:
             found[row[0]].append((rank, row))
     log("found lately", len(late), folded)
-    aside = ThreadPoolExecutor(4)
+    aside, missing = ThreadPoolExecutor(4), set()
     RUNNING.update({work.__name__: aside.submit(work) for work in (ask_github, ask_elsewhere, ask_shops, ask_clouds)})
     for part in (hosted, plugin_index, servers, answering, hub, plugins, lists, projects, github, newer, packages, tanod, verified, graded, phrased, blocks, elsewhere, shops, screens, software, pi, directories, companies, intelloro, buzz, offers, more_offers, rented, small_clouds, machines, hosting, papers, articles, reviewed, venues, skills):
         n = 0
         for rank, row in part(known):
+            if row[1] not in archive.SOURCES:  # one that is not entered yet must not cost the whole build
+                missing.add(row[1])
+                continue
             found[row[0]].append((rank, row))
             if part not in (lists, projects, github, newer, packages, tanod, verified, graded, phrased, blocks, elsewhere, shops, screens, software, answering):
                 remember(known, row)
             n += 1
         log(part.__name__, n)
+    if missing:
+        log("NOT TAKEN, because they are not in archive.SOURCES:", *sorted(missing))
     ours: defaultdict[str, list[Out]] = defaultdict(list)
     for row in mine:
         ours[row[0]].append(row)

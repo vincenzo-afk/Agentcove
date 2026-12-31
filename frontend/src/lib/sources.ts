@@ -45,6 +45,8 @@ const SOURCES: Record<string, string> = {
   awesomecua: "AwesomeCUA",
   bestneoclouds: "bestneoclouds",
   kingy: "Kingy",
+  hundredthrun: "hundredthrun",
+  eurocomputeindex: "European Compute Index",
   hacs: "HACS",
   "plugins-atlas": "Plugins Atlas",
   github: "GitHub",
