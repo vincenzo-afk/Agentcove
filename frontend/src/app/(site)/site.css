@@ -6429,3 +6429,130 @@ html[data-motion="full"] :is(.s-action, .s-cat, .s-res):active { translate: 0 0;
 @media (max-width: 900px) {
   html[data-motion="full"] .s-how li::before { display: none; } /* one below the other */
 }
+
+/* ---------- the three steps, shown ----------
+   One window: the search line becomes the address line, the chosen result becomes the page. Only transform, opacity and
+   clip-path move, on curves that arrive fast and settle long. */
+.s-demo {
+  --soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --row: 4.75rem;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: center;
+}
+.s-demo-steps { display: grid; gap: 2rem; margin: 0; padding: 0; list-style: none; }
+.s-demo-steps li { position: relative; display: grid; grid-template-columns: 2.4rem 1fr; column-gap: 1.2rem; }
+.s-demo-steps li > span {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 1px solid var(--g5);
+  border-radius: 50%;
+  font-weight: 600;
+  transition: background 0.5s var(--soft), color 0.5s var(--soft), border-color 0.5s var(--soft);
+}
+.s-demo-steps .is-now > span { background: var(--white); border-color: var(--white); color: var(--black); }
+.s-demo-steps h3 { margin: 0.3rem 0 0.5rem; font-size: 1.3rem; letter-spacing: -0.02em; }
+.s-demo-steps button { padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; cursor: var(--s-cursor-hover, pointer); }
+.s-demo-steps button::after { content: ""; position: absolute; inset: -0.6rem; border-radius: 14px; }
+.s-demo-steps button:focus-visible { outline: none; }
+.s-demo-steps button:focus-visible::after { outline: 2px solid var(--white); }
+.s-demo-steps p { margin: 0; color: var(--g5); line-height: 1.6; }
+
+.s-demo-window {
+  overflow: hidden;
+  border: 1px solid var(--g3);
+  border-radius: 20px;
+  background: var(--g1);
+}
+.s-demo-line {
+  position: relative;
+  height: 3.6rem;
+  margin: 1rem 1rem 0;
+  border: 1px solid var(--g3);
+  border-radius: 999px;
+  background: var(--black);
+  overflow: hidden;
+}
+.s-demo-line > span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 1.4rem;
+  white-space: nowrap;
+  transition: transform 0.7s var(--soft);
+}
+.s-demo-line i { width: 2px; height: 1.2em; margin-left: 2px; background: var(--white); }
+.s-demo-host { transform: translateY(100%); }
+.s-demo-window[data-step="2"] .s-demo-ask { transform: translateY(-100%); }
+.s-demo-window[data-step="2"] .s-demo-host { transform: none; }
+
+.s-demo-list { position: relative; height: calc(var(--row) * 4); margin: 1rem; overflow: hidden; border-radius: 14px; }
+.s-demo-row {
+  position: absolute;
+  inset: 0;
+  /* a row is the whole page, seen through a slot of one row's height */
+  --top: calc(var(--row) * var(--i));
+  clip-path: inset(var(--top) 0 calc(var(--row) * (3 - var(--i))) 0 round 12px);
+  transition: clip-path 0.8s var(--soft), transform 0.8s var(--soft), opacity 0.3s, background 0.3s;
+}
+.s-demo-row > * { position: absolute; left: 0; top: var(--top); transform-origin: 0 0; transition: transform 0.8s var(--soft); }
+.s-demo-logo {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--g3);
+  filter: grayscale(1);
+  font-weight: 700;
+  transform: translate(1rem, 1.1rem);
+}
+.s-demo-logo img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.s-demo-row > :is(b, small) { overflow: hidden; max-width: calc(100% - 5.4rem); white-space: nowrap; text-overflow: ellipsis; }
+.s-demo-row b { font-size: 1.05rem; line-height: 1.4; transform: translate(4.4rem, 0.95rem); }
+.s-demo-row small { color: var(--g5); font-size: 0.85rem; line-height: 1.4; transform: translate(4.4rem, 2.5rem); }
+
+/* 1: nothing found yet. 2: the results come up one after another. */
+.s-demo-window[data-step="0"] .s-demo-row { transform: translateY(3.5rem); opacity: 0; transition-duration: 0s; }
+.s-demo-window[data-step="1"] .s-demo-row { transition-delay: var(--late); }
+.s-demo-window:is([data-hand="there"], [data-hand="down"]) .s-demo-row { transition-delay: 0s; }
+.s-demo-window:is([data-hand="there"], [data-hand="down"], [data-step="2"]) .is-pick { background: var(--g3); }
+
+/* 3: the chosen one opens. The others are covered by it. */
+.s-demo-row.is-pick { z-index: 1; }
+.s-demo-window[data-step="2"] .is-pick { clip-path: inset(0 0 0 0 round 14px); }
+.s-demo-window[data-step="2"] .is-pick .s-demo-logo { transform: translate(1.6rem, calc(1.6rem - var(--top))) scale(1.6); }
+.s-demo-window[data-step="2"] .is-pick b { max-width: calc((100% - 8.4rem) / 1.7); transform: translate(6.8rem, calc(1.5rem - var(--top))) scale(1.7); }
+.s-demo-window[data-step="2"] .is-pick small { max-width: calc(100% - 8.4rem); transform: translate(6.8rem, calc(4.35rem - var(--top))); }
+.s-demo-more { right: 0; padding: 7.6rem 1.6rem 0; clip-path: inset(0 0 100% 0); transition: clip-path 0.7s var(--soft) !important; }
+.s-demo-row > .s-demo-more { top: 0; }
+.s-demo-more > span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; color: var(--g6); line-height: 1.5; }
+.s-demo-more em { display: inline-block; margin-top: 1.1rem; padding: 0.55rem 1.1rem; border-radius: 999px; background: var(--white); color: var(--black); font-size: 0.9rem; font-style: normal; font-weight: 600; }
+.s-demo-window[data-step="2"] .s-demo-more { clip-path: inset(0 0 0 0); transition-delay: 0.16s !important; }
+
+.s-demo-hand {
+  position: absolute;
+  z-index: 2;
+  left: 62%;
+  top: calc(var(--row) * (var(--pick) + 0.45));
+  fill: var(--white);
+  stroke: var(--black);
+  stroke-width: 1.5;
+  opacity: 0;
+  transform: translate(9rem, 13rem);
+  transition: transform 0.72s var(--soft), opacity 0.25s;
+}
+.s-demo-window[data-hand="there"] .s-demo-hand { opacity: 1; transform: none; }
+.s-demo-window[data-hand="down"] .s-demo-hand { opacity: 1; transform: scale(0.82); transition-duration: 0.12s; }
+.s-demo-window[data-step="2"][data-hand="away"] .s-demo-hand { transform: none; }
+
+@media (max-width: 900px) {
+  .s-demo { grid-template-columns: minmax(0, 1fr); }
+  .s-demo-stage { order: -1; }
+}
