@@ -131,14 +131,14 @@ async def together(ann: Computer, bob: Computer, people: tuple[str, str]) -> Non
     await bob.use("my_standing", **as_b)
     await bob.use("my_computers", **as_b)
     async with httpx.AsyncClient(base_url=f"{API}/v1", timeout=30, headers={"X-Clerk-Token": f"session-{people[1]}"}) as owner:
-        for x in (b, c):  # its owner opens it to everybody
-            r = await owner.patch(f"/security/agents/{x}", json={"access": "open", "discoverable": True})
+        for x in (b, c):  # its owner opens it to everybody, for these two things only
+            r = await owner.patch(f"/security/agents/{x}", json={"access": "open", "discoverable": True, "capabilities": [s["name"] for s in SORT]})
             assert r.status_code < 300, r.text
         assert {b, c} <= {x["agent_id"] for x in (await ann.use("discover_agents", capability="sort-mail", limit=100))["agents"]}
         assert (await ann.use("get_agent", agent_id=b))["capabilities"]
 
         sent = await ann.use("send_task", agent_id=b, capability="sort-mail", payload={"mail": ["hello"]})
-        await ann.refused("send_task", "", agent_id=b, capability="not-offered", payload={})
+        await ann.refused("send_task", "does not offer", agent_id=b, capability="not-offered", payload={})
         await ann.refused("complete_task", "", task_id=sent["task_id"], result={"forged": True})
         got = (await bob.use("check_inbox", wait_seconds=5, **as_b))["tasks"]
         assert [t["task_id"] for t in got] == [sent["task_id"]] and got[0]["input"] == {"mail": ["hello"]} and got[0]["from_agent"] == a

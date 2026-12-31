@@ -159,7 +159,36 @@ LISTS = {"awesome-dsh-plugin/awesome-dsh-plugin": "plugins", "kyrolabs/awesome-a
          "frangelbarrera/Awesome-Hacking-with-AI": "security", "jyjyxt/awesome-agent-extensions": "",  # MIT
         "bureado/awesome-agent-runtime-security": "security", "liulanze/awesome-ai-infra": "", "topoteretes/awesome-ai-memory": "memory",
          "XiaomingX/awesome-ai-memory": "memory", "TeleAI-UAGI/Awesome-Agent-Memory": "memory", "IAAR-Shanghai/Awesome-AI-Memory": "memory",
-         "opendilab/awesome-ui-agents": "browsers", "LinuxSuRen/awesome-ai": ""}  # Apache-2.0
+         "opendilab/awesome-ui-agents": "browsers", "LinuxSuRen/awesome-ai": "",  # Apache-2.0
+         "mxschmitt/awesome-playwright": "browsers", "AIYantra/awesome-computer-use": "browsers", "ethos-browser/awesome-browser-agents": "browsers",
+         "ianwieds/awesome-browser-agents": "browsers", "95percentile/awesome-skydive": "browsers", "lexmount/awesome-moli": "browsers",
+         "frankier/awesome-institutional-hpc": "compute", "ai-hpc/awesome-ai-hardware": "compute", "selimaytac/awesome-agent-observability": "observability",
+         "danielt69/awesome-agent-observability": "observability", "ianwieds/awesome-agent-observability": "observability",
+         "ProdMoh/awesome-ai-cost-tracking": "observability", "Glen-Web-App/best-agent-memory-mcp": "memory", "Glen-Web-App/best-memory-plugins": "memory",
+         "tfatykhov/awesome-agent-memory": "memory", "to-real/awesome-agent-harness": "harness", "jamesmurdza/awesome-ai-sandboxes": "harness",
+         "ianwieds/awesome-agent-sandboxes": "harness", "ya-luotao/awesome-microsandbox": "harness", "Ar9av/awesome-agent-control-plane": "harness",
+         "jackypan1989/awesome-headless-agents": "harness", "Yigtwxx/awesome-claude-multi-agent": "orchestration", "ianwieds/awesome-agent-evals": "evaluation",
+         "alleyxd/awesome-llm-evals": "evaluation", "weiwei966/awesome-agent-eval": "evaluation", "V01dMur10c/awesome-agent-rl-environments": "evaluation",
+         "hparreao/Awesome-AI-Evaluation-Guide": "evaluation", "ianwieds/awesome-llm-gateways": "providers", "ianwieds/awesome-llm-guardrails": "security",
+         "drawerrr-challenge/awesome-ai-safety-projects": "security", "brinhosa/awesome-ai-security": "security", "Joe-B-Security/awesome-prompt-injection": "security",
+         "ethicals7s/awesome-local-ai": "local-inference", "amardeeplakshkar/awesome-free-llm-apis": "", "edwardtay/awesome-ai-infrastructure": "",
+         "ianwieds/awesome-vibe-coding": "", "ianwieds/awesome-ai-agents": "", "Awesome-llms-labs/awesome-ai-agents": "", "ahmadyan/awesome-personal-agents": "",
+         "ahmadyan/awesome-software-factory": "", "rogulia/awesome-agentic-infra": "", "arach/awesome-agent-clients": "", "romanticamaj/awesome-agent-toolkit": "",
+         "Wellux/awesome-agent-engineering": "", "0xmsu/awesome-inference-engineering": "", "WagnerAgent/awesome-mcp-servers-devops": "",
+         "ianwieds/awesome-agentic-devops": "", "temporalio/awesome-temporal": "", "ShahidYousuf/awesome-job-queues": "",  # CC0
+         "supernalintelligence/Awesome-Gui-Agents": "browsers", "yzfly/awesome-computer-use": "browsers",
+         "ishandutta2007/Awesome-GPU-Cloud-Serverless-Infrastructure": "compute", "natnew/awesome-agentops": "observability", "cxxz/awesome-agent-memory": "memory",
+         "jihoo-kim/awesome-context-engineering": "memory", "msyvr/awesome-agent-sandboxes": "harness", "Awesome-llms-labs/awesome-ai-sandboxes": "harness",
+         "bayshier/awesome-agent-harnesses": "harness", "Awesome-llms-labs/awesome-AI-agent-orchestration": "orchestration",
+         "Awesome-llms-labs/awesome-multi-agents-workflow": "orchestration", "onejune2018/Awesome-LLM-Eval": "evaluation",
+         "serenakeyitan/awesome-ai-agent-benchmarks": "evaluation", "crewAIInc/awesome-crewai": "frameworks", "user1342/Awesome-LLM-Red-Teaming": "security",
+         "BerSecHub/awesome-ai-red-team": "security", "natnew/Awesome-Agentic-AI-Security": "security", "awesome-ai-tools/curated-local-ai": "local-inference",
+         "dariubs/awesome-workflow-automation": "", "awesome-ai-tools/curated-ai-automation": "", "awesome-ai-tools/curated-ai-agents": "",
+         "tonydzi/awesome-verified-agents": "", "EthicalML/awesome-production-machine-learning": "", "mahseema/awesome-ai-tools": "",
+         "Amz34/awesome-agent-infrastructure": "", "Epistates/awesome-mcp-devtools": "", "one2nc/awesome-inference-engineering": "",  # MIT
+         "taskade/awesome-vibe-coding": "",  # CC BY 4.0
+         "enguard-ai/awesome-ai-guardrails": "security", "goabiaryan/awesome-observability": "observability", "meirwah/awesome-workflow-engines": "",
+         "akuity/awesome-argo": "", "leenkcool/Blue-Whale-Harness": ""}  # Apache-2.0
 ATLAS = RAW + "erson/orchestration-atlas/HEAD/data/projects.csv"  # MIT
 DATACITE = "https://api.datacite.org/dois"
 DATACITE_ABOUT = ('titles.title:(llm OR llms OR "ai agent" OR "ai agents" OR "machine learning" OR "deep learning" OR "neural network" OR "neural networks" OR rag OR gpu OR chatbot OR "language model" OR "language models") '
@@ -367,6 +396,14 @@ def servers(known: Known) -> Iterator[tuple[float, Out]]:
         yield -(rank or 10**9), ("mcp-servers", "mcptoplist", stars or 0, tidy(short or label, 90), name, (repo or maker).split("/")[0], text, (repo,))
 
 
+# What an app can be, beside a tool. A page about a model or a paper is still an app.
+APPS = {"voice", "rag", "evaluation", "browsers", "memory", "security", "observability", "orchestration", "low-code", "coding-agents", "agents", "mcp-servers", "ui", "providers"}
+# Pages that offer a program to download, mostly game cheats, and mostly malware.
+LURE = re.compile(r"(?i)\.exe\b|free download|download (free|now)|\bcracked?\b|for windows (10|11)")
+# Data made to measure models. The name has to say so: "evaluation" somewhere in a text says little.
+MEASURES = re.compile(r"(?i)\b(\w*bench(mark(s|ing)?)?|\w*leaderboards?|(?!\w*(retri|medi|prim)eval\b)\w+eval|evaluation (set|data|suite))\b")
+
+
 def hub(known: Known) -> Iterator[tuple[float, Out]]:
     for ref, likes, data in rows(f"SELECT id, likes, cardData FROM '{HUB}spaces.parquet' WHERE likes >= 1 AND NOT coalesce(private, false)"):
         if f"huggingface-spaces|{ref}".lower() in known.ids:
@@ -376,8 +413,12 @@ def hub(known: Known) -> Iterator[tuple[float, Out]]:
         except ValueError:
             card = {}
         org, _, short = ref.partition("/")
-        yield likes, ("tools", "huggingface-spaces", likes, tidy(card.get("title") or short, 90) or short, ref, org,
-                      tidy(card.get("short_description")) or f"App published by {org} on Hugging Face Spaces.", (tidy(card.get("license"), 40),))
+        title, about = tidy(card.get("title") or short, 90) or short, tidy(card.get("short_description"))
+        if LURE.search(f"{title} {about}") or ecosystem._CHEAT.search(f"{title} {about}"):
+            continue
+        kind = shelving.shelf(title, f"AI. {about}", []) if about else None
+        yield likes, (kind if kind in APPS else "tools", "huggingface-spaces", likes, title, ref, org,
+                      about or f"App published by {org} on Hugging Face Spaces.", (tidy(card.get("license"), 40),))
     log("spaces done")
     for ref, downloads, tag, library, tags in rows(f"SELECT id, downloads, pipeline_tag, library_name, tags FROM '{HUB}models.parquet' WHERE (downloads >= 10 OR likes >= 1)"):
         if f"huggingface|{ref}".lower() in known.ids or "/" not in ref:
@@ -394,7 +435,7 @@ def hub(known: Known) -> Iterator[tuple[float, Out]]:
         marks = dict(t.split(":", 1) for t in reversed(tags or []) if ":" in t)
         org, _, short = ref.partition("/")
         text = tidy(re.sub(r"See the full description.*", "", str(about or ""), flags=re.S))
-        yield downloads or 0, ("datasets", "huggingface-datasets", downloads or 0, short, ref, org, text if len(text) > 25 else f"Dataset published by {org} on Hugging Face.", (tidy(marks.get("license"), 40),))
+        yield downloads or 0, ("evaluation" if MEASURES.search(re.sub(r"[-_./]", " ", short)) else "datasets", "huggingface-datasets", downloads or 0, short, ref, org, text if len(text) > 25 else f"Dataset published by {org} on Hugging Face.", (tidy(marks.get("license"), 40),))
 
 
 PLAIN = {"Accept": "application/json", "Content-Type": "application/json"}  # a few answer with a web page, or not at all, without these

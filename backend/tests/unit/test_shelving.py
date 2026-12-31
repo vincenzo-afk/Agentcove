@@ -15,6 +15,15 @@ from app.catalogue.taxonomy import BY_SLUG
     ("StageNet", "Stage-aware neural networks for risk prediction.", [], "research"),
     ("wechat-bot", "A WeChat bot that answers with ChatGPT.", ["openai"], "integrations"),
     ("sketch", "Turns drawings into websites with AI.", [], "tools"),
+    # The smaller categories, by what a description says.
+    ("status", "A status line for Claude Code showing context usage and costs.", [], "observability"),
+    ("rules", "Cursor rules and system prompts we use with AI every day.", [], "skill-packaging"),
+    ("box", "Sandboxes for AI agents that run code nobody has read.", [], "harness"),
+    ("notes", "A second brain that AI agents can read and write.", [], "memory"),
+    ("driver", "Lets an LLM click through websites with Playwright.", [], "browsers"),
+    ("helper", "An AI agent that answers questions about restaurants.", [], "agents"),
+    ("nn-fpga", "A neural network accelerator for FPGA boards.", [], "compute"),
+    ("council", "An LLM council whose agents argue until they agree.", [], "orchestration"),
 ])
 def test_it_finds_the_category(name, text, topics, category):
     assert shelving.shelf(name, text, topics) == category
@@ -44,7 +53,7 @@ def test_broad_words_are_sorted_entry_by_entry():
         {**pack, "name": "mail-mcp", "description": "MCP server that lets AI agents read mail."},
         {**pack, "name": "llm-money", "description": "Counts what calls to an LLM cost you."},
         {**pack, "name": "left-pad", "description": "Pads the left side of a line of text.", "keywords_array": ["text"]}, "?"]})
-    assert n == 4 and [(r["name"], r["kind"]) for r in rows] == [("mail-mcp", "mcp-servers"), ("llm-money", "sdks")]
+    assert n == 4 and [(r["name"], r["kind"]) for r in rows] == [("mail-mcp", "mcp-servers"), ("llm-money", "observability")]
     assert shelving.read("packages", {"error": "no"}) == ([], 0)
     asked = list(shelving.wide())
     assert len(asked) == len(set(asked)) and ("packages", "llm") in asked and not {w for _, w in asked} & {w for _, w in ecosystem.places()}
