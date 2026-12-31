@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { notFound } from "next/navigation";
 import { Dots, MODEL_FILTERS, ModelFilters, NotEvaluated, ResultTable, Tier } from "@/components/arena/Bits";
 import { ClimbChart } from "@/components/arena/Climb";

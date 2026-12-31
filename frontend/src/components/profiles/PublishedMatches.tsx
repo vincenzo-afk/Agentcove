@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { EntryRow } from "@/components/profiles/Rows";
 import { getEntries } from "@/lib/profiles";
 

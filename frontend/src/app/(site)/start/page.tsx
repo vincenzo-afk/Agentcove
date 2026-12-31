@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { SearchBox } from "@/components/catalogue/SearchBox";
 import { TopicPicker } from "@/components/intel/ForYou";
 import { GLOSSARY, GOALS } from "@/lib/plain";

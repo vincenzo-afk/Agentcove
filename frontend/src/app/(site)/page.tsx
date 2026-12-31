@@ -1,11 +1,11 @@
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { Suspense } from "react";
 import { SearchBox } from "@/components/catalogue/SearchBox";
 import { Updated } from "@/components/catalogue/Updated";
 import { ResourceGrid } from "@/components/catalogue/ResourceCard";
 import { LiveNow } from "@/components/intel/LiveNow";
 import { PublishedLately } from "@/components/profiles/PublishedMatches";
-import { AgentField, Reveal, Scramble } from "@/components/site/Effects";
+import { AgentField, Count, Reveal, Scramble } from "@/components/site/Effects";
 import { Yours } from "@/components/site/Yours";
 import { getCategories, getHighlights, SITE_URL } from "@/lib/catalogue";
 import { ABOUT, REPO } from "@/lib/discovery";
@@ -159,7 +159,7 @@ export default async function Landing() {
           </nav>
           <p className="s-hero-note s-fade-up" style={{ animationDelay: "260ms" }}>
             Free to use, and you do not need an account.
-            {cats && <> {cats.total_resources.toLocaleString("en-GB")} things to choose from.</>}
+            {cats && <> <Count of={cats.total_resources} /> things to choose from.</>}
           </p>
           <Updated news={cats?.news} />
         </div>
@@ -204,7 +204,7 @@ export default async function Landing() {
             <Link key={slug} href={`/explore/${slug}`} className="s-cat" data-hover>
               <h3>{topicName(slug)}</h3>
               <p>{TOPICS[slug].body}</p>
-              {count(slug) ? <span className="s-cat-count">{count(slug)!.toLocaleString("en-GB")} to choose from</span> : null}
+              {count(slug) ? <span className="s-cat-count"><Count of={count(slug)!} /> to choose from</span> : null}
             </Link>
           ))}
         </div>
@@ -281,7 +281,7 @@ export default async function Landing() {
 
       <section className="s-section s-final">
         <Reveal>
-          <h2>What would you like to do?</h2>
+          <h2><span className="s-lit">What would you like to do?</span></h2>
           <div className="s-hero-cta">
             <Link href="/start" className="s-btn">
               Pick a goal

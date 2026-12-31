@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { useState, type PointerEvent } from "react";
 import type { Climb } from "@/lib/arena";
 import { dash, Mark } from "./Mark";

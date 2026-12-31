@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { redirect } from "next/navigation";
 import { ArenaTabs, Model, MODEL_FILTERS, ModelFilters } from "@/components/arena/Bits";
 import { Unavailable } from "@/components/catalogue/Unavailable";

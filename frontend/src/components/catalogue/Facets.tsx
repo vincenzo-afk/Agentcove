@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import type { ReactNode } from "react";
 import { FilterDrawer } from "@/components/catalogue/FilterDrawer";
 import { BASIC, FILTERS, plainValue, topicName } from "@/lib/plain";

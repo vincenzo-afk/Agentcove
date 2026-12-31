@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import { ResourceGrid } from "@/components/catalogue/ResourceCard";
 import { toggleFollow, useTracking, type FollowKind, type Tracked } from "@/components/intel/Tracking";

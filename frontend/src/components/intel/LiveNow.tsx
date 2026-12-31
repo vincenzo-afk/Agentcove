@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { ReactNode } from "react";
 import { Ago } from "@/components/intel/Ago";
 import { day, getAnnouncements, getPapers, getReleases, getTrends, varied } from "@/lib/intel";

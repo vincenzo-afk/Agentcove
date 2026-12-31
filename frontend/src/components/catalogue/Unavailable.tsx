@@ -1,5 +1,5 @@
 import { unstable_noStore as noStore } from "next/cache";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { Reload } from "@/components/site/Reload";
 
 /** One list could not be loaded; the rest of the page is fine. */

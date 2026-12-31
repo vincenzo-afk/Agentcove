@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { SearchBox } from "@/components/catalogue/SearchBox";
 
 export default function NotFound() {

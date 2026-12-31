@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { useEffect, useState } from "react";
 import { comparable, difference, METHODS, type Run } from "@/lib/evaluate";
 import { Sure } from "@/components/security/parts";

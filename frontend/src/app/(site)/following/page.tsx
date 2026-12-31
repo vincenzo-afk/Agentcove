@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { YouTabs } from "@/components/intel/YouTabs";
 import { ForYouView } from "@/components/intel/ForYou";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { useEffect, useState } from "react";
 import { useTracking } from "@/components/intel/Tracking";
 import { Loader } from "@/components/site/Loader";

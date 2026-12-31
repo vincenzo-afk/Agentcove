@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { ChangeEvent, useMemo, useState } from "react";
 import { cellsOf, METHODS, printOf, readTable, totalsOf, type Cell, type Method, type Run, type Settings, type Table } from "@/lib/evaluate";
 import { loadRuns, saveRuns } from "./runStore";

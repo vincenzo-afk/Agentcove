@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { Unavailable } from "@/components/catalogue/Unavailable";
 import { Browse, Chips } from "@/components/intel/Pager";
 import { day, first, getTrends, qs, type Mover, type Search } from "@/lib/intel";

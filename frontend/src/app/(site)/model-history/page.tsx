@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { Unavailable } from "@/components/catalogue/Unavailable";
 import { SearchForm } from "@/components/intel/Pager";
 import { FollowButton } from "@/components/intel/Tracking";

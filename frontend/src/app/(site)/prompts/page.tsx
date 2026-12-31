@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { FollowList } from "@/components/intel/FollowList";
-import Link from "next/link";
+import Link from "@/components/site/Link";
 import { Unavailable } from "@/components/catalogue/Unavailable";
 import { Browse, Chips, Pager, ResultsBar, SearchForm } from "@/components/intel/Pager";
 import { day, first, getPrompts, pages, qs, type Search } from "@/lib/intel";
