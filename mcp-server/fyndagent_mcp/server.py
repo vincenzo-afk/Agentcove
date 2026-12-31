@@ -597,6 +597,8 @@ async def compare_models(
 ) -> dict[str, Any]:
     """AI models side by side in the tests that at least two of them took. Scores of different tests must not be mixed; a missing one is unknown, not zero."""
     data = await _api("GET", "/arena/compare", params={"ids": ",".join(models)})
+    if len(data["models"]) < 2:
+        raise ToolError(f"Only {len(data['models'])} of these models is known here. Take the slugs from rank_models or search with other names.")
     return {"models": [{k: m.get(k) for k in ("slug", "name", "maker", "released", "open", "params_b", "context", "price", "leads")} for m in data["models"]],
             "tests": [{"test": r["track"]["name"], "metric": r["track"]["metric"], "unit": r["track"]["unit"], "better": r["track"]["better"], "source": r["track"]["source_name"],
                        "evidence": r["track"]["tier_name"], "scores": {k: v["score"] for k, v in r["results"].items()}, "leader": r["leader"], "within_margin": r["close"]}

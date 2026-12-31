@@ -12,8 +12,10 @@ Visitors only ever talk to Cloudflare. The server answers nobody who does not kn
 
 - Cloudflare: 100,000 requests a day and about 10 ms of CPU for each ([limits](https://developers.cloudflare.com/workers/platform/limits/)).
 - Render: 512 MB of memory, a tenth of a CPU, 5 GB of traffic a month, and 750 hours a month for all free services of an account
-  together (one service, all month). A service sleeps after 15 quiet minutes and takes about a minute to wake; the Worker's timer
-  asks every ten minutes. Without a payment method nothing can be billed: past a limit the service stops until the next month.
+  together (one service, all month). A service sleeps after 15 quiet minutes and takes about a minute to wake; two
+  things keep it awake: the Worker's timer asks every five minutes, and `infra/render/wake.sh` lets the service ask for its own public
+  address just as often (`KEEP_AWAKE=false` on the service switches that off). One service that never sleeps uses up to 744 of the 750
+  hours, so other free services of the same account have almost nothing left: put them elsewhere, or on another plan. Without a payment method nothing can be billed: past a limit the service stops until the next month.
   Render says free services are not meant for production.
 - Pages and lists that are the same for everybody are kept near the visitor. A copy older than five minutes is still shown at once and
   renewed behind the visitor's back; for a day it also stands in when the server does not answer.

@@ -190,10 +190,11 @@ async def test_catalogue_tools_are_public(api):
 async def test_model_arena_tools(monkeypatch):
     track = {"id": "x@y", "name": "X", "metric": "Accuracy", "unit": "%", "better": "high", "source_name": "Y", "tier_name": "Independent"}
     model = {"slug": "a", "name": "A", "maker": None}
+    other = {**model, "slug": "b"}
     answers = {
         "/arena": {"categories": [{"slug": "math", "name": "Math", "about": "", "status": "ranked"}]},
         "/arena/categories/a%2Fb": {"category": {}, "status": "ranked", "method": "m", "core": [track], "items": [{"rank": 1, "score": 5, "unit": "%", "model": model}]},
-        "/arena/compare": {"models": [model], "rows": [{"track": track, "shared": n, "leader": "a", "close": False, "results": {"a": {"score": 5}}} for n in (1, 2)]},
+        "/arena/compare": {"models": [model, other], "rows": [{"track": track, "shared": n, "leader": "a", "close": False, "results": {"a": {"score": 5}}} for n in (1, 2)]},
     }
     calls = []
 

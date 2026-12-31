@@ -6,6 +6,6 @@
   "workers_dev": true,
   "assets": { "directory": ".cloudflare/files" },
   // SERVER comes from .github/workflows/cloudflare.yml, the secrets from `wrangler secret`. Everything here is in the free plan.
-  "triggers": { "crons": ["*/10 * * * *"] },
+  "triggers": { "crons": ["*/5 * * * *"] },
   "observability": { "enabled": true }
 }

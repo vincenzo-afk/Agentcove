@@ -9,7 +9,8 @@ envsubst '$PORT $SITE_SECRET $SITE_HOST' < /srv/nginx.conf > /tmp/nginx.conf
 # The website's server gets only what it needs, and may not grow over the memory there is.
 (cd /srv/site && exec env -i PATH="$PATH" HOME=/tmp NODE_ENV=production NODE_OPTIONS=--max-old-space-size=144 HOSTNAME=127.0.0.1 PORT=3000 node server.js) & site=$!
 nginx -c /tmp/nginx.conf -g 'daemon off;' & door=$!
+/srv/wake.sh & wake=$!
 while kill -0 $api 2>/dev/null && kill -0 $site 2>/dev/null && kill -0 $door 2>/dev/null; do sleep 5; done
 echo "a part has ended; stopping" >&2
-kill $api $site $door 2>/dev/null || true
+kill $api $site $door $wake 2>/dev/null || true
 exit 1
