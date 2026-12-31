@@ -10,9 +10,9 @@ const keyOf = async (params: Props["params"]) => (await params).key.map(decodeUR
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const key = await keyOf(params);
   const m = await getHostsOf(key);
-  if (!m) return { title: "Hosts — Agentcove", robots: { index: false } };
+  if (!m) return { title: "Hosts — Fyndagent", robots: { index: false } };
   return {
-    title: `${m.name}: ${m.hosts} ${m.hosts === 1 ? "host" : "hosts"} compared — Agentcove`,
+    title: `${m.name}: ${m.hosts} ${m.hosts === 1 ? "host" : "hosts"} compared — Fyndagent`,
     description: `Where to use ${m.name} and what each company charges per million tokens.`,
     alternates: { canonical: `/hosts/${m.key}` },
   };

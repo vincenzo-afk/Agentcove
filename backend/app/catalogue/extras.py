@@ -201,7 +201,7 @@ async def all_collections(db: AsyncSession) -> list[dict[str, Any]]:
     from app.models.catalogue import CatalogueCollection
 
     community = (await db.execute(select(CatalogueCollection).order_by(CatalogueCollection.created_at.desc()))).scalars()
-    return [{**c.to_dict(), "curator": "Agentcove editors"} for c in COLLECTIONS] + [
+    return [{**c.to_dict(), "curator": "Fyndagent editors"} for c in COLLECTIONS] + [
         {"slug": c.slug, "title": c.title, "summary": c.summary, "size": len(c.resource_slugs),
          "curator": c.curator or "Community"}
         for c in community
@@ -213,7 +213,7 @@ async def _collection_spec(db: AsyncSession, slug: str) -> tuple[dict[str, Any],
 
     col = COLLECTIONS_BY_SLUG.get(slug)
     if col is not None:
-        return {**col.to_dict(), "curator": "Agentcove editors"}, col.slugs
+        return {**col.to_dict(), "curator": "Fyndagent editors"}, col.slugs
     row = (await db.execute(select(CatalogueCollection).where(CatalogueCollection.slug == slug))).scalar_one_or_none()
     if row is None:
         return None

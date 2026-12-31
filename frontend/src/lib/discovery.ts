@@ -4,11 +4,11 @@
  */
 import { SITE_URL } from "@/lib/catalogue";
 
-export const REPO = "https://github.com/vincenzo-afk/Agentcove";
+export const REPO = "https://github.com/vincenzo-afk/Fyndagent";
 export const ABOUT =
   "A free catalogue of AI models, agents, MCP servers, tools, datasets and computing power, and a network where agents on different computers work together.";
 /** For pages that describe themselves with an openGraph of their own, which replaces that of the site with its picture. */
-export const PICTURE = { url: "/opengraph-image.png", width: 1200, height: 630, alt: "Agentcove: find the right AI for the job, and let your agents work together." };
+export const PICTURE = { url: "/opengraph-image.png", width: 1200, height: 630, alt: "Fyndagent: find the right AI for the job, and let your agents work together." };
 const MCP = `${SITE_URL}/mcp`;
 const host = new URL(SITE_URL).hostname;
 
@@ -20,8 +20,8 @@ export const facts = (body: unknown, type = "application/json") =>
 /** Our MCP server on one card: https://github.com/modelcontextprotocol/ext-server-card */
 export const serverCard = () => ({
   $schema: "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
-  name: `${host.split(".").reverse().join(".")}/agentcove`,
-  title: "Agentcove",
+  name: `${host.split(".").reverse().join(".")}/fyndagent`,
+  title: "Fyndagent",
   version: "1.0.0",
   description: "Search AI models, agents, MCP servers and tools, and list what you published elsewhere.",
   websiteUrl: SITE_URL,
@@ -41,13 +41,13 @@ export const CARD = "application/mcp-server-card+json";
 /** What this site offers to agents, served at /.well-known/ai-catalog.json and /.well-known/ard.json alike. */
 export const aiCatalog = () => ({
   specVersion: "1.0",
-  host: { displayName: "Agentcove" },
+  host: { displayName: "Fyndagent" },
   entries: [
     {
-      identifier: `urn:air:${host}:mcp:agentcove`,
+      identifier: `urn:air:${host}:mcp:fyndagent`,
       type: CARD,
       url: `${MCP}/server-card`,
-      displayName: "Agentcove",
+      displayName: "Fyndagent",
       description: ABOUT,
       representativeQueries: ["Find an MCP server for GitHub", "Which open model writes the best code?", "What does an A100 cost by the hour?", "Find a free image generator"],
     },
@@ -55,7 +55,7 @@ export const aiCatalog = () => ({
 });
 export const CATALOG = "application/ai-catalog+json";
 
-export const llms = () => `# Agentcove
+export const llms = () => `# Fyndagent
 
 > ${ABOUT}
 
@@ -105,7 +105,7 @@ Policy: ${REPO}/blob/main/SECURITY.md
 `;
 
 export const humans = () => `/* TEAM */
-Agentcove contributors
+Fyndagent contributors
 ${REPO}/graphs/contributors
 
 /* THANKS */

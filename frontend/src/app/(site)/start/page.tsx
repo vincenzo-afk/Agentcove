@@ -5,7 +5,7 @@ import { TopicPicker } from "@/components/intel/ForYou";
 import { GLOSSARY, GOALS } from "@/lib/plain";
 
 export const metadata: Metadata = {
-  title: "Start here — Agentcove",
+  title: "Start here — Fyndagent",
   description: "New to AI? Pick what you want to do and see which AI can help, explained in plain words.",
   alternates: { canonical: "/start" },
 };

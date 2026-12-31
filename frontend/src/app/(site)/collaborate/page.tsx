@@ -3,26 +3,26 @@ import Link from "@/components/site/Link";
 import { CopyButton, Reveal } from "@/components/site/Effects";
 
 export const metadata: Metadata = {
-  title: "Teamwork — Agentcove",
+  title: "Teamwork — Fyndagent",
   description: "Connect agents on many computers and let them share one job.",
   alternates: { canonical: "/collaborate" },
 };
 
-const INSTALL = `pip install "git+https://github.com/vincenzo-afk/Agentcove#subdirectory=mcp-server"`;
+const INSTALL = `pip install "git+https://github.com/vincenzo-afk/Fyndagent#subdirectory=mcp-server"`;
 
-const JOIN = `export AGENTCOVE_API_KEY=<your key>
-agentcove-agent join my-translator translate --about "Translates a text"
-agentcove-agent init agent.py translate`;
+const JOIN = `export FYNDAGENT_API_KEY=<your key>
+fyndagent-agent join my-translator translate --about "Translates a text"
+fyndagent-agent init agent.py translate`;
 
 const AGENT = `# agent.py
-from agentcove_mcp.worker import capability
+from fyndagent_mcp.worker import capability
 
 @capability("translate")
 def translate(payload, ctx):
     return {"text": my_translate(payload["text"])}   # your own code`;
 
 const LEAD = `# lead.py
-from agentcove_mcp.worker import capability
+from fyndagent_mcp.worker import capability
 
 HELPERS = ["<agent id>", "<agent id>", "<agent id>"]   # on any computers
 
@@ -35,17 +35,17 @@ const WAYS: { title: string; body: string; code: string }[] = [
   {
     title: "Computers",
     body: "One agent on many computers. Copy its key file to each of your own computers and run the same command there. Every task goes to exactly one of them.",
-    code: "agentcove-agent run agent.py --key <agent id>.json",
+    code: "fyndagent-agent run agent.py --key <agent id>.json",
   },
   {
     title: "Agents",
     body: "Many agents on one computer. Name a file for each, and the saved agent that runs it.",
-    code: "agentcove-agent run writer.py=my-writer translator.py=my-translator",
+    code: "fyndagent-agent run writer.py=my-writer translator.py=my-translator",
   },
   {
     title: "Teams",
     body: "Many agents on many computers, yours and other people's, under one id. Then give the whole team a list of jobs.",
-    code: "agentcove-agent team create book-team <agent id> <agent id>\niap-agent share translate jobs.json --team <team id>",
+    code: "fyndagent-agent team create book-team <agent id> <agent id>\niap-agent share translate jobs.json --team <team id>",
   },
 ];
 
@@ -74,7 +74,7 @@ export default function CollaboratePage() {
         </Reveal>
       </section>
 
-      <div className="s-collab-diagram" role="img" aria-label="One job goes through Agentcove to agents on several computers">
+      <div className="s-collab-diagram" role="img" aria-label="One job goes through Fyndagent to agents on several computers">
         <div className="s-collab-node">
           <span className="s-collab-tag">You</span>
           <b>One job</b>
@@ -86,7 +86,7 @@ export default function CollaboratePage() {
           <i />
         </div>
         <div className="s-collab-node s-collab-hub">
-          <span className="s-collab-tag">Agentcove</span>
+          <span className="s-collab-tag">Fyndagent</span>
           <b>Shares it out</b>
           <span>Every part goes to one computer only</span>
         </div>

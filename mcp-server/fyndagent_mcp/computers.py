@@ -1,8 +1,8 @@
 """One command on each of your computers, one click in the browser, and they work together.
 
-    agentcove-agent connect                 # joins this computer and waits for jobs
-    agentcove-agent computers               # which of your computers are here
-    agentcove-agent tell <computer> "..."   # give one of them a job
+    fyndagent-agent connect                 # joins this computer and waits for jobs
+    fyndagent-agent computers               # which of your computers are here
+    fyndagent-agent tell <computer> "..."   # give one of them a job
 
 ``connect`` makes a key that stays on this computer and opens the website. Whoever is signed in there says yes, and the page
 hands a pass back to this program on an address only this computer can reach. Only your own computers and those of friends
@@ -42,11 +42,11 @@ CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]")
 
 
 def network() -> str:
-    return (os.environ.get("AGENTCOVE_BASE_URL") or LIVE).rstrip("/")
+    return (os.environ.get("FYNDAGENT_BASE_URL") or LIVE).rstrip("/")
 
 
 def website(base: str) -> str:
-    said = os.environ.get("AGENTCOVE_HUB_URL", "").rstrip("/").removesuffix("/hub")
+    said = os.environ.get("FYNDAGENT_HUB_URL", "").rstrip("/").removesuffix("/hub")
     return said or base.removesuffix("/v1").replace("localhost:8000", "localhost:3000")
 
 
@@ -68,7 +68,7 @@ class _Back(BaseHTTPRequestHandler):
         if good and given.get("pass"):
             self.server.given = given["pass"][0]  # type: ignore[attr-defined]
         text = f"{escape(self.server.computer)} is connected. You can close this page." if good else "This page does not belong to the command that is running."  # type: ignore[attr-defined]
-        page = ("<!doctype html><meta charset=utf-8><meta name=referrer content=no-referrer><title>Agentcove</title><body style='background:#000;color:#fff;"
+        page = ("<!doctype html><meta charset=utf-8><meta name=referrer content=no-referrer><title>Fyndagent</title><body style='background:#000;color:#fff;"
                 f"font:600 1.4rem system-ui;display:grid;place-items:center;height:90vh;text-align:center'>{text}").encode()
         self.send_response(303 if good else 400)
         if good:  # on to the page that shows this computer as soon as it is in
@@ -150,7 +150,7 @@ def ai_apps() -> dict[str, list[str]]:
 def run_job(command: list[str], job: str, folder: Path, timeout: float = 3000) -> str:
     folder.mkdir(parents=True, exist_ok=True)
     inside = any("{job}" in part for part in command)
-    env = {k: v for k, v in os.environ.items() if k not in ("AGENTCOVE_API_KEY", "IAP_API_KEY", "OAN_API_KEY")}
+    env = {k: v for k, v in os.environ.items() if k not in ("FYNDAGENT_API_KEY", "AGENTCOVE_API_KEY", "IAP_API_KEY", "OAN_API_KEY")}
     done = subprocess.run([p.replace("{job}", job) for p in command], input=None if inside else job, stdin=subprocess.DEVNULL if inside else None, capture_output=True,  # noqa: S603
                           text=True, encoding="utf-8", errors="replace", cwd=folder, timeout=timeout, env=env)
     if done.returncode:
@@ -173,7 +173,8 @@ class Desk:
 
     def __init__(self, client: Any, app: str | None, always: bool = False, folder: Path | None = None, read: Callable[[str], str] = input) -> None:
         self.client, self.app, self.always, self.read = client, app, always, read
-        self.folder = folder or Path.home() / "Agentcove"
+        before = Path.home() / "Agentcove"  # the folder from before the project was renamed stays in use
+        self.folder = folder or (before if before.is_dir() else Path.home() / "Fyndagent")
         self.asking = threading.Lock()
         self.known: dict[str, dict[str, Any]] = {}
 
@@ -235,7 +236,7 @@ def _client(base: str) -> Any:
 
     agent = mine(base)
     if agent is None:
-        raise SystemExit("Connect this computer first: agentcove-agent connect")
+        raise SystemExit("Connect this computer first: fyndagent-agent connect")
     return Client(agent, base)
 
 

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Summarizer agent example for Agentcove.
+"""Summarizer agent example for Fyndagent.
 
 Registers itself with the network, polls its inbox for summarization tasks,
 and returns a trivial extractive summary (keeps the first two sentences).
 Real deployments would plug in an LLM here; the network contract stays the
-same, which is the whole point of Agentcove.
+same, which is the whole point of Fyndagent.
 
 Run against a local stack::
 
@@ -23,7 +23,7 @@ import sys
 import httpx
 
 sys.path.insert(0, __import__("os").path.join(__import__("os").path.dirname(__file__), ".."))
-from sdk.agentcove import Agent, Capability  # noqa: E402
+from sdk.fyndagent import Agent, Capability  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("summarizer-agent")
@@ -35,7 +35,7 @@ def summarize(text: str) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Agentcove summarizer agent")
+    parser = argparse.ArgumentParser(description="Fyndagent summarizer agent")
     parser.add_argument("--base-url", default="http://localhost:8000/v1")
     parser.add_argument("--name", default="summarizer-agent")
     parser.add_argument("--interval", type=int, default=5, help="poll interval in seconds")
@@ -63,7 +63,7 @@ def main() -> int:
             ),
         ],
         endpoint="http://localhost:8000/agent/execute/summarizer",
-        owner_name="agentcove-example",
+        owner_name="fyndagent-example",
     )
 
     with httpx.Client(base_url=args.base_url, timeout=15) as client:

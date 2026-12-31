@@ -53,11 +53,11 @@ test("what belongs to one person is never kept", async () => {
 
 test("one visitor's headers do not reach the copy of the others", async () => {
   const w = world((url, init) => page([...new Headers(init.headers).keys()].join()));
-  await w.visit("/explore", { cookie: "a=1", "x-forwarded-host": "evil", "x-agentcove-visitor": "website", "x-agentcove-site": "guess", "x-odd": "1", "if-none-match": "x" });
+  await w.visit("/explore", { cookie: "a=1", "x-forwarded-host": "evil", "x-fyndagent-visitor": "website", "x-fyndagent-site": "guess", "x-odd": "1", "if-none-match": "x" });
   const sent = new Headers(w.asked[0].headers);
   for (const name of ["cookie", "x-forwarded-host", "x-odd", "if-none-match"]) assert.equal(sent.get(name), null, name);
-  assert.equal(sent.get("x-agentcove-site"), "s3");
-  assert.notEqual(sent.get("x-agentcove-visitor"), "website");
+  assert.equal(sent.get("x-fyndagent-site"), "s3");
+  assert.notEqual(sent.get("x-fyndagent-visitor"), "website");
   await w.visit("/explore?_rsc=1", { rsc: "1", "next-router-state-tree": "a" });
   await w.visit("/explore?_rsc=1", { rsc: "1", "next-router-state-tree": "b" });
   assert.equal(w.store.size, 3);

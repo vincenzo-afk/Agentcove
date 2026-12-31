@@ -1,9 +1,9 @@
-# Agentcove on Cloudflare and Render, for free
+# Fyndagent on Cloudflare and Render, for free
 
 | Part | Where | Why there |
 | --- | --- | --- |
-| What visitors reach, with the website's files | One Cloudflare Worker, `agentcove` | Free up to 100,000 requests a day; files cost nothing |
-| The pages (`frontend/`) and the API with its search file (`backend/`) | One [Render](https://render.com/docs/free) web service, `agentcove` | The search file is larger than 1 GB and a Worker has 128 MB of memory. Making a page takes 36–47 ms of CPU, more than the 10 ms a free Worker has |
+| What visitors reach, with the website's files | One Cloudflare Worker, `fyndagent` | Free up to 100,000 requests a day; files cost nothing |
+| The pages (`frontend/`) and the API with its search file (`backend/`) | One [Render](https://render.com/docs/free) web service, `fyndagent` | The search file is larger than 1 GB and a Worker has 128 MB of memory. Making a page takes 36–47 ms of CPU, more than the 10 ms a free Worker has |
 | Accounts and profiles | Aiven (PostgreSQL) and Clerk | |
 
 Visitors only ever talk to Cloudflare. The server answers nobody who does not know the secret it shares with the Worker.
@@ -17,6 +17,7 @@ Visitors only ever talk to Cloudflare. The server answers nobody who does not kn
   Render says free services are not meant for production.
 - Pages and lists that are the same for everybody are kept near the visitor. A copy older than five minutes is still shown at once and
   renewed behind the visitor's back; for a day it also stands in when the server does not answer.
+  Every launch starts with new copies, because their key holds the version.
 
 ## Setting it up
 
@@ -27,10 +28,26 @@ Visitors only ever talk to Cloudflare. The server answers nobody who does not kn
    `RENDER_API_KEY` and `CLOUDFLARE_API_TOKEN` (from Cloudflare's template "Edit Cloudflare Workers").
 4. Worker secrets, with `wrangler secret bulk`: `OAN_SITE_SECRET` and `CRON_SECRET`, the same as on Render.
 
+5. Your own address: in Cloudflare open the Worker, **Settings → Domains & Routes → Add → Custom domain**. The domain has to be a zone of the same account.
+   Every Worker also answers at `<name>.<account>.workers.dev`, which is good for trying it first.
+6. Visits: in Cloudflare under **Analytics → Web Analytics**, add the address. Nothing has to be built in.
+
 From then on every merge into main that changes the site is deployed on both, and so is every new search file. Database migrations are still run by hand.
 
 ## Files
 
 - `frontend/wrangler.jsonc`, `frontend/cloudflare/`: the Worker, with the timer that takes the place of Vercel's schedule
 - `render.yaml`, `infra/render/`: the server; nginx in front of the website and the API
-- `.github/workflows/cloudflare.yml`: builds and tries it all with the limits above, then deploys main
+- `.github/workflows/cloudflare.yml`: builds and tries it all with the limits above, then deploys main and tells search engines
+- `frontend/scripts/indexnow.mjs`: which addresses they are told
+
+## What a launch does
+
+Build the website → run it with a tenth of a CPU and 512 MB → visit it through the Worker, ten visitors at once → keep the website in the release
+`site` → start the server on Render and wait until it is live → put the Worker online → look at three pages. It takes about fifteen minutes. If
+a step fails, the site that is online stays.
+
+## Giving it another name
+
+The name in `wrangler.jsonc` decides which Worker is deployed, so a new name makes a second Worker beside the first. Give the new one its two
+secrets, look at it under its `workers.dev` address, move the custom domain to it, and only then delete the old one: its timer runs until then.

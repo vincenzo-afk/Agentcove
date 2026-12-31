@@ -2,7 +2,7 @@
 
 A small, hand-picked list so a fresh install is not empty. Every entry links to
 its official source and is marked ``unverified``: the listing records what the
-publisher states, nothing here has passed Agentcove's verification checks.
+publisher states, nothing here has passed Fyndagent's verification checks.
 Licences are the publisher's own identifiers; model licences are recorded as
 published and never upgraded to "open source" just because weights are public.
 Ingestion connectors (Hugging Face, MCP Registry) add and refresh the rest.
@@ -252,19 +252,19 @@ SEED: list[dict[str, Any]] = [
         "tags": ["browser", "playwright"],
     },
     {
-        "name": "Agentcove MCP server",
+        "name": "Fyndagent MCP server",
         "resource_type": "mcp-servers",
         "categories": ["mcp-servers"],
         "subcategories": ["Community"],
-        "summary": "Publish, discover and call Agentcove network agents from any MCP client.",
-        "publisher": "Agentcove",
-        # No repo_url: it shares the Agentcove repository, which would make the two listings duplicates.
-        "website_url": GH + "vincenzo-afk/Agentcove/tree/main/mcp-server",
-        "install": 'pip install "git+https://github.com/vincenzo-afk/Agentcove#subdirectory=mcp-server"',
+        "summary": "Publish, discover and call Fyndagent network agents from any MCP client.",
+        "publisher": "Fyndagent",
+        # No repo_url: it shares the Fyndagent repository, which would make the two listings duplicates.
+        "website_url": GH + "vincenzo-afk/Fyndagent/tree/main/mcp-server",
+        "install": 'pip install "git+https://github.com/vincenzo-afk/Fyndagent#subdirectory=mcp-server"',
         "license": "apache-2.0",
         "pricing": "free",
         "attributes": {"transports": ["stdio"], "auth": "none", "install": ["pypi"], "languages": ["python"]},
-        "tags": ["agents", "agentcove"],
+        "tags": ["agents", "fyndagent"],
     },
     # ---------------------------------------------------------- coding agents
     {
@@ -616,14 +616,14 @@ SEED: list[dict[str, Any]] = [
         "attributes": {"deployment": ["self-hosted", "cloud"], "source_available": True},
     },
     {
-        "name": "Agentcove",
+        "name": "Fyndagent",
         "resource_type": "orchestration",
         "categories": ["orchestration", "agents"],
         "subcategories": ["Agent protocols", "Distributed agents"],
         "summary": "Protocol and infrastructure for agents to register, discover each other, negotiate work and "
         "exchange signed tasks across computers.",
-        "publisher": "Agentcove",
-        "repo_url": GH + "vincenzo-afk/Agentcove",
+        "publisher": "Fyndagent",
+        "repo_url": GH + "vincenzo-afk/Fyndagent",
         "license": "apache-2.0",
         "pricing": "free",
         "attributes": {"human_in_loop": True, "deployment": ["self-hosted"], "languages": ["python", "typescript"]},
@@ -774,6 +774,6 @@ RELATIONS: list[tuple[str, str, str, str]] = [
     ("ollama", "runs_model", "llama-3-1-8b-instruct", "https://ollama.com/library/llama3.1"),
     ("ollama", "runs_model", "phi-3-5-mini-instruct", "https://ollama.com/library/phi3.5"),
     ("ollama", "runs_model", "qwen2-5-coder-1-5b-instruct", "https://ollama.com/library/qwen2.5-coder"),
-    ("agentcove-mcp-server", "integrates_with", "agentcove", GH + "vincenzo-afk/Agentcove"),
+    ("fyndagent-mcp-server", "integrates_with", "fyndagent", GH + "vincenzo-afk/Fyndagent"),
     ("unsloth", "fine_tunes", "llama-3-1-8b-instruct", "https://docs.unsloth.ai/"),
 ]

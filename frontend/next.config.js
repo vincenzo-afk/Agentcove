@@ -11,11 +11,12 @@ const robots = "https://challenges.cloudflare.com https://*.protect.clerk.com";
 const policy = [
   "default-src 'self'",
   // Next.js starts each page with small inline scripts; the fast-refresh code of `next dev` also needs eval.
-  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}${clerk ? ` https://${clerkHost} ${robots}` : ""}`,
+  // Cloudflare counts visits with this script: no cookies, nothing about the person.
+  `script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com${dev ? " 'unsafe-eval'" : ""}${clerk ? ` https://${clerkHost} ${robots}` : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: https:", // publisher logos come from many hosts
   "font-src 'self' data:",
-  `connect-src ${[...new Set(["'self'", ...api, ...(dev ? ["ws:"] : []), ...(clerk ? [`https://${clerkHost}`, "https://*.protect.clerk.com:*"] : [])])].join(" ")}`,
+  `connect-src ${[...new Set(["'self'", "https://cloudflareinsights.com", ...api, ...(dev ? ["ws:"] : []), ...(clerk ? [`https://${clerkHost}`, "https://*.protect.clerk.com:*"] : [])])].join(" ")}`,
   `worker-src 'self'${clerk ? " blob:" : ""}`,
   "manifest-src 'self'",
   "object-src 'none'",
@@ -51,6 +52,8 @@ const nextConfig = {
     },
     { source: "/people", destination: "/published", permanent: true },
   ],
+  // Pages opened before the project was renamed still ask here.
+  rewrites: async () => [{ source: "/api/agentcove/:path*", destination: "/api/fyndagent/:path*" }],
   headers: async () => [
     { source: "/:path*", headers: securityHeaders },
     // Pages are the same for everybody (signing in happens in the browser), so a copy near the visitor answers at once

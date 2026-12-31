@@ -1,7 +1,7 @@
 {
-  "name": "@agentcove/client",
+  "name": "@fyndagent/client",
   "version": "0.1.0",
-  "description": "TypeScript client for Agentcove",
+  "description": "TypeScript client for Fyndagent",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

@@ -13,13 +13,13 @@ export function Farewell() {
     const leaving = (e: Event) => setWho({ name: (e as CustomEvent<string | null>).detail ?? null, ready: false });
     const left = () => setWho((w) => w && { ...w, ready: true });
     const stayed = () => setWho(null);
-    window.addEventListener("agentcove-leaving", leaving);
-    window.addEventListener("agentcove-left", left);
-    window.addEventListener("agentcove-stayed", stayed);
+    window.addEventListener("fyndagent-leaving", leaving);
+    window.addEventListener("fyndagent-left", left);
+    window.addEventListener("fyndagent-stayed", stayed);
     return () => {
-      window.removeEventListener("agentcove-leaving", leaving);
-      window.removeEventListener("agentcove-left", left);
-      window.removeEventListener("agentcove-stayed", stayed);
+      window.removeEventListener("fyndagent-leaving", leaving);
+      window.removeEventListener("fyndagent-left", left);
+      window.removeEventListener("fyndagent-stayed", stayed);
     };
   }, []);
   return who && <Goodbye name={who.name} ready={who.ready} done={() => setWho(null)} />;
@@ -31,11 +31,11 @@ export function InLight() {
   useEffect(() => {
     const look = () => setOn(!!signedIn("profile"));
     look();
-    window.addEventListener("agentcove-session", look);
-    window.addEventListener("agentcove-left", look);
+    window.addEventListener("fyndagent-session", look);
+    window.addEventListener("fyndagent-left", look);
     return () => {
-      window.removeEventListener("agentcove-session", look);
-      window.removeEventListener("agentcove-left", look);
+      window.removeEventListener("fyndagent-session", look);
+      window.removeEventListener("fyndagent-left", look);
     };
   }, []);
   return on && <i className="s-in-light" aria-hidden />;

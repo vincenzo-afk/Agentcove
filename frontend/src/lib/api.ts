@@ -151,7 +151,7 @@ export async function sendTask(
     method: "POST",
     headers: authHeaders(token),
     body: JSON.stringify({
-      executor_id: toDid.replace(/^did:(agentcove|iap|oan):/, ""),
+      executor_id: toDid.replace(/^did:(fyndagent|agentcove|iap|oan):/, ""),
       capability_slug: capability,
       payload,
       ttl_seconds: 300,

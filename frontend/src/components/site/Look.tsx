@@ -2,10 +2,11 @@
 
 import { useEffect, useRef } from "react";
 import { TOPICS, topicName } from "@/lib/plain";
-import { type Choice, type Look, MOST_TOPICS, forget, resetLook, setLook, useLook, useSeen } from "@/lib/look";
+import { type Choice, type Look, MOST_TOPICS, forget, resetLook, setLook, spreadLook, useLook, useSeen } from "@/lib/look";
 
 const ROWS: { key: Choice; name: string; body: string; options: [string, string][] }[] = [
   { key: "theme", name: "Colours", body: "Auto follows your computer or phone.", options: [["dark", "Dark"], ["light", "Light"], ["auto", "Auto"]] },
+  { key: "pictures", name: "Pictures", body: "Logos and photos from other sites, in grey like the rest or in their own colours.", options: [["grey", "Grey"], ["colour", "Colour"]] },
   { key: "size", name: "Text", body: "Makes everything on the page larger.", options: [["normal", "Normal"], ["large", "Large"], ["huge", "Huge"]] },
   { key: "space", name: "Spacing", body: "Tight fits more on one screen.", options: [["normal", "Roomy"], ["tight", "Tight"]] },
   { key: "list", name: "Results", body: "Rows are quicker to skim, cards say more.", options: [["cards", "Cards"], ["rows", "Rows"]] },
@@ -46,7 +47,11 @@ export default function LookPanel({ close }: { close: () => void }) {
             <div className="s-look-pick">
               {r.options.map(([value, name]) => (
                 <label key={value}>
-                  <input type="radio" name={`look-${r.key}`} checked={look[r.key] === value} onChange={() => setLook({ [r.key]: value } as Partial<Look>)} />
+                  <input type="radio" name={`look-${r.key}`} checked={look[r.key] === value} onChange={(e) => {
+                      const change = { [r.key]: value } as Partial<Look>;
+                      if (r.key === "theme" || r.key === "pictures") spreadLook(change, e.currentTarget.parentElement!);
+                      else setLook(change);
+                    }} />
                   <span>{name}</span>
                 </label>
               ))}

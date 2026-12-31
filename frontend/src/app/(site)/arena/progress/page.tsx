@@ -3,15 +3,16 @@ import { ArenaTabs } from "@/components/arena/Bits";
 import { ClimbChart } from "@/components/arena/Climb";
 import { Unavailable } from "@/components/catalogue/Unavailable";
 import { getProgress } from "@/lib/arena";
+import { orKeepLast } from "@/lib/lastGood";
 
 export const metadata: Metadata = {
-  title: "How fast AI models get better — Agentcove",
+  title: "How fast AI models get better — Fyndagent",
   description: "The best published score of each benchmark over time, with the model behind every step and, where known, what people reach.",
   alternates: { canonical: "/arena/progress" },
 };
 
 export default async function ProgressPage() {
-  const data = await getProgress();
+  const [data] = await orKeepLast(getProgress());
   if (!data) return <Unavailable />;
   return (
     <div className="s-page">

@@ -9,9 +9,12 @@ const SAME = /^\/v1\/(catalogue\/(categories|resources|highlights|changes|sugges
 function ask(request, env, visitor) {
   const from = new URL(request.url);
   const headers = new Headers(request.headers);
-  for (const name of [...headers.keys()]) if (/^(cf-|x-forwarded-|x-real-ip$|x-agentcove-(site|visitor)$)/.test(name)) headers.delete(name);
+  for (const name of [...headers.keys()]) if (/^(cf-|x-forwarded-|x-real-ip$|x-(fyndagent|agentcove)-(site|visitor)$)/.test(name)) headers.delete(name);
   if (!from.pathname.startsWith("/api/")) headers.delete("cookie"); // only there are cookies read
-  headers.set("X-Agentcove-Visitor", visitor); // the server believes it because of the secret beside it
+  headers.set("X-Fyndagent-Visitor", visitor); // the server believes it because of the secret beside it
+  headers.set("X-Fyndagent-Site", env.OAN_SITE_SECRET);
+  // A server from before the project was renamed knows these two; needed only while one of the two sides is older.
+  headers.set("X-Agentcove-Visitor", visitor);
   headers.set("X-Agentcove-Site", env.OAN_SITE_SECRET);
   // Next.js answers one address in two ways: as a page, or as the part that changes. The second has _rsc in its address.
   const part = headers.has("rsc");
@@ -20,7 +23,7 @@ function ask(request, env, visitor) {
     (SAME.test(from.pathname) || !OWN.test(from.pathname));
   // Nothing a single visitor sends may change what the others get: only what belongs to the address goes along, and into the copy's name.
   const parts = ["rsc", "next-router-prefetch", "next-router-segment-prefetch", "next-router-state-tree", "next-url"].map((n) => (part && headers.get(n)) || "");
-  if (same) for (const name of [...headers.keys()]) if (!/^(x-agentcove-|user-agent$)/.test(name) && !(part && /^(rsc|next-router-.*|next-url)$/.test(name))) headers.delete(name);
+  if (same) for (const name of [...headers.keys()]) if (!/^(x-fyndagent-|x-agentcove-(site|visitor)$|user-agent$)/.test(name) && !(part && /^(rsc|next-router-.*|next-url)$/.test(name))) headers.delete(name);
   return { same, name: part ? parts.join("|") : "", get: () => fetch(new URL(from.pathname + from.search, env.SERVER).href, {
     method: request.method,
     headers,
@@ -70,12 +73,12 @@ async function near(request, env, ctx, visitor) {
 const waking = (request) =>
   (request.headers.get("accept") || "").includes("text/html")
     ? new Response(
-        '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="8"><title>Agentcove</title>' +
+        '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="8"><title>Fyndagent</title>' +
           "<style>body{display:grid;place-content:center;min-height:100vh;margin:0;font:18px system-ui;background:#fff;color:#000;text-align:center}@media(prefers-color-scheme:dark){body{background:#000;color:#fff}}</style>" +
-          "<p><strong>Agentcove is waking up.</strong><p>This page opens by itself in a moment.</html>",
+          "<p><strong>Fyndagent is waking up.</strong><p>This page opens by itself in a moment.</html>",
         { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Retry-After": "30", "Cache-Control": "no-store" } },
       )
-    : Response.json({ detail: "Agentcove is waking up. Try again in a minute." }, { status: 503, headers: { "Retry-After": "30", "Cache-Control": "no-store" } });
+    : Response.json({ detail: "Fyndagent is waking up. Try again in a minute." }, { status: 503, headers: { "Retry-After": "30", "Cache-Control": "no-store" } });
 
 export default {
   async fetch(request, env, ctx) {
@@ -92,7 +95,7 @@ export default {
   async scheduled(event, env) {
     const due = env.CRON_SECRET && new Date(event.scheduledTime).getUTCMinutes() % 30 === 0;
     const answer = await ask(
-      new Request(`https://agentcove/${due ? "v1/internal/run-due" : "well"}?${event.scheduledTime}`, { headers: due ? { Authorization: `Bearer ${env.CRON_SECRET}` } : {} }),
+      new Request(`https://fyndagent/${due ? "v1/internal/run-due" : "well"}?${event.scheduledTime}`, { headers: due ? { Authorization: `Bearer ${env.CRON_SECRET}` } : {} }),
       env, "timer").get();
     if (answer.status >= 400) console.error("timer:", answer.status);
     await answer.body?.cancel();

@@ -20,7 +20,7 @@ const KEY = LOOK_KEY;
 const SEEN = "oan.seen.v1";
 export const MOST_TOPICS = 8;
 const MOST_SEEN = 6;
-const PLAIN: Look = { theme: "dark", size: "normal", space: "normal", list: "cards", motion: "auto", cursor: "ours", topics: [], remember: true };
+const PLAIN: Look = { theme: "dark", size: "normal", space: "normal", list: "cards", motion: "auto", cursor: "ours", pictures: "grey", topics: [], remember: true };
 const NONE: Seen[] = [];
 
 /** Whatever was stored, in the shape the pages rely on. */
@@ -100,6 +100,24 @@ export function setLook(change: Partial<Look>) {
   write(KEY, look);
   if (!look.remember) forget();
   tell();
+}
+/** The same, but the new look spreads over the page from where it was chosen. */
+export function spreadLook(change: Partial<Look>, from: Element) {
+  const page = document as Document & { startViewTransition?: (change: () => void) => { ready: Promise<void> } };
+  if (calm() || !page.startViewTransition) return setLook(change);
+  const box = from.getBoundingClientRect();
+  const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+  const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  document.documentElement.classList.add("is-spreading");
+  const run = page.startViewTransition(() => setLook(change));
+  const done = () => document.documentElement.classList.remove("is-spreading");
+  run.ready.then(
+    () =>
+      document.documentElement
+        .animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] }, { duration: 750, easing: "cubic-bezier(0.22, 1, 0.36, 1)", pseudoElement: "::view-transition-new(root)" })
+        .finished.then(done, done),
+    done,
+  );
 }
 export function resetLook() {
   look = PLAIN;

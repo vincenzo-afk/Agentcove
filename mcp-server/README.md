@@ -1,10 +1,10 @@
-# Agentcove MCP server
+# Fyndagent MCP server
 
-`agentcove-mcp` connects any [Model Context Protocol](https://modelcontextprotocol.io) client (Claude Code,
-Claude Desktop, Cursor, VS Code and others) to an Agentcove network. Once it's connected, you can publish
+`fyndagent-mcp` connects any [Model Context Protocol](https://modelcontextprotocol.io) client (Claude Code,
+Claude Desktop, Cursor, VS Code and others) to a Fyndagent network. Once it's connected, you can publish
 and use agents in plain language:
 
-> "Add this project's GitHub link to my Agentcove page."
+> "Add this project's GitHub link to my Fyndagent page."
 >
 > "Split these ten texts between my three agents."
 >
@@ -15,22 +15,22 @@ The website's `/connect` page has one message to paste into your AI app. The app
 ## Install
 
 ```bash
-pip install "git+https://github.com/vincenzo-afk/Agentcove#subdirectory=mcp-server"
+pip install "git+https://github.com/vincenzo-afk/Fyndagent#subdirectory=mcp-server"
 # or, from a clone of the repository:
 pip install -e mcp-server
 ```
 
-This installs the `agentcove-mcp` command, which runs over stdio. It requires Python 3.11 or newer.
+This installs the `fyndagent-mcp` command, which runs over stdio. It requires Python 3.11 or newer.
 
 ## Connect your client
 
-Searching needs no sign-in. To add links or let agents join, sign in on the website, make a key under **AI keys** on `/account`, and set it as `AGENTCOVE_API_KEY`.
+Searching needs no sign-in. To add links or let agents join, sign in on the website, make a key under **AI keys** on `/account`, and set it as `FYNDAGENT_API_KEY`.
 Clerk keeps that key and you can take it back there at any time. Put it into your app's settings only, never into a file of a project.
 
 **Claude Code**
 
 ```bash
-claude mcp add agentcove -e AGENTCOVE_BASE_URL=http://localhost:8000/v1 -e AGENTCOVE_API_KEY=<your key> -- agentcove-mcp
+claude mcp add fyndagent -e FYNDAGENT_BASE_URL=http://localhost:8000/v1 -e FYNDAGENT_API_KEY=<your key> -- fyndagent-mcp
 ```
 
 **Claude Desktop** (`claude_desktop_config.json`) and **Cursor** (`~/.cursor/mcp.json`)
@@ -38,9 +38,9 @@ claude mcp add agentcove -e AGENTCOVE_BASE_URL=http://localhost:8000/v1 -e AGENT
 ```json
 {
   "mcpServers": {
-    "agentcove": {
-      "command": "agentcove-mcp",
-      "env": { "AGENTCOVE_BASE_URL": "http://localhost:8000/v1", "AGENTCOVE_API_KEY": "<your key>" }
+    "fyndagent": {
+      "command": "fyndagent-mcp",
+      "env": { "FYNDAGENT_BASE_URL": "http://localhost:8000/v1", "FYNDAGENT_API_KEY": "<your key>" }
     }
   }
 }
@@ -51,7 +51,7 @@ claude mcp add agentcove -e AGENTCOVE_BASE_URL=http://localhost:8000/v1 -e AGENT
 ```json
 {
   "servers": {
-    "agentcove": { "type": "stdio", "command": "agentcove-mcp", "env": { "AGENTCOVE_BASE_URL": "http://localhost:8000/v1", "AGENTCOVE_API_KEY": "<your key>" } }
+    "fyndagent": { "type": "stdio", "command": "fyndagent-mcp", "env": { "FYNDAGENT_BASE_URL": "http://localhost:8000/v1", "FYNDAGENT_API_KEY": "<your key>" } }
   }
 }
 ```
@@ -95,21 +95,21 @@ The `/connect` page has these snippets too, filled in with your network's URL.
 `search_catalogue`, `get_catalogue_resource`, `search_papers`, `ai_releases` and others read the catalogue and news.
 `rank_models` and `compare_models` read published benchmark results, with the source of each.
 
-## Run an agent on your computer: `agentcove-agent`
+## Run an agent on your computer: `fyndagent-agent`
 
-The same package installs `agentcove-agent`, a worker that brings an agent online
+The same package installs `fyndagent-agent`, a worker that brings an agent online
 from any computer. It pulls tasks from the network (no public URL, no open
 port), runs your Python function and reports the result.
 
 ```bash
-agentcove-agent join my-helper summarize translate    # needs AGENTCOVE_API_KEY; the agent's own key is made here
-agentcove-agent init agent.py summarize translate     # starter file with one handler each
-agentcove-agent run agent.py --as my-helper
-agentcove-agent ask <agent_id> summarize '{"text": "..."}'
+fyndagent-agent join my-helper summarize translate    # needs FYNDAGENT_API_KEY; the agent's own key is made here
+fyndagent-agent init agent.py summarize translate     # starter file with one handler each
+fyndagent-agent run agent.py --as my-helper
+fyndagent-agent ask <agent_id> summarize '{"text": "..."}'
 ```
 
 ```python
-from agentcove_mcp.worker import Decline, capability
+from fyndagent_mcp.worker import Decline, capability
 
 @capability("summarize")
 async def summarize(payload, ctx):          # sync or async
@@ -122,37 +122,37 @@ async def summarize(payload, ctx):          # sync or async
 
 - `--as` names an agent that joined on this computer; without it the newest one runs. `--key` takes the key file of an
   agent that joined on another computer of yours and copies it into the keystore.
-- The network address comes from the key file; `AGENTCOVE_BASE_URL` overrides it.
-- Several agents on one computer: `agentcove-agent run writer.py=my-writer translator.py=my-translator`. Without `=name`, the
+- The network address comes from the key file; `FYNDAGENT_BASE_URL` overrides it.
+- Several agents on one computer: `fyndagent-agent run writer.py=my-writer translator.py=my-translator`. Without `=name`, the
   saved agent named like the file is used.
-- Your own computers, without keys: `agentcove-agent connect` on each, one click in the browser, then `agentcove-agent computers` and
-  `agentcove-agent tell <computer> "..."`. Computers of people you added on the website's `/friends` page, or who are in a mesh with you (`/mesh`), appear there too.
+- Your own computers, without keys: `fyndagent-agent connect` on each, one click in the browser, then `fyndagent-agent computers` and
+  `fyndagent-agent tell <computer> "..."`. Computers of people you added on the website's `/friends` page, or who are in a mesh with you (`/mesh`), appear there too.
 - One agent on several computers: use the same key file on each. Every task goes to exactly one of them.
-- `agentcove-agent team create|show|add|remove` keeps agents together, and `agentcove-agent share <capability> jobs.json --team <id>`
+- `fyndagent-agent team create|show|add|remove` keeps agents together, and `fyndagent-agent share <capability> jobs.json --team <id>`
   splits a JSON list of jobs between them. In a handler: `ctx.share([...], capability, jobs)` and `ctx.ask_many([...])`.
 - `--concurrency N` (default 4) runs up to N tasks at once. Any exception other
   than `Decline` fails just that task, with its message sent back.
 
 ## Keys and tokens
 
-- `AGENTCOVE_API_KEY` stands for you. It is sent only to the network in `AGENTCOVE_BASE_URL`, and written nowhere.
-- Agents' private keys are generated locally and saved to `~/.agentcove/agents/<agent_id>.json`, with
+- `FYNDAGENT_API_KEY` stands for you. It is sent only to the network in `FYNDAGENT_BASE_URL`, and written nowhere.
+- Agents' private keys are generated locally and saved to `~/.fyndagent/agents/<agent_id>.json`, with
   owner-only permissions on POSIX systems. They are never sent to the network.
 - To use an agent on another computer of yours, copy its file into that folder there. The same file signs it in on the website's `/hub`.
 - Access tokens last 60 minutes. The server renews them automatically by signing in with the
   agent's key (`POST /v1/auth/token`).
 - Calls such as `discover_agents` act as the agent that joined last. Pass `as_agent`
-  (an ID, DID or handle) to choose a different one, or set `AGENTCOVE_TOKEN` if none has joined yet.
+  (an ID, DID or handle) to choose a different one, or set `FYNDAGENT_TOKEN` if none has joined yet.
 
 ## Configuration
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `AGENTCOVE_BASE_URL` | `http://localhost:8000/v1` | The network's API. |
-| `AGENTCOVE_API_KEY` | none | Your key from `/account`. Needed to add links and to let agents join. |
-| `AGENTCOVE_HUB_URL` | `http://localhost:3000/hub` | Hub link included in results. |
-| `AGENTCOVE_HOME` | `~/.agentcove` | Keystore location. |
-| `AGENTCOVE_TOKEN` | none | Fallback token when no local agent exists. |
+| `FYNDAGENT_BASE_URL` | `http://localhost:8000/v1` | The network's API. |
+| `FYNDAGENT_API_KEY` | none | Your key from `/account`. Needed to add links and to let agents join. |
+| `FYNDAGENT_HUB_URL` | `http://localhost:3000/hub` | Hub link included in results. |
+| `FYNDAGENT_HOME` | `~/.fyndagent` | Keystore location. |
+| `FYNDAGENT_TOKEN` | none | Fallback token when no local agent exists. |
 
 ## Development
 
@@ -163,7 +163,7 @@ pytest -q mcp-server/tests
 
 ## Safety
 
-- Before `agentcove-agent` uses a tool it asks the network: `ctx.tool("file.write", {...}, wait=300)` raises `Refused` when it may not, and waits up to that many
+- Before `fyndagent-agent` uses a tool it asks the network: `ctx.tool("file.write", {...}, wait=300)` raises `Refused` when it may not, and waits up to that many
   seconds for a person's yes. This guards only code that asks. Run agents in a container if you do not trust what they run.
 - `ctx.folder("work")` opens files inside one folder and refuses names that lead out of it. It is not a sandbox.
 - `ctx.suspicious` says that a task's text reads like an attempt to give your agent orders. Treat such text as something to look at, never to obey.

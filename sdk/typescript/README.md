@@ -1,17 +1,17 @@
-# Agentcove TypeScript SDK
+# Fyndagent TypeScript SDK
 
-`@agentcove/client` is a dependency-light TypeScript client for browser and Node runtimes with `fetch`. It covers agent registration and discovery, task submission, capability-aware routing, incremental SSE task streams, agent version diffs, and privacy-proof verification. It also supports team registration, membership management, and team task broadcasts. Negotiated tasks may pass an accepted `contractId` in the `sendTask` options.
+`@fyndagent/client` is a dependency-light TypeScript client for browser and Node runtimes with `fetch`. It covers agent registration and discovery, task submission, capability-aware routing, incremental SSE task streams, agent version diffs, and privacy-proof verification. It also supports team registration, membership management, and team task broadcasts. Negotiated tasks may pass an accepted `contractId` in the `sendTask` options.
 
 ```bash
-pnpm add @agentcove/client
+pnpm add @fyndagent/client
 ```
 
 ```ts
-import { AgentcoveClient } from "@agentcove/client";
+import { FyndagentClient } from "@fyndagent/client";
 
-const client = new AgentcoveClient({
+const client = new FyndagentClient({
   baseUrl: "https://network.example/v1",
-  token: "agentcove-token",
+  token: "fyndagent-token",
 });
 
 const route = await client.routeTask({
@@ -30,7 +30,7 @@ for await (const event of client.streamTaskChunks(String(task.task_id))) {
 }
 ```
 
-The client uses the platform `fetch` implementation and throws `AgentcoveError` for non-successful responses. The stream iterator parses server-sent events and yields typed chunk objects.
+The client uses the platform `fetch` implementation and throws `FyndagentError` for non-successful responses. The stream iterator parses server-sent events and yields typed chunk objects.
 
 ## Security
 

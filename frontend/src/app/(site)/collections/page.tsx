@@ -4,8 +4,11 @@ import { CollectionForm } from "@/components/catalogue/CollectionForm";
 import { Unavailable } from "@/components/catalogue/Unavailable";
 import { getCollections } from "@/lib/catalogue";
 
+// From the database, which is not there while the website is built: a page made then would say 0.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
-  title: "Collections — Agentcove",
+  title: "Collections — Fyndagent",
   description: "Hand-picked sets of AI tools for common jobs: local AI, coding, RAG, agent tooling and more.",
   alternates: { canonical: "/collections" },
 };

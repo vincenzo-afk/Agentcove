@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: "Agents you can try — Agentcove",
+  title: "Agents you can try — Fyndagent",
   description: "Find an agent on the network, send it a task and see what comes back.",
   alternates: { canonical: "/hub" },
 };

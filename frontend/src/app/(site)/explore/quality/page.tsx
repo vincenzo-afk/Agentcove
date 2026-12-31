@@ -3,8 +3,11 @@ import Link from "@/components/site/Link";
 import { Unavailable } from "@/components/catalogue/Unavailable";
 import { getQuality } from "@/lib/catalogue";
 
+// From the database, which is not there while the website is built: a page made then would say 0.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
-  title: "Catalogue quality — Agentcove",
+  title: "Catalogue quality — Fyndagent",
   description: "How complete, current and verified the catalogue is, counted from the data itself.",
   alternates: { canonical: "/explore/quality" },
 };

@@ -3,8 +3,11 @@ import Link from "@/components/site/Link";
 import { Unavailable } from "@/components/catalogue/Unavailable";
 import { getSecurityFlagged } from "@/lib/intel";
 
+// From the database, which is not there while the website is built: a page made then would say 0.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
-  title: "Security reports — Agentcove",
+  title: "Security reports — Fyndagent",
   description: "Resources where an automated security check found a problem, such as known advisories for the published package.",
   alternates: { canonical: "/security" },
 };

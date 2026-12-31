@@ -159,7 +159,7 @@ function Friends() {
     </>
   );
 }
-const AWAY = "Could not reach Agentcove. Trying again in a moment.";
+const AWAY = "Could not reach Fyndagent. Trying again in a moment.";
 
 const Group = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="s-res-section">

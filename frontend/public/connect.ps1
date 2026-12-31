@@ -1,11 +1,11 @@
-# Connects this computer to your others through Agentcove: https://agentcove.dpdns.org/connect
-# It puts one small program into .agentcove\app in your user folder and starts it. Remove that folder to undo it.
+# Connects this computer to your others through Fyndagent: https://agentcove.dpdns.org/connect
+# It puts one small program into .fyndagent\app in your user folder and starts it. Remove that folder to undo it.
 & {
   $ErrorActionPreference = 'Stop'
-  $dir = Join-Path $HOME '.agentcove'
+  $dir = Join-Path $HOME '.fyndagent'
   $app = Join-Path $dir 'app'
   $exe = Join-Path $app 'Scripts\python.exe'
-  $from = 'agentcove-mcp @ https://github.com/vincenzo-afk/Agentcove/archive/refs/heads/main.zip#subdirectory=mcp-server'
+  $from = 'fyndagent-mcp @ https://github.com/vincenzo-afk/Fyndagent/archive/refs/heads/main.zip#subdirectory=mcp-server'
   New-Item -ItemType Directory -Force $dir | Out-Null
   Write-Host 'Getting ready. The first time takes about a minute.'
 
@@ -36,9 +36,9 @@
       }
     }
     if (-not (Test-Path $exe)) { & $uv venv --quiet --python 3.12 $app; Test-Exit 'Making a place for the program' }
-    & $uv pip install --quiet --python $exe --reinstall-package agentcove-mcp $from; Test-Exit 'Installing'
+    & $uv pip install --quiet --python $exe --reinstall-package fyndagent-mcp $from; Test-Exit 'Installing'
   }
 
-  $env:AGENTCOVE_BASE_URL = 'https://agentcove.dpdns.org/v1'
-  & (Join-Path $app 'Scripts\agentcove-agent.exe') connect
+  $env:FYNDAGENT_BASE_URL = 'https://agentcove.dpdns.org/v1'
+  & (Join-Path $app 'Scripts\fyndagent-agent.exe') connect
 }

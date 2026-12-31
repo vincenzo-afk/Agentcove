@@ -3,16 +3,17 @@ import Link from "@/components/site/Link";
 import { ArenaTabs, NotEvaluated, StatusLine, Tier } from "@/components/arena/Bits";
 import { Unavailable } from "@/components/catalogue/Unavailable";
 import { getArena, score } from "@/lib/arena";
+import { orKeepLast } from "@/lib/lastGood";
 import { day } from "@/lib/intel";
 
 export const metadata: Metadata = {
-  title: "Model Arena — Agentcove",
+  title: "Model Arena — Fyndagent",
   description: "Which AI model is best at what: rankings from published benchmark results, each with its source and how far it can be trusted.",
   alternates: { canonical: "/arena" },
 };
 
 export default async function ArenaPage() {
-  const data = await getArena();
+  const [data] = await orKeepLast(getArena());
   if (!data) return <Unavailable />;
   const { counts } = data;
   const families = [...new Set(data.categories.map((c) => c.family))];

@@ -5,7 +5,7 @@ import { Chips, ResultsBar, SearchForm } from "@/components/intel/Pager";
 import { day, first, getPriceChanges, getPrices, usd, type Search } from "@/lib/intel";
 
 export const metadata: Metadata = {
-  title: "Hosted model prices and availability — Agentcove",
+  title: "Hosted model prices and availability — Fyndagent",
   description: "List prices per million tokens for hosted AI models, with the history of every change and withdrawal.",
   alternates: { canonical: "/pricing" },
 };

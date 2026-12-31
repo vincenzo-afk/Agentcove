@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audit model-vs-DB schema mismatches (created while completing Agentcove)."""
+"""Audit model-vs-DB schema mismatches (created while completing Fyndagent)."""
 from __future__ import annotations
 
 import asyncio
@@ -9,7 +9,7 @@ import asyncpg
 from app.models import Base
 from app.models import *  # noqa: ensure models registered  # type: ignore
 
-URL = "postgresql://agentcove:agentcove@localhost:5432/agentcove"
+URL = "postgresql://fyndagent:fyndagent@localhost:5432/fyndagent"
 
 
 async def main() -> None:

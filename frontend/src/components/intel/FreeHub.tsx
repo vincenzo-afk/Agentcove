@@ -343,9 +343,9 @@ export async function FreeEntryPage({ hub, slug }: { hub: "api" | "compute"; slu
 
 export async function freeEntryMetadata(hub: "api" | "compute", slug: string) {
   const e = await getFreeEntry(slug);
-  if (!e || e.hub !== hub) return { title: "Not found — Agentcove", robots: { index: false } };
+  if (!e || e.hub !== hub) return { title: "Not found — Fyndagent", robots: { index: false } };
   return {
-    title: `${e.name}: ${e.is_free ? "free limits" : "access and limits"} — Agentcove`,
+    title: `${e.name}: ${e.is_free ? "free limits" : "access and limits"} — Fyndagent`,
     description: `${e.summary} ${e.free || ""}`.slice(0, 200),
     alternates: { canonical: `${FREE_BASE[hub]}/${slug}` },
   };

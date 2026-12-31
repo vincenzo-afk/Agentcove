@@ -37,7 +37,8 @@ const markName = (kind: string) => `oan_in_${kind}`;
  */
 export function refuse(req: NextRequest): NextResponse | null {
   const site = req.headers.get("sec-fetch-site");
-  if (req.headers.get("x-agentcove") === "1" && (!site || site === "same-origin")) return null;
+  // The second name is what pages opened before the project was renamed still send.
+  if ((req.headers.get("x-fyndagent") ?? req.headers.get("x-agentcove")) === "1" && (!site || site === "same-origin")) return null;
   return NextResponse.json({ detail: "Not allowed from here" }, { status: 403 });
 }
 

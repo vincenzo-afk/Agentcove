@@ -70,7 +70,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Agentcove",
+    title="Fyndagent",
     description="The protocol and infrastructure layer for AI agent networks",
     version="0.1.0",
     docs_url="/docs",
@@ -156,7 +156,7 @@ async def metrics_endpoint(request: Request):
 @app.get("/")
 async def root():
     return {
-        "name": "Agentcove",
+        "name": "Fyndagent",
         "version": "0.1.0",
         "docs": "/docs",
         "api": "/v1",

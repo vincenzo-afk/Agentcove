@@ -136,8 +136,17 @@ def test_projects_that_use_a_screen(build, monkeypatch):
 
 
 def test_small_clouds_once(build, monkeypatch):
-    monkeypatch.setattr(build, "_get", lambda url: b"provider,gpu,source_url,status\nRunPod,H100,https://r.io,current\nRunPod,H100,https://r.io,current\nOld,A100,https://o.io,stale\n")
-    assert [r[3] for _, r in build.small_clouds(build.Known())] == ["H100 at RunPod"]
+    def get(url):
+        if url == build.KINGY:
+            raise OSError("moved")
+        if url == build.EUROPE:
+            return b"name,hqCountry,website,h100OnDemandEurHr,h200OnDemandEurHr,l40sReservedEurHr\nUpCloud,Finland,https://u.c,2.1,,1.0\n"
+        return b"provider,gpu,source_url,status\nRunPod,H100,https://r.io,current\nRunPod,H100,https://r.io,current\nOld,A100,https://o.io,stale\n"
+
+    monkeypatch.setattr(build, "_get", get)
+    rows = [r for _, r in build.small_clouds(build.Known())]
+    assert [r[3] for r in rows] == ["H100 at RunPod", "H100 at UpCloud"]  # one list that is gone does not stop the others
+    assert rows[1][6] == "Rent the H100 at UpCloud, a cloud from Finland, paid by the hour."
 
 
 def test_machines_of_the_clouds_themselves(build, monkeypatch):

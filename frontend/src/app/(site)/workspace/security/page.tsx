@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SecurityConsole } from "@/components/security/SecurityConsole";
 
-export const metadata: Metadata = { title: "Workspaces — Agentcove", robots: { index: false } };
+export const metadata: Metadata = { title: "Workspaces — Fyndagent", robots: { index: false } };
 
 export default function WorkspacesPage() {
   return (

@@ -10,7 +10,7 @@ import { FollowButton } from "@/components/intel/Tracking";
 import { Endless } from "@/components/site/Endless";
 import { FilterBones, ListBones } from "@/components/site/Loader";
 import { SearchBox } from "@/components/catalogue/SearchBox";
-import { endlessPaths, getCategory, searchQuery, searchResources, type CategoryDetail, type Params } from "@/lib/catalogue";
+import { endlessPaths, formatCount, getCategory, searchQuery, searchResources, type CategoryDetail, type Params } from "@/lib/catalogue";
 import { Sorry, Unavailable } from "@/components/catalogue/Unavailable";
 import { Hint } from "@/components/site/Hint";
 import { GUIDE, HELPERS, TOPICS, type Topic } from "@/lib/plain";
@@ -24,11 +24,11 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { category } = await params;
   const query = await searchParams;
   const cat = await getCategory(category);
-  if (cat === undefined) return { title: "Explore — Agentcove", robots: { index: false } };
-  if (!cat) return { title: "Category not found — Agentcove" };
+  if (cat === undefined) return { title: "Explore — Fyndagent", robots: { index: false } };
+  if (!cat) return { title: "Category not found — Fyndagent" };
   const filtered = Object.keys(query).some((k) => /^(f|min|max)\.|^q$|^sort$/.test(k));
   return {
-    title: `${plain(cat).name}${plain(cat).tech ? ` (${plain(cat).tech})` : ""} — Agentcove`,
+    title: `${plain(cat).name}${plain(cat).tech ? ` (${plain(cat).tech})` : ""}: compare ${formatCount(cat.count)} — Fyndagent`,
     description: `${plain(cat).body} ${cat.description}`,
     alternates: {
       canonical: `/explore/${cat.slug}`,
@@ -36,7 +36,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     },
     // Filter and sort combinations are useful to share but not to index.
     robots: filtered ? { index: false, follow: true } : undefined,
-    openGraph: { title: plain(cat).name, description: cat.description, type: "website", siteName: "Agentcove", images: [PICTURE] },
+    openGraph: { title: plain(cat).name, description: cat.description, type: "website", siteName: "Fyndagent", images: [PICTURE] },
   };
 }
 

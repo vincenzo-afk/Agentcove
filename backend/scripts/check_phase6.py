@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Agentcove Phase 6 (Marketplace depth) verification.
+"""Fyndagent Phase 6 (Marketplace depth) verification.
 
 Checks:
  1. Create marketplace listing (default access_tier = free)
@@ -245,7 +245,7 @@ async def collect_events() -> int:
     nc = NATS()
     await nc.connect("nats://localhost:4222", connect_timeout=5)
     js = nc.jetstream()
-    pull = await js.pull_subscribe("agentcove.events.marketplace.>", None, stream="AGENTCOVE_EVENTS")
+    pull = await js.pull_subscribe("fyndagent.events.marketplace.>", None, stream="FYNDAGENT_EVENTS")
     await nc.flush(timeout=3)
 
     async def trigger() -> None:
@@ -283,7 +283,7 @@ async def collect_events() -> int:
     try:
         batch = await pull.fetch(50, timeout=4)
         for m in batch:
-            if m.subject.startswith("agentcove.events.marketplace."):
+            if m.subject.startswith("fyndagent.events.marketplace."):
                 events += 1
             try:
                 await m.ack()

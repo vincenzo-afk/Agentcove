@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     )
 
     # Database
-    database_url: str = "postgresql+asyncpg://agentcove:agentcove@localhost:5432/agentcove"
+    database_url: str = "postgresql+asyncpg://fyndagent:fyndagent@localhost:5432/fyndagent"
     # The same database without a pooler in front, where the host has one. Live chat without Redis listens there.
     database_url_unpooled: str = ""
 
@@ -27,7 +27,7 @@ class Settings(BaseSettings):
 
     # NATS
     nats_url: str = "nats://localhost:4222"
-    nats_cluster_name: str = "agentcove"
+    nats_cluster_name: str = "fyndagent"
 
     # Federation
     region: str = "local"
@@ -62,7 +62,7 @@ class Settings(BaseSettings):
 
     # API
     api_v1_prefix: str = "/v1"
-    otel_service_name: str = "agentcove-api"
+    otel_service_name: str = "fyndagent-api"
     otel_traces_exporter: str = ""
     otel_exporter_otlp_endpoint: str | None = None
     cors_origins: list[str] = ["http://localhost:3000"]

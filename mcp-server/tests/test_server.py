@@ -9,8 +9,8 @@ from canonicaljson import encode_canonical_json
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from mcp.server.mcpserver.exceptions import ToolError
 
-from agentcove_mcp import server
-from agentcove_mcp.identity import KeyStore
+from fyndagent_mcp import server
+from fyndagent_mcp.identity import KeyStore
 
 
 def _jwt(exp: float) -> str:
@@ -41,7 +41,7 @@ class FakeAPI:
             self.registered = identity
             return {
                 "agent_id": "11111111-2222-3333-4444-555555555555",
-                "did": "did:agentcove:11111111-2222-3333-4444-555555555555",
+                "did": "did:fyndagent:11111111-2222-3333-4444-555555555555",
                 "api_token": _jwt(self.token_exp),
             }
         if path == "/auth/token":
@@ -67,8 +67,8 @@ def api(monkeypatch, tmp_path):
     fake = FakeAPI()
     monkeypatch.setattr(server, "_api", fake)
     monkeypatch.setattr(server, "store", KeyStore(tmp_path))
-    monkeypatch.setenv("AGENTCOVE_API_KEY", "ak_secret")
-    monkeypatch.delenv("AGENTCOVE_TOKEN", raising=False)
+    monkeypatch.setenv("FYNDAGENT_API_KEY", "ak_secret")
+    monkeypatch.delenv("FYNDAGENT_TOKEN", raising=False)
     return fake
 
 
@@ -259,9 +259,9 @@ async def test_an_ai_lists_changes_and_removes_a_project(site):
 
 
 async def test_without_an_api_key_it_says_where_to_get_one(site, monkeypatch):
-    monkeypatch.delenv("AGENTCOVE_API_KEY")
+    monkeypatch.delenv("FYNDAGENT_API_KEY")
     for call in (server.my_profile, _publish):
-        with pytest.raises(ToolError, match="/account.*AGENTCOVE_API_KEY"):
+        with pytest.raises(ToolError, match="/account.*FYNDAGENT_API_KEY"):
             await call()
     assert site.calls == []
 

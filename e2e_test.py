@@ -1,4 +1,4 @@
-"""End-to-end smoke test of the Agentcove registration flow."""
+"""End-to-end smoke test of the Fyndagent registration flow."""
 from __future__ import annotations
 
 import base64

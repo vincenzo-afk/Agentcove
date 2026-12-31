@@ -3,12 +3,12 @@
 Design decisions (see docs/DESIGN.md):
 - Messaging transport: NATS JetStream with at-least-once delivery.
 - Subjects:
-  - `agentcove.messages.<agent_id>.inbox` — direct task delivery to an agent
-  - `agentcove.events.>`               — workflow/trust/lifecycle events
-  - `agentcove.agent.<agent_id>.announce` — heartbeat announcements
+  - `fyndagent.messages.<agent_id>.inbox` — direct task delivery to an agent
+  - `fyndagent.events.>`               — workflow/trust/lifecycle events
+  - `fyndagent.agent.<agent_id>.announce` — heartbeat announcements
 - Streams:
-  - `AGENTCOVE_TASKS`  -> `agentcove.messages.>`
-  - `AGENTCOVE_EVENTS` -> `agentcove.events.>`
+  - `FYNDAGENT_TASKS`  -> `fyndagent.messages.>`
+  - `FYNDAGENT_EVENTS` -> `fyndagent.events.>`
 
 This module is intentionally resilient: every public operation degrades
 gracefully when NATS is unavailable so the platform can run with HTTP-only
@@ -36,14 +36,14 @@ class NatsUnavailableError(Exception):
 
 
 def _subject_for_agent(agent_id: str) -> str:
-    return f"agentcove.messages.{agent_id}.inbox"
+    return f"fyndagent.messages.{agent_id}.inbox"
 
 
 def _subject_for_team(team_id: str) -> str:
-    return f"agentcove.messages.team.{team_id}"
+    return f"fyndagent.messages.team.{team_id}"
 
 
-EVENT_SUBJECT = "agentcove.events.{category}"
+EVENT_SUBJECT = "fyndagent.events.{category}"
 
 
 async def connect_nats() -> None:
@@ -126,7 +126,7 @@ async def publish_to_agent(agent_id: str, envelope: dict[str, Any]) -> bool:
     """
     if not is_nats_available():
         return False
-    await _ensure_stream("AGENTCOVE_TASKS", "agentcove.messages.>")
+    await _ensure_stream("FYNDAGENT_TASKS", "fyndagent.messages.>")
     try:
         ack = await _jetstream.publish(
             _subject_for_agent(agent_id),
@@ -144,7 +144,7 @@ async def publish_to_team(team_id: str, envelope: dict[str, Any]) -> bool:
     """Publish a team broadcast to its stable team subject via JetStream."""
     if not is_nats_available():
         return False
-    await _ensure_stream("AGENTCOVE_TASKS", "agentcove.messages.>")
+    await _ensure_stream("FYNDAGENT_TASKS", "fyndagent.messages.>")
     try:
         await _jetstream.publish(
             _subject_for_team(team_id),
@@ -161,7 +161,7 @@ async def publish_event(category: str, payload: dict[str, Any]) -> bool:
     """Publish a platform event (workflow status, trust changes, etc.)."""
     if not is_nats_available():
         return False
-    await _ensure_stream("AGENTCOVE_EVENTS", "agentcove.events.>")
+    await _ensure_stream("FYNDAGENT_EVENTS", "fyndagent.events.>")
     subject = EVENT_SUBJECT.format(category=category)
     try:
         await _jetstream.publish(
@@ -179,7 +179,7 @@ async def publish_agent_announce(agent_id: str, payload: dict[str, Any]) -> bool
     """Publish an agent heartbeat/announce event (PROTOCOL.md section 10)."""
     if not is_nats_available():
         return False
-    subject = f"agentcove.agent.{agent_id}.announce"
+    subject = f"fyndagent.agent.{agent_id}.announce"
     try:
         await _nats.publish(subject, json.dumps(payload, default=str).encode())
         return True
@@ -213,14 +213,14 @@ async def subscribe_agent_inbox(
             except Exception:
                 pass
 
-    subject = f"agentcove.messages.{agent_id}.inbox"
+    subject = f"fyndagent.messages.{agent_id}.inbox"
     if wildcard or agent_id == "+":
-        subject = "agentcove.messages.*.inbox"
-    await _ensure_stream("AGENTCOVE_TASKS", "agentcove.messages.>")
+        subject = "fyndagent.messages.*.inbox"
+    await _ensure_stream("FYNDAGENT_TASKS", "fyndagent.messages.>")
     try:
         sub = await _jetstream.subscribe(
             subject,
-            stream="AGENTCOVE_TASKS",
+            stream="FYNDAGENT_TASKS",
             cb=_msg_handler,
             durable="inbox_listener" if (wildcard or agent_id == "+") else f"agent_{agent_id.replace('-', '_')}",
             manual_ack=True,

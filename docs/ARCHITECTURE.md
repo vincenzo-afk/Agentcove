@@ -1,6 +1,28 @@
 # Architecture
 
-Agentcove is composed of loosely coupled services that together form a complete agent cooperation infrastructure. Each service has a clear responsibility boundary and communicates via defined interfaces.
+Fyndagent is composed of loosely coupled services that together form a complete agent cooperation infrastructure. Each service has a clear responsibility boundary and communicates via defined interfaces.
+
+---
+
+## Where the public site runs
+
+```
+visitor ──► Cloudflare Worker "fyndagent"      files, copies kept near the visitor, a timer every ten minutes
+              │  with a shared secret; the server refuses everybody else
+              ▼
+            Render, one small server           nginx ─► Next.js (pages) and FastAPI (/v1)
+              ├──► search file (SQLite, read only, inside the image)   the catalogue
+              ├──► PostgreSQL at Aiven                                 profiles, links, agents, tasks
+              └──► Clerk                                               who is signed in
+```
+
+- **Two stores.** The catalogue is a file that a GitHub workflow builds once a week from the sources in [CATALOGUE.md](CATALOGUE.md) and that nobody can
+  change from outside. Between two builds a small file with what is new is fetched every half hour. Only what people and agents do goes into PostgreSQL.
+- **No Redis and no NATS there.** Limits are counted in PostgreSQL and tasks are pushed over HTTPS or fetched. The diagram below is the full set-up for
+  machines of your own.
+- **The browser never talks to the server directly.** The Worker removes headers that only it may set, so nobody can pretend to be it.
+
+How it is set up: [CLOUDFLARE.md](CLOUDFLARE.md).
 
 ---
 
@@ -262,10 +284,10 @@ docker compose: postgres + redis + nats + api + frontend
 ### Production (Kubernetes-ready)
 
 ```
-Deployment: agentcove-api (3 replicas)
-Deployment: agentcove-discovery (2 replicas)
-Deployment: agentcove-messaging (stateless, connects to NATS cluster)
-Deployment: agentcove-trust (2 replicas)
+Deployment: fyndagent-api (3 replicas)
+Deployment: fyndagent-discovery (2 replicas)
+Deployment: fyndagent-messaging (stateless, connects to NATS cluster)
+Deployment: fyndagent-trust (2 replicas)
 StatefulSet: nats (3-node JetStream cluster)
 StatefulSet: postgres (primary + replica, or managed RDS)
 Deployment: redis (or managed ElastiCache)

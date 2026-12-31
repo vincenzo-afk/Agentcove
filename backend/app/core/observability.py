@@ -52,21 +52,21 @@ class MetricsRegistry:
 
     def render(self) -> str:
         lines = [
-            "# HELP agentcove_http_requests_total HTTP requests received by route and status.",
-            "# TYPE agentcove_http_requests_total counter",
+            "# HELP fyndagent_http_requests_total HTTP requests received by route and status.",
+            "# TYPE fyndagent_http_requests_total counter",
         ]
         for (method, route, status), count in sorted(self.request_count.items()):
             labels = self._labels(method=method, route=route, status=status)
-            lines.append(f"agentcove_http_requests_total{{{labels}}} {count}")
+            lines.append(f"fyndagent_http_requests_total{{{labels}}} {count}")
         lines.extend([
-            "# HELP agentcove_http_request_duration_seconds_sum Total HTTP request duration in seconds.",
-            "# TYPE agentcove_http_request_duration_seconds summary",
+            "# HELP fyndagent_http_request_duration_seconds_sum Total HTTP request duration in seconds.",
+            "# TYPE fyndagent_http_request_duration_seconds summary",
         ])
         for (method, route), total in sorted(self.request_duration_sum.items()):
             labels = self._labels(method=method, route=route)
             count = self.request_duration_count[(method, route)]
-            lines.append(f"agentcove_http_request_duration_seconds_sum{{{labels}}} {total:.9f}")
-            lines.append(f"agentcove_http_request_duration_seconds_count{{{labels}}} {count}")
+            lines.append(f"fyndagent_http_request_duration_seconds_sum{{{labels}}} {total:.9f}")
+            lines.append(f"fyndagent_http_request_duration_seconds_count{{{labels}}} {count}")
         return "\n".join(lines) + "\n"
 
 
@@ -131,7 +131,7 @@ def span(name: str, attributes: dict[str, Any] | None = None):
     if trace is None:
         yield None
         return
-    tracer = trace.get_tracer("agentcove")
+    tracer = trace.get_tracer("fyndagent")
     with tracer.start_as_current_span(name, attributes=attributes or {}) as current:
         yield current
 

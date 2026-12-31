@@ -60,7 +60,7 @@ function Yes({ who }: { who: Asking }) {
   const [error, setError] = useState("");
   const [code, setCode] = useState("");
   useEffect(() => {
-    // The same six signs as in the window of the command (code_of in mcp-server/agentcove_mcp/computers.py).
+    // The same six signs as in the window of the command (code_of in mcp-server/fyndagent_mcp/computers.py).
     void crypto.subtle.digest("SHA-256", new TextEncoder().encode(who.key)).then((d) => {
       const all = Array.from(new Uint8Array(d).slice(0, 3), (b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
       setCode(`${all.slice(0, 3)} ${all.slice(3)}`);
@@ -69,7 +69,7 @@ function Yes({ who }: { who: Asking }) {
   useEffect(() => {
     authed("profile", "/profiles/me").then(
       async (r) => (r.ok || r.status === 404 ? setPage(r.ok) : setError(await problem(r))),
-      () => setError("Could not reach Agentcove. Try again in a moment."),
+      () => setError("Could not reach Fyndagent. Try again in a moment."),
     );
   }, []);
   const first = user?.fullName?.split(" ")[0] || "";

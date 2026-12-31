@@ -17,8 +17,8 @@ export function usePerson() {
   }, []);
   useEffect(() => {
     look();
-    window.addEventListener("agentcove-session", look);
-    return () => window.removeEventListener("agentcove-session", look);
+    window.addEventListener("fyndagent-session", look);
+    return () => window.removeEventListener("fyndagent-session", look);
   }, [look]);
   return { user, error, again: look };
 }

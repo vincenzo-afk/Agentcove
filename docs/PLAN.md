@@ -1,6 +1,6 @@
 # Engineering Plan
 
-This document describes how Agentcove will be built: team conventions, technical decisions, and the execution sequence.
+This document describes how Fyndagent will be built: team conventions, technical decisions, and the execution sequence.
 
 ---
 

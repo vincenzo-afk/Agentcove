@@ -15,10 +15,10 @@ const load = cache(getProfile);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await load((await params).handle);
-  if (!p) return { title: "Profile — Agentcove", robots: { index: false } };
+  if (!p) return { title: "Profile — Fyndagent", robots: { index: false } };
   return {
-    title: `${p.name} (@${p.handle}) — Agentcove`,
-    description: p.bio || `What ${p.name} published on Agentcove.`,
+    title: `${p.name} (@${p.handle}) — Fyndagent`,
+    description: p.bio || `What ${p.name} published on Fyndagent.`,
     alternates: { canonical: `/u/${p.handle}` },
     robots: p.items.length ? undefined : { index: false },
   };
