@@ -6,6 +6,16 @@ const OWN = /^\/(api|u|p|published|account|pair|moderate|v1|mcp)(\/|$)/;
 /** Lists of the API that are the same for everybody. */
 const SAME = /^\/v1\/(catalogue\/(categories|resources|highlights|changes|suggest)|intel\/(?!account|submit|moderation)|arena)(\/|$)/;
 
+/** The address from before the project was renamed. Its links lead to the new one (env.SITE); what a browser or a program kept there goes on working. */
+const BEFORE = "agentcove.dpdns.org";
+const STAYS = /^\/(api|v1|mcp|well|_next|saved|chat)(\/|$)/;
+function moved(request, env) {
+  const at = new URL(request.url);
+  if (!env.SITE || at.hostname !== BEFORE || new URL(env.SITE).hostname === BEFORE) return null;
+  if (!/^(GET|HEAD)$/.test(request.method) || request.headers.has("rsc") || STAYS.test(at.pathname)) return null;
+  return Response.redirect(new URL(env.SITE).origin + at.pathname + at.search, 301);
+}
+
 function ask(request, env, visitor) {
   const from = new URL(request.url);
   const headers = new Headers(request.headers);
@@ -83,7 +93,7 @@ const waking = (request) =>
 export default {
   async fetch(request, env, ctx) {
     try {
-      const answer = await near(request, env, ctx, request.headers.get("CF-Connecting-IP") || "unknown");
+      const answer = moved(request, env) || await near(request, env, ctx, request.headers.get("CF-Connecting-IP") || "unknown");
       return answer.status === 502 || answer.status === 504 ? waking(request) : answer;
     } catch (error) {
       console.error("the server did not answer:", String(error));

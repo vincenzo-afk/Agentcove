@@ -80,3 +80,18 @@ test("the timer keeps the server awake, knocks twice when it slept, and starts t
   await worker.scheduled(at(0), env);
   assert.deepEqual(paths(w), ["/well", "/well", "/v1/internal/run-due"]);
 });
+
+test("links to the address from before lead to the new one, and what was kept there goes on working", async () => {
+  const w = world(() => page("here"));
+  const go = (url, init) => worker.fetch(new Request(url, init), { ...env, SITE: "https://fyndagent.dpdns.org" }, { waitUntil: () => {} });
+  const r = await go("https://agentcove.dpdns.org/explore/voice?page=2");
+  assert.equal(r.status, 301);
+  assert.equal(r.headers.get("location"), "https://fyndagent.dpdns.org/explore/voice?page=2");
+  assert.equal((await go("https://agentcove.dpdns.org//evil.example/x")).headers.get("location"), "https://fyndagent.dpdns.org//evil.example/x");
+  for (const path of ["/saved", "/chat", "/v1/agents", "/mcp", "/api/x"]) assert.equal((await go("https://agentcove.dpdns.org" + path)).status, 200, path);
+  assert.equal((await go("https://agentcove.dpdns.org/explore", { headers: { rsc: "1" } })).status, 200);
+  assert.equal((await go("https://agentcove.dpdns.org/explore", { method: "POST" })).status, 200);
+  assert.equal((await go("https://fyndagent.dpdns.org/explore")).status, 200);
+  assert.equal((await worker.fetch(new Request("https://agentcove.dpdns.org/explore"), env, { waitUntil: () => {} })).status, 200); // before the move
+  assert.ok(w.asked.length);
+});
