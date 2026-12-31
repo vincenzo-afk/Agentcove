@@ -148,5 +148,9 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           npx --yes $WRANGLER deploy --var "SERVER:${{ vars.SERVER_URL }}" --var "VERSION:$GITHUB_SHA"
+      - name: Tell search engines
+        if: github.event_name != 'pull_request' && vars.RENDER_SERVICE_ID != ''
+        continue-on-error: true
+        run: node frontend/scripts/indexnow.mjs "$SITE"
           sleep 20
           for p in / /explore/compute "/v1/catalogue/resources?q=mcp"; do curl -sf --retry 5 --retry-all-errors -m 90 -o /dev/null -w "%{http_code} %{time_total}s $p\n" "$SITE$p"; done

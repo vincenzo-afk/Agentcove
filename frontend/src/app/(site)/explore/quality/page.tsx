@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "@/components/site/Link";
 import { Unavailable } from "@/components/catalogue/Unavailable";
 import { getQuality } from "@/lib/catalogue";
-import { orKeepLast } from "@/lib/lastGood";
+
+// From the database, which is not there while the website is built: a page made then would say 0.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Catalogue quality — Agentcove",
@@ -13,7 +15,7 @@ export const metadata: Metadata = {
 const pct = (v: number | null) => (v === null ? "—" : `${v}%`);
 
 export default async function QualityPage() {
-  const [q] = await orKeepLast(getQuality());
+  const q = await getQuality();
   if (!q) return <Unavailable />;
   const tiles: [string, string, string][] = [
     ["Resources", q.resources.toLocaleString("en-GB"), "Visible listings"],

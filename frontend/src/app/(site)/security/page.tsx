@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "@/components/site/Link";
 import { Unavailable } from "@/components/catalogue/Unavailable";
 import { getSecurityFlagged } from "@/lib/intel";
-import { orKeepLast } from "@/lib/lastGood";
+
+// From the database, which is not there while the website is built: a page made then would say 0.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Security reports — Agentcove",
@@ -11,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default async function SecurityPage() {
-  const [data] = await orKeepLast(getSecurityFlagged());
+  const data = await getSecurityFlagged();
   if (!data) return <Unavailable />;
   return (
     <div className="s-page">

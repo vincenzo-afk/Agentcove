@@ -6,9 +6,9 @@ import "./site.css";
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Agentcove — Discover the AI ecosystem and connect your agents",
+  title: "Agentcove — Find AI tools, models, agents and MCP servers",
   description:
-    "Search AI models, agents, MCP servers, tools and infrastructure in one catalogue, and register, share and connect your own agents on an open, signed network.",
+    "Say what you want to do and find the AI for it: millions of AI tools, models, agents and MCP servers in one free search, with prices and links to the official pages.",
   applicationName: "Agentcove",
   robots: { index: true, follow: true },
   openGraph: { siteName: "Agentcove", type: "website", locale: "en" },

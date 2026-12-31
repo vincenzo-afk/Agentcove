@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 import { announceMove } from "@/components/site/Loader";
+import { calm } from "@/lib/look";
 import { API_BASE_URL } from "@/lib/hub";
 import { oneOf, topicName } from "@/lib/plain";
 
@@ -44,6 +45,31 @@ export function SearchBox({
   const [active, setActive] = useState(-1);
   const [open, setOpen] = useState(false);
   const timer = useRef<number>();
+  const field = useRef<HTMLInputElement>(null);
+
+  // The large box shows what one could ask, typed like somebody would. Three times, then it rests; at once when it is used.
+  useEffect(() => {
+    const el = field.current;
+    if (!large || !el || calm()) return;
+    let wait = 0;
+    const stop = () => {
+      window.clearTimeout(wait);
+      el.placeholder = placeholder;
+    };
+    const type = (n: number, i: number) => {
+      const text = EXAMPLES[n];
+      if (document.activeElement === el || el.value) return stop();
+      el.placeholder = text.slice(0, i);
+      if (i < text.length) wait = window.setTimeout(type, 40 + ((i * 37) % 5) * 9 + (text[i] === " " ? 45 : 0), n, i + 1);
+      else wait = window.setTimeout(n < 2 ? type : stop, 1700, n + 1, 1);
+    };
+    wait = window.setTimeout(type, 2600, 0, 1);
+    el.addEventListener("focus", stop);
+    return () => {
+      stop();
+      el.removeEventListener("focus", stop);
+    };
+  }, [large, placeholder]);
 
   useEffect(() => setQ(initial), [initial]);
 
@@ -109,6 +135,7 @@ export function SearchBox({
         ))}
         <span aria-hidden>⌕</span>
         <input
+          ref={field}
           name="q"
           value={q}
           placeholder={placeholder}

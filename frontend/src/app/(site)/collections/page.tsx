@@ -3,7 +3,9 @@ import Link from "@/components/site/Link";
 import { CollectionForm } from "@/components/catalogue/CollectionForm";
 import { Unavailable } from "@/components/catalogue/Unavailable";
 import { getCollections } from "@/lib/catalogue";
-import { orKeepLast } from "@/lib/lastGood";
+
+// From the database, which is not there while the website is built: a page made then would say 0.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Collections — Agentcove",
@@ -12,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 export default async function CollectionsPage() {
-  const [data] = await orKeepLast(getCollections());
+  const data = await getCollections();
   if (!data) return <Unavailable />;
   return (
     <div className="s-page">

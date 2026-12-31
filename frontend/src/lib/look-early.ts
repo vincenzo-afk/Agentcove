@@ -7,6 +7,7 @@ export const CHOICES = {
   list: ["cards", "rows"],
   motion: ["auto", "on", "calm"],
   cursor: ["ours", "plain"],
+  pictures: ["grey", "colour"],
 } as const;
 
 /**

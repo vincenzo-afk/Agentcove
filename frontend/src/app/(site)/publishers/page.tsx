@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "@/components/site/Link";
 import { Unavailable } from "@/components/catalogue/Unavailable";
 import { getPublishers } from "@/lib/catalogue";
-import { orKeepLast } from "@/lib/lastGood";
+
+// From the database, which is not there while the website is built: a page made then would say 0.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Publishers — Agentcove",
@@ -24,7 +26,7 @@ function byLetter<T extends { name: string }>(list: T[]): [string, T[]][] {
 }
 
 export default async function PublishersPage() {
-  const [data] = await orKeepLast(getPublishers());
+  const data = await getPublishers();
   if (!data) return <Unavailable />;
   const groups = byLetter(data.publishers);
   return (
