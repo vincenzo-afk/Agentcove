@@ -7,7 +7,7 @@ import { getArena, getBenchmarks } from "@/lib/arena";
 import { first, pages, type Search } from "@/lib/intel";
 
 export const metadata: Metadata = {
-  title: "AI benchmarks explained — Agentcove",
+  title: "AI benchmarks explained — Fyndagent",
   description: "What each AI benchmark tests, who made it, how big it is, its licence and its limits, with the results.",
   alternates: { canonical: "/benchmarks" },
 };

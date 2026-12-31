@@ -1,7 +1,7 @@
 # One free web service: the website's pages and the API. Cloudflare is in front of it; see docs/CLOUDFLARE.md.
 services:
   - type: web
-    name: agentcove
+    name: fyndagent
     runtime: docker
     plan: free
     region: singapore

@@ -39,14 +39,14 @@ type Bench = { dataset: string; dataset_id: string | null; split: string | null;
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const r = await getResource(slug);
-  if (r === undefined) return { title: "Explore — Agentcove", robots: { index: false } };
-  if (!r) return { title: "Resource not found — Agentcove" };
-  const title = `${r.name}${r.publisher ? ` by ${r.publisher}` : ""} — Agentcove`;
+  if (r === undefined) return { title: "Explore — Fyndagent", robots: { index: false } };
+  if (!r) return { title: "Resource not found — Fyndagent" };
+  const title = `${r.name}${r.publisher ? ` by ${r.publisher}` : ""} — Fyndagent`;
   return {
     title,
-    description: r.summary || `${r.name}: ${r.resource_type.replace(/-/g, " ")} in the Agentcove catalogue.`,
+    description: r.summary || `${r.name}: ${r.resource_type.replace(/-/g, " ")} in the Fyndagent catalogue.`,
     alternates: { canonical: `/r/${r.slug}` },
-    openGraph: { title, description: r.summary, type: "article", url: `${SITE_URL}/r/${r.slug}`, siteName: "Agentcove", images: [PICTURE] },
+    openGraph: { title, description: r.summary, type: "article", url: `${SITE_URL}/r/${r.slug}`, siteName: "Fyndagent", images: [PICTURE] },
     robots: r.maintenance_status === "archived" ? { index: true, follow: true } : undefined,
   };
 }
@@ -312,7 +312,7 @@ export default async function ResourcePage({ params }: Props) {
             <section className="s-res-section">
               <h2>Test results from the maker</h2>
               <p className="s-muted">
-                As the publisher states them in the model card. Agentcove does not run evaluations; &ldquo;verified&rdquo; is
+                As the publisher states them in the model card. Fyndagent does not run evaluations; &ldquo;verified&rdquo; is
                 Hugging Face&apos;s own flag.
               </p>
               <div className="s-itable-wrap">
@@ -517,7 +517,7 @@ export default async function ResourcePage({ params }: Props) {
                   </li>
                 ))
               ) : (
-                <li>{r.source === "editorial" ? "Agentcove editors, from the publisher's pages" : r.source}</li>
+                <li>{r.source === "editorial" ? "Fyndagent editors, from the publisher's pages" : r.source}</li>
               )}
             </ul>
             <p>

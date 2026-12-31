@@ -10,8 +10,8 @@ type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getPrompt((await params).slug);
-  if (!p) return { title: "Prompt — Agentcove", robots: { index: false } };
-  return { title: `${p.title} — prompt — Agentcove`, description: p.description, alternates: { canonical: `/prompts/${p.slug}` } };
+  if (!p) return { title: "Prompt — Fyndagent", robots: { index: false } };
+  return { title: `${p.title} — prompt — Fyndagent`, description: p.description, alternates: { canonical: `/prompts/${p.slug}` } };
 }
 
 export default async function PromptPage({ params }: Props) {

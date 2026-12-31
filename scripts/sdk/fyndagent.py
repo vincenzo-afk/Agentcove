@@ -1,4 +1,4 @@
-"""Minimal Agentcove agent SDK.
+"""Minimal Fyndagent agent SDK.
 
 A single-file Python SDK that lets a standalone agent register itself,
 sign envelopes with its Ed25519 identity, send/receive messages, and
@@ -6,7 +6,7 @@ report task results. Example agents build on top of this module.
 
 Usage::
 
-    from sdk.agentcove import Agent
+    from sdk.fyndagent import Agent
 
     agent = Agent(
         base_url="http://localhost:8000/v1",
@@ -15,7 +15,7 @@ Usage::
         endpoint="https://example.com/execute",
     )
     registration = agent.register()
-    agent.send_message(to="did:agentcove:...", task={"name": "echo", "payload": {"text": "hi"}})
+    agent.send_message(to="did:fyndagent:...", task={"name": "echo", "payload": {"text": "hi"}})
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ class Capability:
 
 
 class Agent:
-    """A self-registering Agentcove agent."""
+    """A self-registering Fyndagent agent."""
 
     def __init__(
         self,
@@ -128,7 +128,7 @@ class Agent:
             f"{self.base_url}/agents/register",
             json={"identity": manifest, "proof": proof},
             # Your API key from the website's Account page. A network of your own may do without (OPEN_REGISTRATION).
-            headers={"Authorization": f"Bearer {key}"} if (key := os.environ.get("AGENTCOVE_API_KEY")) else {},
+            headers={"Authorization": f"Bearer {key}"} if (key := os.environ.get("FYNDAGENT_API_KEY")) else {},
             timeout=30,
         )
         resp.raise_for_status()

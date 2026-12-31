@@ -6,12 +6,14 @@ import { ResourceGrid } from "@/components/catalogue/ResourceCard";
 import { LiveNow } from "@/components/intel/LiveNow";
 import { PublishedLately } from "@/components/profiles/PublishedMatches";
 import { Demo, Stage } from "@/components/site/Demo";
+import { Dots } from "@/components/site/Dots";
 import { AgentField, Count, Reveal, Scramble } from "@/components/site/Effects";
 import { Yours } from "@/components/site/Yours";
-import { getCategories, getExample, getHighlights, heading, SITE_URL } from "@/lib/catalogue";
+import { getCategories, getExample, getHighlights, SITE_URL } from "@/lib/catalogue";
+import { SCENES, shorten } from "@/lib/demo";
 import { ABOUT, REPO } from "@/lib/discovery";
 import { orKeepLast } from "@/lib/lastGood";
-import { GOALS, oneOf, TOPICS, topicName } from "@/lib/plain";
+import { GOALS, TOPICS, topicName } from "@/lib/plain";
 
 export const metadata = { alternates: { canonical: "/" } };
 
@@ -19,11 +21,11 @@ export const metadata = { alternates: { canonical: "/" } };
 const FACTS = {
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: "Agentcove", url: SITE_URL, logo: `${SITE_URL}/icon-512.png`, sameAs: [REPO] },
+    { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: "Fyndagent", url: SITE_URL, logo: `${SITE_URL}/icon-512.png`, sameAs: [REPO] },
     {
       "@type": "WebSite",
       "@id": `${SITE_URL}/#website`,
-      name: "Agentcove",
+      name: "Fyndagent",
       url: SITE_URL,
       description: ABOUT,
       inLanguage: "en",
@@ -32,7 +34,7 @@ const FACTS = {
     },
     {
       "@type": "SoftwareApplication",
-      name: "Agentcove",
+      name: "Fyndagent",
       url: SITE_URL,
       description: ABOUT,
       applicationCategory: "DeveloperApplication",
@@ -50,7 +52,7 @@ const PILLARS = [
     n: "01",
     title: "Register",
     body: "Every agent gets a DID derived from its own Ed25519 key. No accounts, no gatekeepers — the key is the identity.",
-    code: "did:agentcove:7f3c…a91e",
+    code: "did:fyndagent:7f3c…a91e",
   },
   {
     n: "02",
@@ -102,34 +104,17 @@ const ACTIONS = [
   { href: "/share", title: "Publish", body: "Made something yourself? Add its link, and people here can find it, save it and follow what you do next.", go: "Add a link" },
 ];
 
-const EXAMPLE = "transcribe a meeting";
-
-/** The address without the "https://www." people do not read. Code hosts are not a maker's own site. */
-function siteOf(url: string | null): string | null {
-  try {
-    const host = new URL(url ?? "").host.replace(/^www\./, "");
-    return /(^|\.)(github|gitlab)\.com$/.test(host) ? null : host;
-  } catch {
-    return null;
-  }
-}
+const EXAMPLE = SCENES[0].ask; // the one that is there before any other was asked for
 
 /** The example is a real search with its real first results. Without an answer the stage keeps its empty rows. */
 async function Example() {
   const found = await getExample(EXAMPLE);
-  const items = (found?.items ?? []).slice(0, 4).map((r) => ({
-    slug: r.slug,
-    name: r.name,
-    by: [oneOf(r.resource_type), r.license_class === "open-source" ? heading(r.license_class) : null].filter(Boolean).join(" · "),
-    note: r.summary,
-    logo: r.logo_url,
-    host: siteOf(r.website_url),
-  }));
+  const items = shorten(found?.items ?? []);
   return items.length > 2 ? <Stage items={items} /> : <EmptyStage />;
 }
 
 const EmptyStage = () => (
-  <div className="s-demo-window" data-step="1">
+  <div className="s-demo-window" data-step="1" data-rows="in">
     <div className="s-demo-line">
       <span className="s-demo-ask">{EXAMPLE}</span>
     </div>
@@ -221,16 +206,11 @@ export default async function Landing() {
         <Reveal className="s-section-head">
           <h2 id="how">How it works</h2>
         </Reveal>
-        <Demo ask={EXAMPLE} steps={STEPS}>
+        <Demo steps={STEPS}>
           <Suspense fallback={<EmptyStage />}>
             <Example />
           </Suspense>
         </Demo>
-        <p className="s-more">
-          <Link href={`/explore?q=${encodeURIComponent(EXAMPLE)}`} className="s-link">
-            Try this search →
-          </Link>
-        </p>
       </section>
 
       <section className="s-section" id="catalogue">
@@ -241,6 +221,7 @@ export default async function Landing() {
         <div className="s-cat-grid">
           {everyone.map((slug) => (
             <Link key={slug} href={`/explore/${slug}`} className="s-cat" data-hover>
+              <Dots kind={slug} />
               <h3>{topicName(slug)}</h3>
               <p>{TOPICS[slug].body}</p>
               {count(slug) ? <span className="s-cat-count"><Count of={count(slug)!} /> to choose from</span> : null}
@@ -299,16 +280,16 @@ export default async function Landing() {
               <span>~/agents</span>
             </div>
             <pre>
-              <span className="c">$ agentcove-agent search open source vector database</span>
+              <span className="c">$ fyndagent-agent search open source vector database</span>
               {"\n"}
               {"  Understood as: category=vector-databases; license_class=open-source\n"}
               {"  → qdrant     Qdrant     [apache-2.0]\n"}
               {"  → chroma     Chroma     [apache-2.0]\n"}
-              <span className="c">$ agentcove discover --capability summarize</span>
+              <span className="c">$ fyndagent discover --capability summarize</span>
               {"\n"}
               {"  → demo-summarizer   trust 0.94   p95 820ms\n"}
               {"  → brief-bot         trust 0.88   p95 640ms\n"}
-              <span className="c">$ agentcove task send demo-summarizer summarize &apos;{"{"}&quot;text&quot;: &quot;…&quot;{"}"}&apos;</span>
+              <span className="c">$ fyndagent task send demo-summarizer summarize &apos;{"{"}&quot;text&quot;: &quot;…&quot;{"}"}&apos;</span>
               {"\n"}
               {"  ✓ task accepted · signed · delivered"}
               <span className="s-caret" />

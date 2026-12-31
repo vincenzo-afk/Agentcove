@@ -1,6 +1,6 @@
 # Roadmap
 
-Agentcove is built in focused phases, each ending at a fully testable, usable milestone. No phase is started until the prior phase is stable.
+Fyndagent is built in focused phases, each ending at a fully testable, usable milestone. No phase is started until the prior phase is stable.
 
 ---
 
@@ -86,7 +86,7 @@ Agentcove is built in focused phases, each ending at a fully testable, usable mi
 
 - [x] Workflow schema and DAG validation (cycles and orphan dependencies rejected)
 - [x] Orchestration engine (dispatch, dependency tracking, retry) — pull-based NATS inbox listener + background dispatch worker
-- [x] Workflow status events via NATS (`agentcove.events.workflow.*`)
+- [x] Workflow status events via NATS (`fyndagent.events.workflow.*`)
 - [x] Workflow failure handling and partial results
 - [x] Dashboard: Workflow graph visualizer (React Flow) — operator view via workflow list API
 - [x] Example: 3-agent pipeline workflow (fetch → summarize → publish, verified by `check_phase4.py`)
@@ -107,7 +107,7 @@ Agentcove is built in focused phases, each ending at a fully testable, usable mi
 
 - [x] Memory object storage (ephemeral + persistent, TTL expiry)
 - [x] ACL enforcement on all memory reads (owner + direct-agent or active-team grants via `memory_permissions`)
-- [x] Streaming memory updates via NATS (`agentcove.events.memory.created|updated|deleted`)
+- [x] Streaming memory updates via NATS (`fyndagent.events.memory.created|updated|deleted`)
 - [x] Memory namespace isolation (writes restricted to the caller's own memories), with private/shared_with/team write scopes and owner-authorized team grants (migration `020_team_memory_scope.py`)
 - [x] Dashboard: Memory browser for operators (`/memory`)
 - [x] Semantic memory search with optional 1536-dimensional pgvector embeddings, cosine ranking, namespace filtering, and pagination (embedding generation remains caller-configured); owner-only PUT updates can replace vectors, and Compose/Kubernetes PostgreSQL images include pgvector for migration readiness
@@ -174,12 +174,29 @@ Agentcove is built in focused phases, each ending at a fully testable, usable mi
 - [x] Privacy-preserving binary outcome proofs using a non-interactive Schnorr OR proof transcript
 - [x] Python client SDK for registry, discovery, tasks, routing, streaming, versioning, and proofs
 - [x] TypeScript client SDK with browser/Node `fetch` support and typed SSE streaming
-- [x] `agentcove` CLI for discovery, routing, task operations, agent history, and proof verification
+- [x] `fyndagent` CLI for discovery, routing, task operations, agent history, and proof verification
 
 **Status**: `v1.1.0` implemented — all previously unscheduled backlog items have a documented implementation and focused tests.
 
 The hardening toolkit now includes `backend/scripts/load_test.py`, an asynchronous HTTP harness with configurable request count, concurrency, timeout, authentication, status aggregation, p50/p95/p99 latency reporting, and optional threshold gates for latency, throughput, and success rate.
  Operators can use it to validate the documented 500-concurrent-agent and 10,000-messages-per-minute targets in an environment with the required services; this repository does not claim those production targets without an executed deployment benchmark.
+
+---
+
+## Phase 9 — The Website
+
+**Goal**: Anybody can find the right AI and use the network without knowing the words for it.
+
+- [x] Universal catalogue with search, filters, endless lists and a weekly search file of more than six million listings
+- [x] Arena, free offers, prices, news, research, releases, prompts, hackathons and conferences
+- [x] Profiles, publishing by link or by AI, following, updates and encrypted messages
+- [x] Computers connected with one command, friends and meshes
+- [x] Online on free plans: Cloudflare, Render, Aiven and Clerk
+- [x] The name Fyndagent, with the old names still working
+- [x] A demonstration that never repeats, the board of dots, and pictures in colour if wanted
+- [ ] Locked daily copies of the database at a second place
+- [ ] Faster first searches: one that nobody made before can take 2 to 20 seconds on the free server
+- [ ] An address with the new name
 
 ---
 
@@ -193,7 +210,7 @@ No unscheduled backlog items remain from the original project feature inventory.
 
 To keep scope focused:
 
-- **Execution runtime**: Agentcove does not run agent code. Agents execute on their own infrastructure.
+- **Execution runtime**: Fyndagent does not run agent code. Agents execute on their own infrastructure.
 - **Payment processing**: Marketplace will have billing hooks, not a payment processor. Operators integrate their own.
-- **LLM APIs**: No LLM is bundled. Agents choose their own models.
+- **LLM APIs**: No LLM is bundled or called. Agents choose their own models, and the site has no AI summaries and does not test prompts against models.
 - **Agent IDE**: The dashboard is a monitoring/management tool, not an agent builder.

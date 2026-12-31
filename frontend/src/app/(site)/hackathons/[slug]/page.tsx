@@ -10,9 +10,9 @@ type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const e = await getEvent((await params).slug);
-  if (!e) return { title: "Event — Agentcove", robots: { index: false } };
+  if (!e) return { title: "Event — Fyndagent", robots: { index: false } };
   return {
-    title: `${e.name} — ${e.organizer} — Agentcove Hackathons`,
+    title: `${e.name} — ${e.organizer} — Fyndagent Hackathons`,
     description: e.description.slice(0, 200),
     alternates: { canonical: `/hackathons/${e.slug}` },
     robots: e.phase === "ended" || e.phase === "cancelled" ? { index: false } : undefined,

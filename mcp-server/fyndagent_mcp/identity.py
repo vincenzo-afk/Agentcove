@@ -1,7 +1,7 @@
 """Local agent identities: Ed25519 keys, manifest signing and the on-disk keystore.
 
 Private keys are generated and stored on the user's machine only
-(``~/.agentcove/agents/<agent_id>.json`` by default, override with ``AGENTCOVE_HOME``).
+(``~/.fyndagent/agents/<agent_id>.json`` by default, override with ``FYNDAGENT_HOME``).
 They are never sent to the network.
 """
 
@@ -31,11 +31,11 @@ def slugify(value: str) -> str:
     return slug[:100]
 
 
-def agentcove_home() -> Path:
-    if os.environ.get("AGENTCOVE_HOME"):
-        return Path(os.environ["AGENTCOVE_HOME"])
-    home = Path.home() / ".agentcove"
-    for before in (".interagentprotocol", ".openagentnet"):  # keys from before the project was renamed, the latest first
+def fyndagent_home() -> Path:
+    if os.environ.get("FYNDAGENT_HOME"):
+        return Path(os.environ["FYNDAGENT_HOME"])
+    home = Path.home() / ".fyndagent"
+    for before in (".agentcove", ".interagentprotocol", ".openagentnet"):  # keys from before the project was renamed, the latest first
         old = Path.home() / before / "agents"
         if old.is_dir() and not (home / "agents").exists():
             shutil.copytree(old, home / "agents")
@@ -105,7 +105,7 @@ def build_manifest(
         "permissions_required": [],
         "permissions_offered": [],
         "tags": list(tags or []),
-        "metadata": {"shared_via": "agentcove-mcp"},
+        "metadata": {"shared_via": "fyndagent-mcp"},
     }
 
 
@@ -174,7 +174,7 @@ def _write_private(path: Path, data: dict[str, Any]) -> None:
 
 class KeyStore:
     def __init__(self, root: Path | None = None):
-        self.root = (root or agentcove_home()) / "agents"
+        self.root = (root or fyndagent_home()) / "agents"
 
     def _path(self, agent_id: str) -> Path:
         if not re.fullmatch(r"[0-9a-fA-F-]{36}", agent_id):

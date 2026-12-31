@@ -20,6 +20,11 @@ const EXAMPLES = [
   "sort my email",
   "translate a document",
   "learn a language",
+  "make a logo",
+  "control my browser",
+  "chat with my documents",
+  "run AI on my own laptop",
+  "read a text aloud",
 ];
 
 /** Universal search: autocomplete while typing, natural-language requests on submit. */
@@ -52,12 +57,13 @@ export function SearchBox({
     const el = field.current;
     if (!large || !el || calm()) return;
     let wait = 0;
+    const mixed = [...EXAMPLES].sort(() => Math.random() - 0.5); // others on every visit
     const stop = () => {
       window.clearTimeout(wait);
       el.placeholder = placeholder;
     };
     const type = (n: number, i: number) => {
-      const text = EXAMPLES[n];
+      const text = mixed[n];
       if (document.activeElement === el || el.value) return stop();
       el.placeholder = text.slice(0, i);
       if (i < text.length) wait = window.setTimeout(type, 40 + ((i * 37) % 5) * 9 + (text[i] === " " ? 45 : 0), n, i + 1);

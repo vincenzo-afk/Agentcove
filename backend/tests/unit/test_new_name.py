@@ -11,4 +11,4 @@ def test_the_same_key_still_gives_the_same_agent():
 
 def test_old_and_new_addresses_mean_the_same_agent():
     agent = uuid.uuid4()
-    assert parse_agent_id(f"did:oan:{agent}") == parse_agent_id(f"did:iap:{agent}") == parse_agent_id(build_did(agent)) == agent
+    assert parse_agent_id(f"did:oan:{agent}") == parse_agent_id(f"did:iap:{agent}") == parse_agent_id(f"did:agentcove:{agent}") == parse_agent_id(build_did(agent)) == agent

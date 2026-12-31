@@ -11,11 +11,11 @@ import httpx
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from agentcove_mcp import server, worker
-from agentcove_mcp.files import Folder, NotInFolder
-from agentcove_mcp.identity import StoredAgent, private_key_pem
+from fyndagent_mcp import server, worker
+from fyndagent_mcp.files import Folder, NotInFolder
+from fyndagent_mcp.identity import StoredAgent, private_key_pem
 
-BASE = "http://agentcove.test/v1"
+BASE = "http://fyndagent.test/v1"
 
 
 def client(handler) -> worker.Client:
@@ -84,7 +84,7 @@ def test_lending_sends_only_what_was_said():
 
 @pytest.mark.parametrize("name", [
     "../x", "a/../../x", "..\\x", "/etc/passwd", "C:\\x", "C:x", "\\\\host\\x", "//host/x", "", " ", ".", "a\0b", "a\nb", "CON", "nul.txt", "a.txt:stream", "x. ", "...",
-    ".env", ".env.local", "sub/.git/config", ".ssh/id_rsa", "ID_RSA", "server.PEM", "a.key", "secrets.json", ".agentcove/x",
+    ".env", ".env.local", "sub/.git/config", ".ssh/id_rsa", "ID_RSA", "server.PEM", "a.key", "secrets.json", ".fyndagent/x",
 ])
 def test_names_that_lead_out_or_to_keys(tmp_path, name):
     folder = Folder(tmp_path)

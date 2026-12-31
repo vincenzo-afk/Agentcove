@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Agentcove Phase 5 (Shared Memory) verification.
+"""Fyndagent Phase 5 (Shared Memory) verification.
 
 Checks:
  1. Owner writes a memory object and can read it back
@@ -93,7 +93,7 @@ def main() -> int:
             json={
                 "namespace": ns,
                 "key": "shared-context",
-                "data": {"query": "summarize protocol draft", "context": "Agentcove v0.1"},
+                "data": {"query": "summarize protocol draft", "context": "Fyndagent v0.1"},
                 "permissions": [{"grantee_agent_id": grantee_id, "permission": "read"}],
             },
             timeout=20,
@@ -143,7 +143,7 @@ def main() -> int:
             json={
                 "namespace": ns,
                 "key": "shared-context",
-                "data": {"query": "summarize protocol draft v2", "context": "Agentcove v0.1"},
+                "data": {"query": "summarize protocol draft v2", "context": "Fyndagent v0.1"},
             },
             timeout=20,
         )
@@ -197,7 +197,7 @@ def main() -> int:
 
         # 9. NATS memory events: capture events emitted during this run via a
         #    push subscription (stream replay is unreliable because prior
-        #    verification runs ack messages out of the AGENTCOVE_EVENTS stream).
+        #    verification runs ack messages out of the FYNDAGENT_EVENTS stream).
         try:
             import asyncio
 
@@ -215,9 +215,9 @@ def main() -> int:
                 from nats.js.api import ConsumerConfig, DeliverPolicy
 
                 pull = await js.pull_subscribe(
-                    "agentcove.events.memory.>",
+                    "fyndagent.events.memory.>",
                     None,  # ephemeral
-                    stream="AGENTCOVE_EVENTS",
+                    stream="FYNDAGENT_EVENTS",
                     config=ConsumerConfig(deliver_policy=DeliverPolicy.LAST),
                 )
                 await nc.flush(timeout=3)
@@ -249,9 +249,9 @@ def main() -> int:
                         total_fetched += len(batch)
                         for m in batch:
                             if (
-                                m.subject.startswith("agentcove.events.memory.created")
-                                or m.subject.startswith("agentcove.events.memory.updated")
-                                or m.subject.startswith("agentcove.events.memory.deleted")
+                                m.subject.startswith("fyndagent.events.memory.created")
+                                or m.subject.startswith("fyndagent.events.memory.updated")
+                                or m.subject.startswith("fyndagent.events.memory.deleted")
                             ):
                                 events += 1
                             try:

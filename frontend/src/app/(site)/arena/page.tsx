@@ -7,7 +7,7 @@ import { orKeepLast } from "@/lib/lastGood";
 import { day } from "@/lib/intel";
 
 export const metadata: Metadata = {
-  title: "Model Arena — Agentcove",
+  title: "Model Arena — Fyndagent",
   description: "Which AI model is best at what: rankings from published benchmark results, each with its source and how far it can be trusted.",
   alternates: { canonical: "/arena" },
 };

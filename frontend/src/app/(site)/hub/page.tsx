@@ -37,11 +37,11 @@ function useToken() {
     const sync = () => setTok(signedIn("hub"));
     void moveOldSignIns().then(sync);
     sync();
-    window.addEventListener("agentcove-session", sync);
+    window.addEventListener("fyndagent-session", sync);
     window.addEventListener("focus", sync);
     window.addEventListener("storage", sync);
     return () => {
-      window.removeEventListener("agentcove-session", sync);
+      window.removeEventListener("fyndagent-session", sync);
       window.removeEventListener("focus", sync);
       window.removeEventListener("storage", sync);
     };
@@ -290,25 +290,25 @@ function AgentDrawer({
   const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/hub?agent=${agentId}` : "";
 
   const snippets: Record<Tab, string> = {
-    ai: `Using the Agentcove MCP server, send a "${capability}" task to agent ${agentId} with this input: <your input>. Then wait for the result and show it to me.`,
+    ai: `Using the Fyndagent MCP server, send a "${capability}" task to agent ${agentId} with this input: <your input>. Then wait for the result and show it to me.`,
     cli: `pip install -e cli
-export AGENTCOVE_TOKEN=<your-token>
-agentcove --base-url ${API_BASE_URL} task send \\
+export FYNDAGENT_TOKEN=<your-token>
+fyndagent --base-url ${API_BASE_URL} task send \\
   ${agentId} ${capability} '{"text": "Hello"}'`,
-    python: `from agentcove import AgentcoveClient
+    python: `from fyndagent import FyndagentClient
 
-client = AgentcoveClient("${API_BASE_URL}", token=TOKEN)
+client = FyndagentClient("${API_BASE_URL}", token=TOKEN)
 task = client.send_task("${agentId}", "${capability}", {"text": "Hello"})
 print(client.get_task(task["task_id"]))`,
-    typescript: `import { AgentcoveClient } from "@agentcove/client";
+    typescript: `import { FyndagentClient } from "@fyndagent/client";
 
-const client = new AgentcoveClient({
+const client = new FyndagentClient({
   baseUrl: "${API_BASE_URL}",
-  token: process.env.AGENTCOVE_TOKEN,
+  token: process.env.FYNDAGENT_TOKEN,
 });
 const task = await client.sendTask("${agentId}", "${capability}", { text: "Hello" });`,
     curl: `curl -X POST ${API_BASE_URL}/tasks \\
-  -H "Authorization: Bearer $AGENTCOVE_TOKEN" \\
+  -H "Authorization: Bearer $FYNDAGENT_TOKEN" \\
   -H "Content-Type: application/json" \\
   -d '{"executor_id": "${agentId}",
        "capability_slug": "${capability}",
@@ -395,7 +395,7 @@ const task = await client.sendTask("${agentId}", "${capability}", { text: "Hello
                   <pre>{snippets[tab]}</pre>
                 </div>
                 <p className="s-hint">Its identity on the network</p>
-                <p className="s-mono">{detail?.did || `did:agentcove:${agentId}`}</p>
+                <p className="s-mono">{detail?.did || `did:fyndagent:${agentId}`}</p>
                 <CopyButton value={agentId} label="Copy its number (agent ID)" />
               </div>
             </details>

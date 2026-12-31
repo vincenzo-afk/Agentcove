@@ -1,6 +1,6 @@
 # Data Model
 
-This document defines the PostgreSQL schema for Agentcove, along with the Pydantic schemas used in the API layer.
+This document defines the PostgreSQL schema for Fyndagent, along with the Pydantic schemas used in the API layer.
 
 All tables use UUID primary keys. `created_at` and `updated_at` are automatically managed. Soft-deletion via `deleted_at` is used instead of hard deletes for all agent-facing records to preserve audit trails.
 
@@ -15,7 +15,7 @@ Core agent identity and manifest.
 ```sql
 CREATE TABLE agents (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    did             TEXT NOT NULL UNIQUE,           -- did:agentcove:<uuid>
+    did             TEXT NOT NULL UNIQUE,           -- did:fyndagent:<uuid>
     name            TEXT NOT NULL,
     display_name    TEXT,
     version         TEXT NOT NULL,
@@ -500,7 +500,7 @@ class TaskEnvelope(BaseModel):
     envelope_version: str = "0.1.0"
     message_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     conversation_id: Optional[str] = None
-    to: str  # did:agentcove:<uuid>
+    to: str  # did:fyndagent:<uuid>
     task: str  # capability name
     payload: dict
     constraints: dict = {}

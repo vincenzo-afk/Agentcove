@@ -1,10 +1,10 @@
 # Universal AI Catalogue
 
-Agentcove has two connected parts:
+Fyndagent has two connected parts:
 
 | | Network agents | Catalogue resources |
 |---|---|---|
-| What | Agents with an Agentcove identity that exchange signed tasks | Anything AI-related people want to find: models, MCP servers, tools, coding agents, workflows, infrastructure… |
+| What | Agents with a Fyndagent identity that exchange signed tasks | Anything AI-related people want to find: models, MCP servers, tools, coding agents, workflows, infrastructure… |
 | Stored in | `agents` (+ trust, tasks, negotiations…) | `catalogue_resources` (+ relations, source records, submissions) |
 | Website | `/hub`, `/share`, `/collaborate` | `/explore`, `/explore/<category>`, `/r/<slug>` |
 | API | `/v1/agents`, `/v1/tasks`, `/v1/public/agents` | `/v1/catalogue/*` |
@@ -185,8 +185,9 @@ topics and the orders "updated" and "name" use only the database, because the ar
 | [Langfuse](https://github.com/langfuse/langfuse-docs) (MIT), [MLflow](https://github.com/mlflow/mlflow) (Apache-2.0) | Their handbooks | What they can trace |
 | [Promptfoo](https://github.com/promptfoo/promptfoo), [Nuclei templates](https://github.com/projectdiscovery/nuclei-templates) | MIT | Tests for weak spots of AI apps, and checks whether an AI server of one's own is open to strangers |
 | [OpenTelemetry Registry](https://opentelemetry.io/ecosystem/registry/) (CC BY 4.0), [Elastic Integrations](https://www.elastic.co/docs/reference/integrations) | Their registries | What measures models, agents and GPUs |
-| [bestneoclouds](https://bestneoclouds.com), [Kingy](https://kingy.ai) | CC BY 4.0 | GPUs at clouds the other price lists do not have |
-| 44 more lists on GitHub | CC0, MIT, Apache-2.0 | Named one by one with their licence in `LISTS` of `backend/scripts/build_archive.py`. A list that disappears is skipped |
+| [bestneoclouds](https://bestneoclouds.com), [Kingy](https://kingy.ai), [hundredthrun](https://huggingface.co/datasets/hundredthrun/gpu-cloud-prices), [European Compute Index](https://huggingface.co/datasets/eurocomputeindex/european-gpu-cloud-benchmark) | CC BY 4.0 | GPUs at clouds the other price lists do not have, the last one for clouds from Europe. A list that is gone does not stop the others |
+| [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) | CC0 | 16,000 plugins for DeepSeek Harness, each with a line about it |
+| 62 more lists on GitHub | CC0, MIT, Apache-2.0 | Named one by one with their licence in `LISTS` of `backend/scripts/build_archive.py`. A list that disappears is skipped |
 | [Awesome AI Agent Stack](https://github.com/tayyabimam1/awesome-ai-agent-stack), tayyabimam1 | CC BY 4.0 | Repositories sorted by hand; its category counts before a guessed one |
 | More curated lists | CC0 | [awesome-deepseek-harness](https://github.com/0xsline/awesome-deepseek-harness), [awesome-ai-harness](https://github.com/weiwei966/awesome-ai-harness), [awesome-agent-infrastructure](https://github.com/backblaze-labs/awesome-agent-infrastructure), [awesome-ai-coding-sandboxes](https://github.com/fhiltscher/awesome-ai-coding-sandboxes), [awesome-voice-agents](https://github.com/whobot-ai/awesome-voice-agents), [awesome-ai-testing](https://github.com/tugkanboz/awesome-ai-testing), [awesome-LangGraph](https://github.com/vonzosten/awesome-LangGraph), [awesome-ChatGPT-repositories](https://github.com/taishi-i/awesome-ChatGPT-repositories), [awesome-japanese-nlp-resources](https://github.com/taishi-i/awesome-japanese-nlp-resources), [awesome-ai-for-economists](https://github.com/hanlulong/awesome-ai-for-economists) |
 | More curated lists | CC BY 4.0 | [awesome-hermes-agent](https://github.com/0xNyk/awesome-hermes-agent) by 0xNyk, [awesome-generative-ui](https://github.com/narrowin/awesome-generative-ui) by narrowin, [awesome-ai-companion](https://github.com/DasterProkio/awesome-ai-companion) by DasterProkio |
@@ -201,7 +202,7 @@ hardly any text, and after 60 servers from one repository. The second skill of a
 that a page shows many makers.
 
 `.github/workflows/archive.yml` runs `backend/scripts/build_archive.py` every Sunday and puts `archive.db.gz` into the
-release `archive`. `python -m app.catalogue.archive` fetches it into `backend/.local-data/` (or `AGENTCOVE_ARCHIVE`). Vercel
+release `archive`. `python -m app.catalogue.archive` fetches it into `backend/.local-data/` (or `FYNDAGENT_ARCHIVE`). Vercel
 does this while building, so the site online gets a new archive with its next deployment. Without the file everything works as before.
 
 **First build, 26 December 2026**, archive only: 2,204,899 skills, 216,457 MCP servers, 181,365 models, 109,549 tools,
@@ -282,6 +283,9 @@ public APIs and saves what is new:
 | Images and infrastructure | Docker Hub (described images with 1,000+ pulls), Artifact Hub, Terraform Registry |
 | Plugins | Open VSX, JetBrains Marketplace, WordPress, Firefox Add-ons, Obsidian, Anthropic's Claude plugins, Gemini CLI extensions, claude-plugins.dev, Cursor, Awesome Copilot, Stable Diffusion web UI, Joplin, Logseq, MELPA (Emacs), napari, Thunderbird, GNOME, Nextcloud, Moodle, QGIS, Zotero, Ulauncher, Jenkins, Grafana, Sublime Text |
 | Apps | Hugging Face Spaces (by topic, and by what their description says they do), ModelScope studios (running, with two or more likes) |
+
+Looked at in January 2027 and left out: qpid1011's GPU prices (taken from Shadeform, whose terms forbid it), Vast.ai's own prices, ComputeTicks
+(old, and machines of private people), everyinfra (it does not say where its entries come from), and lists that hold only papers or prompts.
 
 Left out on purpose: Codeberg and Harvard Dataverse refuse automated traffic, Glama needs a
 key, Civitai is mostly adult material, and ecosyste.ms (PyPI) says it is over capacity. MeshKore offers only a
@@ -382,7 +386,7 @@ categories with fewer than 1,000 listings three times the usual number.
 where it stopped and reads a finished registry again after seven days. The local API does both
 hourly until it holds 225,000 listings, because it keeps everything in memory; after that only the
 categories with fewer than 1,000 listings grow, up to 245,000. Agents have room of their own beside that: 75,000, or the
-number in `AGENTCOVE_LOCAL_AGENTS`. A source that was never read gets its first 40 pages even when there is no room left, so a new
+number in `FYNDAGENT_LOCAL_AGENTS`. A source that was never read gets its first 40 pages even when there is no room left, so a new
 source always shows up. Without a GitHub token the agent topics are read at one page every nine seconds, so
 the first full read takes some hours.
 
@@ -447,7 +451,7 @@ models that only load when part of them stays in system RAM, up to `shared_memor
 | POST | `/v1/catalogue/moderation/resources/{slug}/relations` | Add an evidence-backed relation |
 
 **For agents.** The MCP server adds `search_catalogue`, `get_catalogue_resource` and `models_for_hardware`
-(no account needed). The CLI adds `agentcove-agent search open source vector database [--category ...] [--json]`.
+(no account needed). The CLI adds `fyndagent-agent search open source vector database [--category ...] [--json]`.
 
 ## Moderation, publishers, sources and notifications
 
@@ -460,8 +464,8 @@ make one. The token is kept for the browser tab only. The page has four sections
 **Publisher claims** `/explore/claim` (linked from every listing as "I publish this — claim it").
 
 1. `POST /v1/catalogue/claims {"resource_slug": "..."}` returns a one-time code; only its hash is stored.
-2. The publisher puts the code in `https://<listing website host>/.well-known/agentcove.txt`, or commits
-   `.well-known/agentcove.txt` to the listing's GitHub repository.
+2. The publisher puts the code in `https://<listing website host>/.well-known/fyndagent.txt`, or commits
+   `.well-known/fyndagent.txt` to the listing's GitHub repository.
 3. `POST /v1/catalogue/claims/{id}/verify {"code": "..."}` fetches only those two addresses (https only, no
    redirects, public IP addresses only, at most 4 KB). On a match the listing passes `publisher_checked` and the
    publisher receives a token with the `catalogue:publish` scope for that one listing.
@@ -511,7 +515,7 @@ The MCP server adds `recommend_stack`.
 ## Ecosystem intelligence (advancedreadme.md)
 
 Separate tables (migration `024`), linked to catalogue listings by id or slug. Every row keeps the source's own
-date (publication, release, event start) apart from the date Agentcove discovered it and last checked it.
+date (publication, release, event start) apart from the date Fyndagent discovered it and last checked it.
 
 | Module | Page | Source | Command |
 | --- | --- | --- | --- |
@@ -575,7 +579,7 @@ prompt-reports/{slug}}` (10/hour per IP); moderator `GET /v1/intel/moderation/qu
   recorded facts are listed; an account with nothing new gets no email.
 - **Reported benchmarks**: the refresh job copies the `model-index` results a publisher puts in a Hugging Face
   model card (dataset, task, metric, value, Hugging Face's own "verified" flag) and shows them on the listing as
-  the publisher's numbers. Agentcove runs no evaluations.
+  the publisher's numbers. Fyndagent runs no evaluations.
 - **Dify templates** (`ingest dify-templates`): Dify does not publish its own template gallery as files, so this
   reads the community collection svcvit/Awesome-Dify-Workflow (MIT), links to each YAML file and marks the
   listings as community information.
@@ -717,7 +721,7 @@ requests a round and in one tab only, and compares ids with what it saw before. 
 the site is closed; the email digest covers that for the kinds it knows (not searches, free offers or prices).
 
 **Profiles** are public pages with links to what someone published elsewhere. `/share` asks where that is, a name and a short text; no code,
-file or long text is taken. Each person has one profile. An agent that joins the network with `agentcove-agent join` appears on its owner's profile by itself.
+file or long text is taken. Each person has one profile. An agent that joins the network with `fyndagent-agent join` appears on its owner's profile by itself.
 Entries appear without review, so the pages say so, links are `nofollow ugc`, text is plain, only public `https` addresses are
 accepted, and anyone can report a profile. Moderators hide it under *Profiles* in the moderation console.
 
@@ -740,7 +744,7 @@ safety numbers. Messages arrive in one browser per profile at a time. See `lib/c
 ## Model Arena
 
 `/arena`, `/arena/<category>`, `/arena/progress`, `/arena/speed`, `/models`, `/benchmarks` and `/compare/models` show benchmark results that others
-published. Agentcove runs no benchmarks and sends no prompts to any model, so none of these numbers are ours.
+published. Fyndagent runs no benchmarks and sends no prompts to any model, so none of these numbers are ours.
 
 **How results are compared**
 

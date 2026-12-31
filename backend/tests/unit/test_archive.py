@@ -19,7 +19,7 @@ def small(tmp_path, monkeypatch):
     ]
     file = tmp_path / "archive.db"
     assert archive.write(file, rows + rows[:1], {"built": "today"}) == {"agents": 1, "mcp-servers": 2, "skills": 40, "tools": 1}
-    monkeypatch.setenv("AGENTCOVE_ARCHIVE", str(file))
+    monkeypatch.setenv("FYNDAGENT_ARCHIVE", str(file))
     archive.reset()
     yield file
     archive.reset()
@@ -65,7 +65,7 @@ def test_a_card_at_a_cloud_shows_its_machines_first(tmp_path, monkeypatch):
     rows = [machine("A100 80GB at Google Cloud", "Google Cloud", 1), machine("H100 at Google Cloud", "Google Cloud", 2), machine("p4d.24xlarge (A100) at Amazon", "Amazon", 3), machine("RTX 4090 at RunPod", "RunPod", 4),
             ("compute", "fastgpu", 0, "Google A100 notes", "5", "x", "Notes about the A100 of Google.", ("https://a.b/", None, None, "free"))]
     archive.write(tmp_path / "a.db", rows, {"built": "today"})
-    monkeypatch.setenv("AGENTCOVE_ARCHIVE", str(tmp_path / "a.db"))
+    monkeypatch.setenv("FYNDAGENT_ARCHIVE", str(tmp_path / "a.db"))
     archive.reset()
     ask = lambda q, kind=None: [x["name"] for x in archive.rented(kind, q)]  # noqa: E731
     assert ask("google cloud a100") == ask("GCP A100 price") == ask("rent an a100 on google", "compute") == ["A100 80GB at Google Cloud"]
@@ -155,7 +155,7 @@ async def _nothing(*_):
 def test_plugins_link_to_their_own_repository_or_their_marketplace(tmp_path, monkeypatch):
     archive.write(tmp_path / "p.db", [("plugins", "plugins-atlas", 5, "lint", "o/market#lint", "Ann", "Checks your code.", ("ann/lint",)),
                                       ("plugins", "plugins-atlas", 0, "tidy", "o/market#tidy", "o", "Tidies your code.", ("",))], {})
-    monkeypatch.setenv("AGENTCOVE_ARCHIVE", str(tmp_path / "p.db"))
+    monkeypatch.setenv("FYNDAGENT_ARCHIVE", str(tmp_path / "p.db"))
     archive.reset()
     lint, tidy = archive.page("plugins", "", 0, 5)[1]
     assert lint["website_url"] == "https://github.com/ann/lint" and lint["source_url"] == "https://github.com/o/market"
@@ -167,7 +167,7 @@ def test_collections_with_pages_of_their_own_link_to_both(tmp_path, monkeypatch)
         ("agents", "allagents", 0, "Finder", "finder", "finder.dev", "Finds an office near you.", ("https://finder.dev/", None, None, "usage-based")),
         ("rag", "github-index", 40, "pocket", "ann/pocket", "ann", "Retrieval in one file.", (None, "https://github.com/ann/pocket", "mit", None)),
         ("tools", "tooldirectory", 0, "Scribe", "scribe", "scribe.ai", "Writes your notes.", ("https://scribe.ai/", None, None, "paid"))], {})
-    monkeypatch.setenv("AGENTCOVE_ARCHIVE", str(tmp_path / "c.db"))
+    monkeypatch.setenv("FYNDAGENT_ARCHIVE", str(tmp_path / "c.db"))
     archive.reset()
     agent, repo, tool = (archive.page(k, "", 0, 1)[1][0] for k in ("agents", "rag", "tools"))
     assert (agent["website_url"], agent["source_url"], agent["pricing"]) == ("https://finder.dev/", "https://allagents.app/agent/finder", "usage-based")
@@ -181,18 +181,18 @@ def test_the_local_api_leaves_out_what_it_holds(small):
 
 
 def test_without_the_file_nothing_changes(tmp_path, monkeypatch):
-    monkeypatch.setenv("AGENTCOVE_ARCHIVE", str(tmp_path / "none.db"))
+    monkeypatch.setenv("FYNDAGENT_ARCHIVE", str(tmp_path / "none.db"))
     archive.reset()
     assert archive.counts() == {} and archive.page("skills", "", 0, 5) == (0, []) and archive.get("a--000000000000") is None
 
 
-@pytest.mark.skipif("AGENTCOVE_BUILT_ARCHIVE" not in os.environ, reason="only where the archive is built")
+@pytest.mark.skipif("FYNDAGENT_BUILT_ARCHIVE" not in os.environ, reason="only where the archive is built")
 def test_the_built_archive_is_whole(monkeypatch):
-    monkeypatch.setenv("AGENTCOVE_ARCHIVE", os.environ["AGENTCOVE_BUILT_ARCHIVE"])
+    monkeypatch.setenv("FYNDAGENT_ARCHIVE", os.environ["FYNDAGENT_BUILT_ARCHIVE"])
     archive.reset()
     n = archive.counts()
     assert n["skills"] > 1_000_000 and n["mcp-servers"] > 100_000 and n["tools"] > 50_000 and n["models"] > 300_000 and n["datasets"] > 150_000 and n["research"] > 10_000 and n["plugins"] > 30_000
-    assert Path(os.environ["AGENTCOVE_BUILT_ARCHIVE"]).stat().st_size < 1_500_000_000
+    assert Path(os.environ["FYNDAGENT_BUILT_ARCHIVE"]).stat().st_size < 1_500_000_000
     assert archive.page("skills", "pull request", 0, 24)[0] > 1000 and len(list(archive.entries(archive.page("mcp-servers", "", 5000, 24)[1]))) == 24
 
 
@@ -215,7 +215,7 @@ def test_papers_and_offers_link_to_where_they_live(tmp_path, monkeypatch):
     ]
     file = tmp_path / "archive.db"
     archive.write(file, rows, {"built": "today"})
-    monkeypatch.setenv("AGENTCOVE_ARCHIVE", str(file))
+    monkeypatch.setenv("FYNDAGENT_ARCHIVE", str(file))
     archive.reset()
     paper, other = archive.page("research", "", 0, 5)[1]
     assert (paper["website_url"], paper["repo_url"], paper["popularity"]) == ("https://arxiv.org/abs/2411.10010", "https://github.com/a/b", 7)
@@ -257,7 +257,7 @@ def test_a_kind_can_have_its_own_vocabulary(tmp_path, monkeypatch):
     assert 1000 < len(words["skills"]) <= 32000
     file = tmp_path / "archive.db"
     archive.write(file, rows, {"built": "today"}, words=words)
-    monkeypatch.setenv("AGENTCOVE_ARCHIVE", str(file))
+    monkeypatch.setenv("FYNDAGENT_ARCHIVE", str(file))
     archive.reset()
     skill, tool = archive.page("skills", "", 7, 1)[1][0], archive.page("tools", "", 0, 1)[1][0]  # one kind with, one without
     assert (skill["name"], skill["summary"]) == ("review-7", "Reviews the frobnication of module 7 before it ships to customers.")

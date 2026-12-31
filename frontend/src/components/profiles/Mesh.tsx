@@ -37,7 +37,7 @@ interface Job {
   error: string | null;
 }
 const KEPT = "oan.mesh";
-const AWAY = "Could not reach Agentcove. Trying again in a moment.";
+const AWAY = "Could not reach Fyndagent. Trying again in a moment.";
 const STATE: Record<string, string> = {
   pending: "Sent",
   acked: "Sent",

@@ -11,9 +11,9 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const p = await getPublisher(slug);
-  if (!p) return { title: "Publisher — Agentcove", robots: { index: false } };
+  if (!p) return { title: "Publisher — Fyndagent", robots: { index: false } };
   return {
-    title: `${p.name} — AI resources — Agentcove`,
+    title: `${p.name} — AI resources — Fyndagent`,
     description: `${p.count} AI resources published by ${p.name}: ${p.items.slice(0, 4).map((i) => i.name).join(", ")}.`,
     alternates: { canonical: `/publishers/${p.slug}` },
     // A publisher with one listing adds little beyond that listing's own page.

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Agentcove public site — strictly black & white.
+   Fyndagent public site — strictly black & white.
    Every rule is scoped under .s-root (or s- prefixed) so the operator
    dashboard keeps its own styles.
    ========================================================================== */
@@ -745,26 +745,8 @@ body:has(.s-root) {
   padding: 3rem clamp(1.25rem, 5vw, 4rem) 2rem;
   overflow: hidden;
 }
-.s-footer-big {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-  user-select: none;
-}
-.s-footer-big text {
-  font-family: var(--sans);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  fill: transparent;
-  stroke: var(--g3);
-  stroke-width: 1px;
-  vector-effect: non-scaling-stroke;
-  transition: stroke 0.6s;
-}
-.s-footer:hover .s-footer-big text {
-  stroke: var(--g4);
-}
+/* A board of dots in place of a big name: small pictures of what AI does, which turn into one another. */
+.s-board { display: block; width: 100%; height: 190px; touch-action: pan-y; }
 .s-footer-row {
   display: flex;
   flex-wrap: wrap;
@@ -5129,9 +5111,14 @@ body:has(.s-root) {
     padding-right: 0;
   }
 }
+@media (max-width: 560px) {
+  .s-footer-cols {
+    grid-template-columns: 1fr 1fr;
+  }
+}
 @media (min-width: 1100px) {
   .s-footer-cols {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
   }
 }
 
@@ -6409,15 +6396,6 @@ html[data-motion="full"] :is(.s-action, .s-cat, .s-res):active { translate: 0 0;
     animation-timeline: view();
     animation-range: entry 40% cover 45%;
   }
-  html[data-motion="full"] .s-footer-big {
-    animation: s-uncover linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 90%;
-  }
-}
-@keyframes s-uncover {
-  from { clip-path: inset(0 0 100% 0); transform: translateY(0.45em); }
-  to { clip-path: inset(-0.2em -0.2em -0.2em -0.2em); transform: none; }
 }
 @keyframes s-ink-in {
   from { background: transparent; color: inherit; transform: scale(0.8); }
@@ -6463,6 +6441,7 @@ html[data-motion="full"] :is(.s-action, .s-cat, .s-res):active { translate: 0 0;
 .s-demo-steps p { margin: 0; color: var(--g5); line-height: 1.6; }
 
 .s-demo-window {
+  position: relative;
   overflow: hidden;
   border: 1px solid var(--g3);
   border-radius: 20px;
@@ -6519,13 +6498,15 @@ html[data-motion="full"] :is(.s-action, .s-cat, .s-res):active { translate: 0 0;
 .s-demo-row small { color: var(--g5); font-size: 0.85rem; line-height: 1.4; transform: translate(4.4rem, 2.5rem); }
 
 /* 1: nothing found yet. 2: the results come up one after another. */
-.s-demo-window[data-step="0"] .s-demo-row { transform: translateY(3.5rem); opacity: 0; transition-duration: 0s; }
-.s-demo-window[data-step="1"] .s-demo-row { transition-delay: var(--late); }
-.s-demo-window:is([data-hand="there"], [data-hand="down"]) .s-demo-row { transition-delay: 0s; }
-.s-demo-window:is([data-hand="there"], [data-hand="down"], [data-step="2"]) .is-pick { background: var(--g3); }
+.s-demo-window[data-rows="none"] .s-demo-row { transform: translateY(3.5rem); opacity: 0; transition-duration: 0s; }
+.s-demo-window[data-rows="out"] .s-demo-row { transform: translateY(-1.5rem); opacity: 0; transition: transform 0.28s cubic-bezier(0.7, 0, 0.84, 0), opacity 0.22s ease-in; }
+.s-demo-window[data-step="1"][data-rows="in"] .s-demo-row { transition-delay: var(--late); }
+.s-demo-window[data-aim="row"]:is([data-hand="there"], [data-hand="down"]) .s-demo-row { transition-delay: 0s; }
+.s-demo-window:is([data-aim="row"][data-hand="there"], [data-hand="down"], [data-step="2"]) .is-pick { background: var(--g3); }
 
 /* 3: the chosen one opens. The others are covered by it. */
 .s-demo-row.is-pick { z-index: 1; }
+.s-demo-window[data-step="2"][data-rows="out"] .s-demo-row:not(.is-pick) { opacity: 0; transition: none; }
 .s-demo-window[data-step="2"] .is-pick { clip-path: inset(0 0 0 0 round 14px); }
 .s-demo-window[data-step="2"] .is-pick .s-demo-logo { transform: translate(1.6rem, calc(1.6rem - var(--top))) scale(1.6); }
 .s-demo-window[data-step="2"] .is-pick b { max-width: calc((100% - 8.4rem) / 1.7); transform: translate(6.8rem, calc(1.5rem - var(--top))) scale(1.7); }
@@ -6536,25 +6517,51 @@ html[data-motion="full"] :is(.s-action, .s-cat, .s-res):active { translate: 0 0;
 .s-demo-more em { display: inline-block; margin-top: 1.1rem; padding: 0.55rem 1.1rem; border-radius: 999px; background: var(--white); color: var(--black); font-size: 0.9rem; font-style: normal; font-weight: 600; }
 .s-demo-window[data-step="2"] .s-demo-more { clip-path: inset(0 0 0 0); transition-delay: 0.16s !important; }
 
+/* The hand goes from what it pressed to what it presses next; Demo.tsx measures where that is. */
 .s-demo-hand {
   position: absolute;
   z-index: 2;
-  left: 62%;
-  top: calc(var(--row) * (var(--pick) + 0.45));
+  left: 0;
+  top: 0;
   fill: var(--white);
   stroke: var(--black);
   stroke-width: 1.5;
   opacity: 0;
-  transform: translate(9rem, 13rem);
+  transform: translate(calc(var(--hx, 60%) + 7rem), calc(var(--hy, 60%) + 9rem));
   transition: transform 0.72s var(--soft), opacity 0.25s;
 }
-.s-demo-window[data-hand="there"] .s-demo-hand { opacity: 1; transform: none; }
-.s-demo-window[data-hand="down"] .s-demo-hand { opacity: 1; transform: scale(0.82); transition-duration: 0.12s; }
-.s-demo-window[data-step="2"][data-hand="away"] .s-demo-hand { transform: none; }
+.s-demo-window[data-hand="there"] .s-demo-hand { opacity: 1; transform: translate(var(--hx), var(--hy)); }
+.s-demo-window[data-hand="down"] .s-demo-hand { opacity: 1; transform: translate(var(--hx), var(--hy)) scale(0.82); transition-duration: 0.12s; }
+.s-demo-window[data-step="2"][data-hand="away"] .s-demo-hand { transform: translate(var(--hx), var(--hy)); }
+
+/* The other ways to search: words that are suggested, goals to press, a filter that leaves fewer results. */
+.s-demo-ask em { color: var(--g4); font-style: normal; white-space: pre; }
+.s-demo-ask { white-space: pre !important; }
+.s-demo-chip {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--g4);
+  border-radius: 999px;
+  background: var(--g1);
+  font-size: 0.9rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: transform 0.6s var(--soft), opacity 0.3s, background 0.25s, color 0.25s;
+}
+.s-demo-chip.is-on { background: var(--white); border-color: var(--white); color: var(--black); }
+.s-demo-line > .s-demo-chip { position: absolute; top: 0.55rem; right: 0.6rem; transform: translateX(calc(100% + 1rem)); opacity: 0; }
+.s-demo-line > .s-demo-chip.is-there { transform: none; opacity: 1; }
+.s-demo-goals { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 0.8rem; padding: 0 1.5rem 2rem; }
+.s-demo-goals .s-demo-chip { padding: 0.8rem 1.4rem; font-size: 1.05rem; opacity: 0; transform: translateY(-1.2rem); transition-delay: 0s; }
+.s-demo-goals.is-there .s-demo-chip { opacity: 1; transform: none; animation: s-demo-goal 0.7s var(--soft) backwards; animation-delay: calc(var(--i) * 60ms); }
+@keyframes s-demo-goal { from { opacity: 0; transform: translateY(1.6rem) scale(0.94); } }
+.s-demo-foot { display: flex; flex-wrap: wrap; gap: 0.6rem 1.6rem; margin: 1.4rem 0 0; }
+.s-demo-foot button { padding: 0; border: 0; background: none; font: inherit; cursor: var(--s-cursor-hover, pointer); }
+.s-demo-hold { margin-left: auto; }
+html[data-motion="calm"] .s-demo-hold { display: none; }
 
 @media (max-width: 900px) {
   .s-demo { grid-template-columns: minmax(0, 1fr); }
-  .s-demo-stage { order: -1; }
+  .s-demo > div { order: -1; }
 }
 
 /* ---------- pictures from other sites, in their own colours if wanted ---------- */
@@ -6578,4 +6585,22 @@ html.is-spreading::view-transition-old(root), html.is-spreading::view-transition
   from { transform: perspective(1200px) rotateX(16deg) scale(0.93); }
   60% { transform: perspective(1200px) rotateX(3deg) scale(0.99); }
   to { transform: none; }
+}
+
+/* ---------- small pictures of dots ---------- */
+.s-dots { display: block; margin: 0 0 1.4rem; overflow: visible; fill: none; stroke: currentColor; stroke-linecap: round; }
+.s-dots path { stroke-width: 0.42; transition: stroke-width 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+:is(a:hover, a:focus-visible) > .s-dots path { stroke-width: 0.86; }
+@media (hover: none) { .s-dots path { stroke-width: 0.72; } }
+
+/* ---------- parts that open and close ----------
+   They grow to their size instead of appearing. A browser that cannot do this opens them at once. */
+@supports (interpolate-size: allow-keywords) {
+  html:not([data-motion="calm"]) :is(.s-under, .s-fgroup) { interpolate-size: allow-keywords; }
+  html:not([data-motion="calm"]) :is(.s-under, .s-fgroup)::details-content {
+    height: 0;
+    overflow: clip;
+    transition: height 0.55s cubic-bezier(0.22, 1, 0.36, 1), content-visibility 0.55s allow-discrete;
+  }
+  html:not([data-motion="calm"]) :is(.s-under, .s-fgroup)[open]::details-content { height: auto; }
 }

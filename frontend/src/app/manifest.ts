@@ -4,8 +4,8 @@ import { ABOUT } from "@/lib/discovery";
 /** For people who put the site on their home screen. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Agentcove",
-    short_name: "Agentcove",
+    name: "Fyndagent",
+    short_name: "Fyndagent",
     description: ABOUT,
     id: "/",
     start_url: "/",

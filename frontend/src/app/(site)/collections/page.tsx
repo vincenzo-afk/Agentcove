@@ -8,7 +8,7 @@ import { getCollections } from "@/lib/catalogue";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Collections — Agentcove",
+  title: "Collections — Fyndagent",
   description: "Hand-picked sets of AI tools for common jobs: local AI, coding, RAG, agent tooling and more.",
   alternates: { canonical: "/collections" },
 };

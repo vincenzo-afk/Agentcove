@@ -17,7 +17,7 @@ from app.local.share import read
 ARCHIVE = Path(__file__).resolve().parents[2] / ".local-data" / "share.json.gz"
 OPEN = ("/v1/security/check", "/v1/catalogue/events/click")  # keep nothing about anyone
 
-os.environ["AGENTCOVE_LOCAL_DATA"] = str(Path(tempfile.gettempdir()) / "agentcove" / "catalogue.json")
+os.environ["FYNDAGENT_LOCAL_DATA"] = str(Path(tempfile.gettempdir()) / "fyndagent" / "catalogue.json")
 
 from app.local import api  # noqa: E402 - it looks up where the data is when it is imported
 

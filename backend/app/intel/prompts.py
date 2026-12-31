@@ -1,10 +1,10 @@
 """Prompt library.
 
 Prompts are untrusted text. They are stored and shown verbatim (escaped by the
-website) and never executed or sent to a model by Agentcove. Community
+website) and never executed or sent to a model by Fyndagent. Community
 prompts are held as ``pending`` until a moderator publishes them; every
 content change is kept as a numbered version. ``stated_models`` is what the
-author says a prompt was written for, never an Agentcove compatibility claim.
+author says a prompt was written for, never a Fyndagent compatibility claim.
 """
 
 from __future__ import annotations
@@ -165,7 +165,7 @@ async def revise(db: AsyncSession, p: Prompt, content: str, note: str | None) ->
     return p
 
 
-# Editorial starter set, written for Agentcove and released under CC0. No model claims.
+# Editorial starter set, written for Fyndagent and released under CC0. No model claims.
 SEED: list[dict[str, Any]] = [
     {"title": "Code review checklist", "category": "code-review", "complexity": "intermediate",
      "description": "Reviews a diff for correctness, security and readability, and ranks the findings.",
@@ -237,7 +237,7 @@ async def seed(db: AsyncSession) -> int:
         slug = slugify(item["title"])
         if (await db.execute(select(Prompt.id).where(Prompt.slug == slug))).first():
             continue
-        await create(db, {**item, "slug": slug, "author": "Agentcove editors", "license": "CC0-1.0"},
+        await create(db, {**item, "slug": slug, "author": "Fyndagent editors", "license": "CC0-1.0"},
                      status="published")
         created += 1
     await db.commit()

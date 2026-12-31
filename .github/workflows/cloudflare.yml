@@ -65,20 +65,20 @@ jobs:
       - name: Run it with as little as Render's free plan has
         run: |
           python3 -m http.server 9000 --bind 127.0.0.1 -d /tmp/site > /dev/null 2>&1 &
-          docker build -q --network host --build-arg SITE=http://127.0.0.1:9000/site.tar.gz -t agentcove -f infra/render/Dockerfile .
-          docker image inspect agentcove --format 'image: {{.Size}} bytes'
+          docker build -q --network host --build-arg SITE=http://127.0.0.1:9000/site.tar.gz -t fyndagent -f infra/render/Dockerfile .
+          docker image inspect fyndagent --format 'image: {{.Size}} bytes'
           docker network create try
-          docker run -d --name db --network try -e POSTGRES_USER=agentcove -e POSTGRES_PASSWORD=agentcove pgvector/pgvector:pg16
-          until docker exec db pg_isready -h 127.0.0.1 -U agentcove; do sleep 1; done
+          docker run -d --name db --network try -e POSTGRES_USER=fyndagent -e POSTGRES_PASSWORD=fyndagent pgvector/pgvector:pg16
+          until docker exec db pg_isready -h 127.0.0.1 -U fyndagent; do sleep 1; done
           openssl genrsa -out /tmp/private.pem 2048; openssl rsa -in /tmp/private.pem -pubout -out /tmp/public.pem
-          export DATABASE_URL=postgresql://agentcove:agentcove@db:5432/agentcove JWT_PRIVATE_KEY_PEM="$(cat /tmp/private.pem)" JWT_PUBLIC_KEY_PEM="$(cat /tmp/public.pem)"
-          docker run --rm --network try -e DATABASE_URL agentcove alembic upgrade head 2>&1 | tail -2
+          export DATABASE_URL=postgresql://fyndagent:fyndagent@db:5432/fyndagent JWT_PRIVATE_KEY_PEM="$(cat /tmp/private.pem)" JWT_PUBLIC_KEY_PEM="$(cat /tmp/public.pem)"
+          docker run --rm --network try -e DATABASE_URL fyndagent alembic upgrade head 2>&1 | tail -2
           docker run -d --name server --network try --cpus 0.1 --memory 512m --memory-swap 512m -p 8000:8000 -e PORT=8000 \
-            -e DATABASE_URL -e JWT_PRIVATE_KEY_PEM -e JWT_PUBLIC_KEY_PEM -e OAN_SITE_SECRET=try0000000000000000000000000000000000000000000000000000000000000 -e CRON_SECRET=try -e SITE_URL=http://localhost:8787 agentcove
+            -e DATABASE_URL -e JWT_PRIVATE_KEY_PEM -e JWT_PUBLIC_KEY_PEM -e OAN_SITE_SECRET=try0000000000000000000000000000000000000000000000000000000000000 -e CRON_SECRET=try -e SITE_URL=http://localhost:8787 fyndagent
           t=$SECONDS; until curl -sf -m 60 -o /dev/null localhost:8000/well; do [ $((SECONDS-t)) -lt 500 ] || { docker logs server; exit 1; }; sleep 1; done
           echo "answered after $((SECONDS-t))s"
           [ "$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/)" = 403 ] # nobody gets past Cloudflare
-          [ "$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/v1/catalogue/categories -H 'X-Agentcove-Site: guess')" = 403 ]
+          [ "$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/v1/catalogue/categories -H 'X-Fyndagent-Site: guess')" = 403 ]
       - name: Visit it through the Worker
         working-directory: frontend
         run: |
@@ -148,9 +148,9 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           npx --yes $WRANGLER deploy --var "SERVER:${{ vars.SERVER_URL }}" --var "VERSION:$GITHUB_SHA"
+          sleep 20
+          for p in / /explore/compute "/v1/catalogue/resources?q=mcp"; do curl -sf --retry 5 --retry-all-errors -m 90 -o /dev/null -w "%{http_code} %{time_total}s $p\n" "$SITE$p"; done
       - name: Tell search engines
         if: github.event_name != 'pull_request' && vars.RENDER_SERVICE_ID != ''
         continue-on-error: true
         run: node frontend/scripts/indexnow.mjs "$SITE"
-          sleep 20
-          for p in / /explore/compute "/v1/catalogue/resources?q=mcp"; do curl -sf --retry 5 --retry-all-errors -m 90 -o /dev/null -w "%{http_code} %{time_total}s $p\n" "$SITE$p"; done

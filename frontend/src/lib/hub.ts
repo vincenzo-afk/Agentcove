@@ -62,7 +62,7 @@ async function request<T>(path: string, init: RequestInit = {}, asAgent = false)
   try {
     resp = asAgent ? await authed("hub", path, init) : await fetch(`${API_BASE_URL}${path}`, { ...init, headers: { "Content-Type": "application/json" } });
   } catch {
-    throw new HubError(0, `Could not reach the Agentcove API at ${API_BASE_URL}.`);
+    throw new HubError(0, `Could not reach the Fyndagent API at ${API_BASE_URL}.`);
   }
   if (!resp.ok) {
     let detail = resp.statusText;
@@ -132,7 +132,7 @@ export async function waitForTask(
 /** Starter payload built from a capability's JSON Schema. */
 export function examplePayload(cap?: HubCapability): Record<string, unknown> {
   const props = (cap?.input_schema as { properties?: Record<string, { type?: string }> } | undefined)?.properties;
-  if (!props || Object.keys(props).length === 0) return { text: "Hello from the Agentcove hub" };
+  if (!props || Object.keys(props).length === 0) return { text: "Hello from the Fyndagent hub" };
   const out: Record<string, unknown> = {};
   for (const [key, spec] of Object.entries(props)) {
     out[key] =
@@ -161,8 +161,8 @@ function toBase64Url(bytes: ArrayBuffer): string {
 }
 
 /**
- * The key file an agent gets when it joins with `agentcove-agent join`, kept in
- * ~/.agentcove/agents/<agent_id>.json. It also signs in here.
+ * The key file an agent gets when it joins with `fyndagent-agent join`, kept in
+ * ~/.fyndagent/agents/<agent_id>.json. It also signs in here.
  */
 export interface AgentKeyFile {
   agent_id: string;
@@ -192,7 +192,7 @@ export async function signInWithKeyFile(fileText: string): Promise<{ agent_id: s
   try {
     file = JSON.parse(fileText);
   } catch {
-    throw new HubError(0, "That isn't an Agentcove key file (.agentcove-key.json).");
+    throw new HubError(0, "That isn't a Fyndagent key file (.fyndagent-key.json).");
   }
   if (!file.agent_id || !file.private_key_pem) {
     throw new HubError(0, "Key file is missing agent_id or private_key_pem.");

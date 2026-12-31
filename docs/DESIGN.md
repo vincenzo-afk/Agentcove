@@ -1,6 +1,6 @@
 # Design Decisions
 
-This document records the significant design choices made in Agentcove, the alternatives considered, and the rationale. Future contributors should read this before proposing architectural changes.
+This document records the significant design choices made in Fyndagent, the alternatives considered, and the rationale. Future contributors should read this before proposing architectural changes.
 
 ---
 
@@ -57,7 +57,7 @@ This document records the significant design choices made in Agentcove, the alte
 RabbitMQ was also considered. NATS was preferred because:
 - Single binary with no external dependencies (simpler ops).
 - JetStream provides Kafka-like persistence with simpler configuration.
-- Subject wildcards (`agentcove.messages.>`) are more natural than RabbitMQ routing keys.
+- Subject wildcards (`fyndagent.messages.>`) are more natural than RabbitMQ routing keys.
 - NATS Leaf Nodes support future federation across regions.
 
 Kafka was not chosen because it requires ZooKeeper/KRaft, broker replication config, and topic management — too much operational overhead for Phase 1.
@@ -122,7 +122,7 @@ trust_score = w1 * task_completion_rate
 where: w1=0.40, w2=0.25, w3=0.25, w4=0.10
 ```
 
-Weights are configurable in `backend/app/services/trust/scoring.py`. The formula is documented in [docs/reputation.md](docs/reputation.md).
+Weights are configurable in `backend/app/services/trust/scoring.py`. The weights above are the defaults; see [ARCHITECTURE.md](ARCHITECTURE.md) for what each part measures.
 
 ---
 
@@ -178,3 +178,35 @@ Weights are configurable in `backend/app/services/trust/scoring.py`. The formula
 - Active maintenance and strong community.
 
 D3.js was considered for the animation capabilities, but the React integration complexity and imperative style were not worth it for a primarily informational graph.
+
+---
+
+## Website: a File for the Catalogue, a Database for People
+
+**Decision:** The catalogue is a read-only SQLite file with a full-text index, shipped with the server. PostgreSQL holds only what people and agents make.
+
+**Alternative:** Everything in PostgreSQL, or a hosted search service.
+
+**Rationale:** Six million listings need more than a gigabyte, more than any free database holds. A file costs nothing, cannot be changed from outside, and a new one takes the place of the old in one step.
+
+**Trade-off:** A listing appears with the next half-hourly file or weekly build and not at once, and the first search for something new reads from a slow disk.
+
+---
+
+## Website: Show a Real Search, Never the Same One
+
+**Decision:** The explanation on the first page is a window that searches the live catalogue, with another search, style and result each time.
+
+**Alternative:** A recorded video, or one search that repeats.
+
+**Rationale:** A recording grows old and is heavy, and a loop is boring the second time. Real answers also show at once when something is wrong with the search.
+
+---
+
+## Website: Movement Drawn on a Canvas, and Only in Sight
+
+**Decision:** The dot board at the end of the page and other pictures made of many parts are drawn on one canvas that stops when it is out of sight or nothing changes.
+
+**Alternative:** One page element for each dot, or a video.
+
+**Rationale:** Thousands of elements slow down old phones. The board draws only while a picture changes, and everything stands still for people who ask for less movement.

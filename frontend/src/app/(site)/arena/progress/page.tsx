@@ -6,7 +6,7 @@ import { getProgress } from "@/lib/arena";
 import { orKeepLast } from "@/lib/lastGood";
 
 export const metadata: Metadata = {
-  title: "How fast AI models get better — Agentcove",
+  title: "How fast AI models get better — Fyndagent",
   description: "The best published score of each benchmark over time, with the model behind every step and, where known, what people reach.",
   alternates: { canonical: "/arena/progress" },
 };

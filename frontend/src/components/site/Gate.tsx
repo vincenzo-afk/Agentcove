@@ -228,7 +228,7 @@ export function Gate({ why, children }: { why?: string; children: ReactNode }) {
   );
 }
 
-const MARK = "agentcove.at-the-door";
+const MARK = "fyndagent.at-the-door";
 /** Remembers that the form was shown, because signing in with Google comes back on a new page. */
 export function atTheDoor() {
   try {

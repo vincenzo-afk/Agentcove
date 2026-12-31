@@ -1,17 +1,17 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: agentcove
+  name: fyndagent
 ---
 apiVersion: v1
 kind: Secret
 metadata:
-  name: agentcove-secrets
-  namespace: agentcove
+  name: fyndagent-secrets
+  namespace: fyndagent
 type: Opaque
 stringData:
   POSTGRES_PASSWORD: change-me
-  DATABASE_URL: postgresql+asyncpg://agentcove:change-me@postgres:5432/agentcove
+  DATABASE_URL: postgresql+asyncpg://fyndagent:change-me@postgres:5432/fyndagent
   OPERATOR_SECRET: change-me
   # Must start with a letter.
   NATS_API_PASSWORD: change-me
@@ -20,13 +20,13 @@ stringData:
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: agentcove-config
-  namespace: agentcove
+  name: fyndagent-config
+  namespace: fyndagent
 data:
   REDIS_URL: redis://redis:6379/0
   # Comma-separated redis:// or rediss:// startup nodes; set for managed Redis Cluster deployments.
   REDIS_CLUSTER_URLS: ""
-  NATS_CLUSTER_NAME: agentcove
+  NATS_CLUSTER_NAME: fyndagent
   REGION: local
   REGISTRY_ID: local-registry
   REQUIRE_MESSAGE_SIGNATURES: "true"
@@ -35,7 +35,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: postgres
-  namespace: agentcove
+  namespace: fyndagent
 spec:
   selector:
     app: postgres
@@ -48,7 +48,7 @@ apiVersion: v1
 kind: StatefulSet
 metadata:
   name: postgres
-  namespace: agentcove
+  namespace: fyndagent
 spec:
   serviceName: postgres
   replicas: 1
@@ -69,17 +69,17 @@ spec:
               containerPort: 5432
           env:
             - name: POSTGRES_USER
-              value: agentcove
+              value: fyndagent
             - name: POSTGRES_DB
-              value: agentcove
+              value: fyndagent
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: agentcove-secrets
+                  name: fyndagent-secrets
                   key: POSTGRES_PASSWORD
           readinessProbe:
             exec:
-              command: ["sh", "-c", "pg_isready -U agentcove -d agentcove"]
+              command: ["sh", "-c", "pg_isready -U fyndagent -d fyndagent"]
             periodSeconds: 5
           volumeMounts:
             - name: postgres-data
@@ -97,7 +97,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: redis
-  namespace: agentcove
+  namespace: fyndagent
 spec:
   selector:
     app: redis
@@ -110,7 +110,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: redis
-  namespace: agentcove
+  namespace: fyndagent
 spec:
   replicas: 1
   selector:
@@ -142,11 +142,11 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: agentcove-nats
-  namespace: agentcove
+  name: fyndagent-nats
+  namespace: fyndagent
 spec:
   selector:
-    app: agentcove-nats
+    app: fyndagent-nats
   ports:
     - name: client
       port: 4222
@@ -164,13 +164,13 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: agentcove-nats-headless
-  namespace: agentcove
+  name: fyndagent-nats-headless
+  namespace: fyndagent
 spec:
   clusterIP: None
   publishNotReadyAddresses: true
   selector:
-    app: agentcove-nats
+    app: fyndagent-nats
   ports:
     - name: cluster
       port: 6222
@@ -179,8 +179,8 @@ spec:
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: agentcove-nats-config
-  namespace: agentcove
+  name: fyndagent-nats-config
+  namespace: fyndagent
 data:
   nats.conf: |
     port: 4222
@@ -188,12 +188,12 @@ data:
     server_name: $POD_NAME
     # Only the API has an account. Agents have none: they use HTTPS.
     accounts {
-      Agentcove {
+      Fyndagent {
         jetstream: enabled
         users: [
           { user: api, password: $NATS_API_PASSWORD, permissions: {
-            publish: ["agentcove.>", "$JS.API.>", "$JS.ACK.>", "_INBOX.>"]
-            subscribe: ["agentcove.>", "_INBOX.>"]
+            publish: ["fyndagent.>", "$JS.API.>", "$JS.ACK.>", "_INBOX.>"]
+            subscribe: ["fyndagent.>", "_INBOX.>"]
           } }
         ]
       }
@@ -206,12 +206,12 @@ data:
       max_file_store: 10Gb
     }
     cluster {
-      name: agentcove
+      name: fyndagent
       port: 6222
       routes: [
-        nats://agentcove-nats-0.agentcove-nats-headless.agentcove.svc.cluster.local:6222,
-        nats://agentcove-nats-1.agentcove-nats-headless.agentcove.svc.cluster.local:6222,
-        nats://agentcove-nats-2.agentcove-nats-headless.agentcove.svc.cluster.local:6222
+        nats://fyndagent-nats-0.fyndagent-nats-headless.fyndagent.svc.cluster.local:6222,
+        nats://fyndagent-nats-1.fyndagent-nats-headless.fyndagent.svc.cluster.local:6222,
+        nats://fyndagent-nats-2.fyndagent-nats-headless.fyndagent.svc.cluster.local:6222
       ]
       connect_retries: 10
     }
@@ -222,19 +222,19 @@ data:
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
-  name: agentcove-nats
-  namespace: agentcove
+  name: fyndagent-nats
+  namespace: fyndagent
 spec:
-  serviceName: agentcove-nats-headless
+  serviceName: fyndagent-nats-headless
   replicas: 3
   podManagementPolicy: Parallel
   selector:
     matchLabels:
-      app: agentcove-nats
+      app: fyndagent-nats
   template:
     metadata:
       labels:
-        app: agentcove-nats
+        app: fyndagent-nats
     spec:
       terminationGracePeriodSeconds: 60
       containers:
@@ -250,12 +250,12 @@ spec:
             - name: NATS_API_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: agentcove-secrets
+                  name: fyndagent-secrets
                   key: NATS_API_PASSWORD
             - name: NATS_SYS_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: agentcove-secrets
+                  name: fyndagent-secrets
                   key: NATS_SYS_PASSWORD
           ports:
             - name: client
@@ -279,7 +279,7 @@ spec:
       volumes:
         - name: nats-config
           configMap:
-            name: agentcove-nats-config
+            name: fyndagent-nats-config
   volumeClaimTemplates:
     - metadata:
         name: nats-data
@@ -292,11 +292,11 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: agentcove
-  namespace: agentcove
+  name: fyndagent
+  namespace: fyndagent
 spec:
   selector:
-    app: agentcove
+    app: fyndagent
   ports:
     - name: http
       port: 8000
@@ -305,26 +305,26 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: agentcove
-  namespace: agentcove
+  name: fyndagent
+  namespace: fyndagent
 spec:
   replicas: 3
   selector:
     matchLabels:
-      app: agentcove
+      app: fyndagent
   template:
     metadata:
       labels:
-        app: agentcove
+        app: fyndagent
     spec:
       # Made from the two files of backend/scripts/generate-keys.sh; see README.md. They are not in the image.
       volumes:
         - name: jwt-keys
           secret:
-            secretName: agentcove-jwt-keys
+            secretName: fyndagent-jwt-keys
       containers:
         - name: backend
-          image: ghcr.io/vincenzo-afk/agentcove-backend:latest
+          image: ghcr.io/vincenzo-afk/fyndagent-backend:latest
           securityContext:
             runAsNonRoot: true
             runAsUser: 10001
@@ -336,29 +336,29 @@ spec:
               containerPort: 8000
           envFrom:
             - configMapRef:
-                name: agentcove-config
+                name: fyndagent-config
           env:
             - name: NATS_API_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: agentcove-secrets
+                  name: fyndagent-secrets
                   key: NATS_API_PASSWORD
             - name: NATS_URL
-              value: nats://api:$(NATS_API_PASSWORD)@agentcove-nats:4222
+              value: nats://api:$(NATS_API_PASSWORD)@fyndagent-nats:4222
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
-                  name: agentcove-secrets
+                  name: fyndagent-secrets
                   key: DATABASE_URL
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: agentcove-secrets
+                  name: fyndagent-secrets
                   key: POSTGRES_PASSWORD
             - name: OPERATOR_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: agentcove-secrets
+                  name: fyndagent-secrets
                   key: OPERATOR_SECRET
           volumeMounts:
             - name: jwt-keys
@@ -387,13 +387,13 @@ spec:
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
-  name: agentcove
-  namespace: agentcove
+  name: fyndagent
+  namespace: fyndagent
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
     kind: Deployment
-    name: agentcove
+    name: fyndagent
   minReplicas: 3
   maxReplicas: 20
   behavior:
@@ -418,19 +418,19 @@ spec:
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
-  name: agentcove
-  namespace: agentcove
+  name: fyndagent
+  namespace: fyndagent
 spec:
   minAvailable: 2
   selector:
     matchLabels:
-      app: agentcove
+      app: fyndagent
 ---
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: agentcove-migrations
-  namespace: agentcove
+  name: fyndagent-migrations
+  namespace: fyndagent
 spec:
   backoffLimit: 4
   template:
@@ -438,7 +438,7 @@ spec:
       restartPolicy: OnFailure
       containers:
         - name: migrations
-          image: ghcr.io/vincenzo-afk/agentcove-backend:latest
+          image: ghcr.io/vincenzo-afk/fyndagent-backend:latest
           securityContext:
             runAsNonRoot: true
             runAsUser: 10001
@@ -448,47 +448,47 @@ spec:
           command: ["alembic", "upgrade", "head"]
           envFrom:
             - configMapRef:
-                name: agentcove-config
+                name: fyndagent-config
           env:
             - name: NATS_API_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: agentcove-secrets
+                  name: fyndagent-secrets
                   key: NATS_API_PASSWORD
             - name: NATS_URL
-              value: nats://api:$(NATS_API_PASSWORD)@agentcove-nats:4222
+              value: nats://api:$(NATS_API_PASSWORD)@fyndagent-nats:4222
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
-                  name: agentcove-secrets
+                  name: fyndagent-secrets
                   key: DATABASE_URL
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: agentcove-secrets
+                  name: fyndagent-secrets
                   key: POSTGRES_PASSWORD
 ---
 # Keeps news, models, papers, releases and events current. One replica only: it is a scheduler.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: agentcove-catalogue-updater
-  namespace: agentcove
+  name: fyndagent-catalogue-updater
+  namespace: fyndagent
 spec:
   replicas: 1
   strategy:
     type: Recreate
   selector:
     matchLabels:
-      app: agentcove-catalogue-updater
+      app: fyndagent-catalogue-updater
   template:
     metadata:
       labels:
-        app: agentcove-catalogue-updater
+        app: fyndagent-catalogue-updater
     spec:
       containers:
         - name: updater
-          image: ghcr.io/vincenzo-afk/agentcove-backend:latest
+          image: ghcr.io/vincenzo-afk/fyndagent-backend:latest
           securityContext:
             runAsNonRoot: true
             runAsUser: 10001
@@ -498,24 +498,24 @@ spec:
           command: ["python", "-m", "app.catalogue", "update", "--every", "60"]
           envFrom:
             - configMapRef:
-                name: agentcove-config
+                name: fyndagent-config
           env:
             - name: NATS_API_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: agentcove-secrets
+                  name: fyndagent-secrets
                   key: NATS_API_PASSWORD
             - name: NATS_URL
-              value: nats://api:$(NATS_API_PASSWORD)@agentcove-nats:4222
+              value: nats://api:$(NATS_API_PASSWORD)@fyndagent-nats:4222
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
-                  name: agentcove-secrets
+                  name: fyndagent-secrets
                   key: DATABASE_URL
             - name: GITHUB_TOKEN
               valueFrom:
                 secretKeyRef:
-                  name: agentcove-secrets
+                  name: fyndagent-secrets
                   key: GITHUB_TOKEN
                   optional: true
           resources:
@@ -530,24 +530,24 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: agentcove-nats
-  namespace: agentcove
+  name: fyndagent-nats
+  namespace: fyndagent
 spec:
   podSelector:
     matchLabels:
-      app: agentcove-nats
+      app: fyndagent-nats
   policyTypes: ["Ingress"]
   ingress:
     - from:
         - podSelector:
             matchLabels:
-              app: agentcove
+              app: fyndagent
       ports:
         - port: client
     - from:
         - podSelector:
             matchLabels:
-              app: agentcove-nats
+              app: fyndagent-nats
       ports:
         - port: cluster
     - ports:

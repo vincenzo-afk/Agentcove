@@ -74,7 +74,7 @@ What search engines and AI apps ask for is made from `NEXT_PUBLIC_SITE_URL`, so 
 | `/.well-known/security.txt`, `/humans.txt` | Where to report a weakness, and who makes this |
 | `/manifest.webmanifest`, icons, `opengraph-image.png`, `twitter-image.png` | The home screen of a phone, and the picture shown when somebody shares a link |
 
-There is no `/.well-known/oauth-protected-resource`, because searching through `/mcp` needs no sign-in. The texts are in `frontend/src/lib/discovery.ts`. After a first deployment, hand both sitemaps to
+There is no `/.well-known/oauth-protected-resource`, because searching through `/mcp` needs no sign-in. The texts are in `frontend/src/lib/discovery.ts`. On Cloudflare every launch tells Bing and others by itself ([IndexNow](https://www.indexnow.org)). After a first deployment, hand both sitemaps to
 [Google Search Console](https://search.google.com/search-console) and [Bing Webmaster Tools](https://www.bing.com/webmasters) with your own account.
 
 ## What is different there

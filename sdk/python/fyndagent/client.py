@@ -7,15 +7,15 @@ from typing import Any
 import httpx
 
 
-class AgentcoveError(RuntimeError):
+class FyndagentError(RuntimeError):
     def __init__(self, status_code: int, detail: Any):
         self.status_code = status_code
         self.detail = detail
-        super().__init__(f"Agentcove request failed ({status_code}): {detail}")
+        super().__init__(f"Fyndagent request failed ({status_code}): {detail}")
 
 
-class AgentcoveClient:
-    """Synchronous Python client for Agentcove's versioned HTTP API."""
+class FyndagentClient:
+    """Synchronous Python client for Fyndagent's versioned HTTP API."""
 
     def __init__(
         self,
@@ -33,7 +33,7 @@ class AgentcoveClient:
         if self._owns_client:
             self._client.close()
 
-    def __enter__(self) -> "AgentcoveClient":
+    def __enter__(self) -> "FyndagentClient":
         return self
 
     def __exit__(self, *_: object) -> None:
@@ -52,7 +52,7 @@ class AgentcoveClient:
                 detail = response.json()
             except ValueError:
                 detail = response.text
-            raise AgentcoveError(response.status_code, detail)
+            raise FyndagentError(response.status_code, detail)
         if response.status_code == 204:
             return None
         return response.json()
@@ -110,7 +110,7 @@ class AgentcoveClient:
             },
         )
 
-    # A refusal is an AgentcoveError with status_code 403; its detail has "code", "decision" and, when a person
+    # A refusal is a FyndagentError with status_code 403; its detail has "code", "decision" and, when a person
     # was asked, "approval_id".
 
     def check_text(self, text: str) -> dict[str, Any]:
@@ -239,7 +239,7 @@ class AgentcoveClient:
         ) as response:
             if not response.is_success:
                 detail = response.text
-                raise AgentcoveError(response.status_code, detail)
+                raise FyndagentError(response.status_code, detail)
             data_lines: list[str] = []
             for line in response.iter_lines():
                 if line.startswith("data:"):

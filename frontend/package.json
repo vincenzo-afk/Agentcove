@@ -1,8 +1,8 @@
 {
-  "name": "agentcove-dashboard",
+  "name": "fyndagent-dashboard",
   "version": "0.1.0",
   "private": true,
-  "description": "Agent registry and network dashboard for Agentcove",
+  "description": "Agent registry and network dashboard for Fyndagent",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

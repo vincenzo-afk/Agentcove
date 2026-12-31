@@ -3,7 +3,7 @@ import Link from "@/components/site/Link";
 import { Share } from "@/components/profiles/Share";
 
 export const metadata: Metadata = {
-  title: "Publish — Agentcove",
+  title: "Publish — Fyndagent",
   description: "Add a link to an AI project, agent, app, model or article you published, so people here can find it.",
   alternates: { canonical: "/share" },
 };

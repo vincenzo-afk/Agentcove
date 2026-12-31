@@ -3,7 +3,7 @@ import { ArenaTabs } from "@/components/arena/Bits";
 import { Evaluate } from "@/components/arena/Evaluate";
 
 export const metadata: Metadata = {
-  title: "Score AI answers — Agentcove",
+  title: "Score AI answers — Fyndagent",
   description: "Bring the answers your models gave and see which model was right how often. Scored in your browser; nothing is uploaded.",
   alternates: { canonical: "/arena/evaluate" },
 };

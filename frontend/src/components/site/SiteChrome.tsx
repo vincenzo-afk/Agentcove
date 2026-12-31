@@ -6,13 +6,14 @@ import { usePathname } from "next/navigation";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { calm, useLook } from "@/lib/look";
 import { moveOldSignIns } from "@/lib/session";
+import { Board } from "@/components/site/Board";
 import { ScrollEffects } from "@/components/site/Effects";
 import { Farewell, InLight } from "@/components/site/Farewell";
 import { Logo } from "@/components/site/Logo";
 import { Signs } from "@/components/site/Live";
 import { RouteProgress } from "@/components/site/Loader";
 
-const REPO = "https://github.com/vincenzo-afk/Agentcove";
+const REPO = "https://github.com/vincenzo-afk/Fyndagent";
 
 const LookPanel = dynamic(() => import("@/components/site/Look"), { ssr: false });
 const Still = dynamic(() => import("@/components/site/Still"), { ssr: false });
@@ -263,6 +264,18 @@ export default function SiteChrome({ children, stars }: { children: ReactNode; s
     if (!calm()) document.getElementById("content")?.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 480, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
   }, [path]);
 
+  // The line under the menu glides to the page that was opened.
+  const mark = useRef<{ left: number; width: number } | null>(null);
+  useEffect(() => {
+    const link = document.querySelector<HTMLElement>(".s-nav nav > a.is-active:not(.s-you)");
+    const was = mark.current;
+    mark.current = link && link.offsetWidth ? { left: link.offsetLeft, width: link.offsetWidth } : null;
+    if (!link || !was || !mark.current || was.left === mark.current.left || calm()) return;
+    link.animate([{ transformOrigin: "0 0", transform: `translateX(${was.left - link.offsetLeft}px) scaleX(${was.width / link.offsetWidth})` }, { transformOrigin: "0 0", transform: "none" }], {
+      duration: 620, easing: "cubic-bezier(0.22, 1, 0.36, 1)", pseudoElement: "::after",
+    });
+  }, [path]);
+
   return (
     <div className="s-root">
       <ScrollEffects />
@@ -273,9 +286,9 @@ export default function SiteChrome({ children, stars }: { children: ReactNode; s
         Skip to the page
       </a>
       <header className={`s-nav ${scrolled ? "is-scrolled" : ""} ${away && !open ? "is-away" : ""}`}>
-        <Link href="/" className="s-logo" aria-label="Agentcove home">
+        <Link href="/" className="s-logo" aria-label="Fyndagent home">
           <Logo />
-          Agentcove
+          Fyndagent
         </Link>
         <button className="s-burger" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>
           <span />
@@ -314,12 +327,7 @@ export default function SiteChrome({ children, stars }: { children: ReactNode; s
       <RouteProgress />
       <main id="content">{children}</main>
       <footer className="s-footer">
-        {/* SVG + textLength guarantees the wordmark spans exactly the footer width on every screen. */}
-        <svg className="s-footer-big" viewBox="0 0 1000 124" preserveAspectRatio="xMidYMid meet" aria-hidden>
-          <text x="2" y="118" fontSize="160" textLength="996" lengthAdjust="spacingAndGlyphs">
-            AGENTCOVE
-          </text>
-        </svg>
+        <Board />
         <div className="s-footer-cols">
           {FOOTER.map((col) => (
             <nav key={col.title} aria-label={col.title}>

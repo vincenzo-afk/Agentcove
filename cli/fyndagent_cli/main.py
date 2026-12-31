@@ -8,8 +8,8 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from agentcove_cli import sandbox
-from agentcove import AgentcoveClient, AgentcoveError
+from fyndagent_cli import sandbox
+from fyndagent import FyndagentClient, FyndagentError
 
 
 def _json(value: Any) -> str:
@@ -24,9 +24,9 @@ def _payload(value: str) -> dict[str, Any]:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="agentcove", description="Agentcove command-line client")
-    parser.add_argument("--base-url", default=os.getenv("AGENTCOVE_BASE_URL", "http://localhost:8000/v1"))
-    parser.add_argument("--token", default=os.getenv("AGENTCOVE_TOKEN"))
+    parser = argparse.ArgumentParser(prog="fyndagent", description="Fyndagent command-line client")
+    parser.add_argument("--base-url", default=os.getenv("FYNDAGENT_BASE_URL", "http://localhost:8000/v1"))
+    parser.add_argument("--token", default=os.getenv("FYNDAGENT_TOKEN"))
     commands = parser.add_subparsers(dest="command", required=True)
 
     discover = commands.add_parser("discover", help="find registered agents")
@@ -131,7 +131,7 @@ def run(args: argparse.Namespace) -> int:
     if args.command == "sandbox":
         return sandbox.run(args.argv, seconds=args.seconds, image=args.image, folder=args.folder, write=args.write, network=args.network,
                            memory=args.memory, cpus=args.cpus)
-    with AgentcoveClient(args.base_url, token=args.token) as client:
+    with FyndagentClient(args.base_url, token=args.token) as client:
         if args.command == "discover":
             print(_json(client.discover(
                 args.capability,
@@ -221,8 +221,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return run(args)
-    except (AgentcoveError, ValueError, json.JSONDecodeError) as exc:
-        print(f"agentcove: {exc}", file=sys.stderr)
+    except (FyndagentError, ValueError, json.JSONDecodeError) as exc:
+        print(f"fyndagent: {exc}", file=sys.stderr)
         return 1
 
 

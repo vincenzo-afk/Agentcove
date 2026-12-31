@@ -3,18 +3,19 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "agentcove-cli"
+name = "fyndagent-cli"
 version = "0.1.0"
-description = "Agentcove command-line client"
+description = "Fyndagent command-line client"
 requires-python = ">=3.11"
-dependencies = ["agentcove>=0.1.0"]
+dependencies = ["fyndagent>=0.1.0"]
 license = {text = "Apache-2.0"}
 
 [project.scripts]
-agentcove = "agentcove_cli.main:main"
+fyndagent = "fyndagent_cli.main:main"
 # the names from before the project was renamed
-iap = "agentcove_cli.main:main"
-oan = "agentcove_cli.main:main"
+agentcove = "fyndagent_cli.main:main"
+iap = "fyndagent_cli.main:main"
+oan = "fyndagent_cli.main:main"
 
 [tool.setuptools.packages.find]
 where = ["."]

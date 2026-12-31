@@ -7,7 +7,7 @@ import { getPublishers } from "@/lib/catalogue";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Publishers — Agentcove",
+  title: "Publishers — Fyndagent",
   description: "Companies, labs and developers behind the AI models, agents and tools in the catalogue.",
   alternates: { canonical: "/publishers" },
 };

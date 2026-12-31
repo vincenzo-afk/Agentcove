@@ -25,7 +25,7 @@ Read here, each named with its listings and in docs/CATALOGUE.md:
   Present of AI (CC BY 4.0)        AI products and the companies behind them
   United Compute (CC BY 4.0)       which cloud rents out which GPU
   Awesome AI Agent Stack (CC BY)   repositories sorted by hand, above all for the smaller categories
-  LISTS (CC0, CC BY, MIT, Apache)  a hundred and thirty more lists people keep, about harnesses, voice, gateways, memory, testing and more
+  LISTS (CC0, CC BY, MIT, Apache)  a hundred and fifty more lists people keep, about harnesses, voice, gateways, memory, testing and more
   Pi packages (Apache-2.0)         extensions, skills and themes for the Pi coding agent, by kth8
   AIToolBuzz (CC BY-SA 4.0)        AI products
   OSSInsight (ODC-BY)              repositories that are newer than the GitHub metadata
@@ -42,7 +42,7 @@ Read here, each named with its listings and in docs/CATALOGUE.md:
   npm and GitLab search            the same, among packages for JavaScript and on GitLab
   Sixteen whole shops (SHOPS)      packages, programs, charts and add-ons for editors and WordPress, whatever has to do with AI
   AwesomeCUA (MIT), by TIGER-Lab   projects where an AI uses a browser or a computer, found by their scans and sorted by us
-  bestneoclouds, Kingy (CC BY 4.0) which cloud rents out which GPU
+  bestneoclouds, Kingy, hundredthrun, European Compute Index (CC BY 4.0)  which cloud rents out which GPU
   DataCite (CC0)                   research software about AI that Zenodo and others keep
 """
 
@@ -64,7 +64,7 @@ import unicodedata
 import zlib
 from array import array
 from collections import Counter, defaultdict
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
 from functools import lru_cache
@@ -108,7 +108,14 @@ SHELVES = {"agent-frameworks-orchestration": "frameworks", "assistants-copilots-
            "production-architectures-reference-systems": "", "rag-retrieval": "rag", "sandboxes-browsers-computer-use": "", "skills-plugins-context-engineering": "",
            "structured-output-guardrails-safety": "security", "ui-application-layer": "ui", "vision-multimodal": "", "voice-speech-audio": "voice", "workflow-automation": "workflows"}
 # A list -> the category of what it holds, or none when it holds all sorts. Each says its licence in its LICENSE file.
-LISTS = {"0xsline/awesome-deepseek-harness": "", "weiwei966/awesome-ai-harness": "harness", "backblaze-labs/awesome-agent-infrastructure": "", "fhiltscher/awesome-ai-coding-sandboxes": "",
+LISTS = {"awesome-dsh-plugin/awesome-dsh-plugin": "plugins", "kyrolabs/awesome-ade": "harness", "arjan/awesome-agent-sandboxes": "harness",
+         "walkinglabs/awesome-harness-engineering": "harness", "yigitkonur/awesome-webmcp": "browsers", "edwardtay/awesome-scrapers": "browsers", "JuneYaooo/awesome-medical-ai": "",
+         "GoekeLab/awesome-genomic-skills": "skills", "philipbankier/awesome-agent-skills": "", "frankxai/awesome-motion-design-agent-skills": "skills",
+         "backblaze-labs/awesome-video-generation": "", "Amal-David/awesome-jev": "",  # CC0
+         "letta-ai/awesome-letta": "memory", "zenml-io/awesome-open-data-annotation": "tooling", "LHL3341/awesome-claws": "",
+         "dipakkr/awesome-ai-engineering": "", "currentslab/awesome-vector-search": "vector-databases", "kairunwen/Awesome-Robot-Use-Agent": "",  # MIT
+         "terrytangyuan/awesome-kubeflow": "", "jim-schwoebel/awesome_ai_agents": "",  # Apache-2.0
+         "0xsline/awesome-deepseek-harness": "", "weiwei966/awesome-ai-harness": "harness", "backblaze-labs/awesome-agent-infrastructure": "", "fhiltscher/awesome-ai-coding-sandboxes": "",
          "whobot-ai/awesome-voice-agents": "voice", "tugkanboz/awesome-ai-testing": "evaluation", "vonzosten/awesome-LangGraph": "", "taishi-i/awesome-ChatGPT-repositories": "",
          "taishi-i/awesome-japanese-nlp-resources": "", "hanlulong/awesome-ai-for-economists": "",  # CC0
          "0xNyk/awesome-hermes-agent": "", "narrowin/awesome-generative-ui": "ui", "DasterProkio/awesome-ai-companion": "",  # CC BY 4.0
@@ -160,6 +167,9 @@ DATACITE_ABOUT = ('titles.title:(llm OR llms OR "ai agent" OR "ai agents" OR "ma
 CUA = "https://huggingface.co/datasets/TIGER-Lab/AwesomeCUA/resolve/main/jsonl/github_candidates.jsonl"
 NEOCLOUDS = "https://huggingface.co/datasets/bestneoclouds/gpu-cloud-prices/resolve/main/gpu-prices.csv"
 KINGY = "https://huggingface.co/datasets/kingy-ai/kingy-gpu-rental-prices/resolve/main/latest.csv"
+HUNDRED = "https://huggingface.co/datasets/hundredthrun/gpu-cloud-prices/resolve/main/gpu_prices.csv"
+EUROPE = "https://huggingface.co/datasets/eurocomputeindex/european-gpu-cloud-benchmark/resolve/main/providers-europe-2026-12.csv"
+EUROPE_CHIPS = {"h100": "H100", "h200": "H200", "b200": "B200", "rtxPro6000": "RTX PRO 6000", "l40s": "L40S"}
 N8N = "n8n-community-node-package"
 PI = "https://huggingface.co/datasets/kth8/pi-dev-plugins/resolve/main/dataset.jsonl"
 BUZZ = "https://huggingface.co/datasets/aitoolbuzz/ai-tools-database-25k-aitoolbuzz/resolve/main/ai_tools_database_25k_aitoolbuzz.csv"
@@ -201,7 +211,7 @@ def whole(url: str) -> str:
     """Fetch a large file with one request and say where it lies. Read piece by piece, some thousand requests, Hugging Face stops answering."""
     target = Path(tempfile.gettempdir()) / url.rpartition("/")[2]
     for turn in range(6):  # goes on where a broken transfer stopped
-        if subprocess.run(["curl", "-fsSL", "-C", "-", "--retry", "5", "-A", "Agentcove-catalogue", "-o", str(target), url], check=False).returncode == 0:  # noqa: S603, S607 - fixed addresses
+        if subprocess.run(["curl", "-fsSL", "-C", "-", "--retry", "5", "-A", "Fyndagent-catalogue", "-o", str(target), url], check=False).returncode == 0:  # noqa: S603, S607 - fixed addresses
             log("fetched", target.name, target.stat().st_size // 10**6, "MB")
             return target.as_posix()
         time.sleep(30 * (turn + 1))
@@ -397,7 +407,7 @@ def _get(url: str, headers: dict[str, str] | None = None) -> bytes:
 
     for turn in range(5):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Agentcove-catalogue", **(headers or {})}), timeout=120) as answer:  # noqa: S310 - fixed https addresses
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Fyndagent-catalogue", **(headers or {})}), timeout=120) as answer:  # noqa: S310 - fixed https addresses
                 return answer.read()
         except (OSError, HTTPException) as exc:  # HTTPError is one too
             if turn == 4 or (isinstance(exc, HTTPError) and exc.code < 500 and exc.code != 429):
@@ -849,7 +859,7 @@ def _ask(url: str) -> dict:
 
     for turn in range(6):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Agentcove-catalogue"}), timeout=60) as answer:  # noqa: S310 - fixed https addresses
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Fyndagent-catalogue"}), timeout=60) as answer:  # noqa: S310 - fixed https addresses
                 left, reset = int(answer.headers.get("x-ratelimit-remaining") or 999), int(answer.headers.get("x-ratelimit-reset") or 0)
                 data = json.load(answer)
             if left < 20:
@@ -900,7 +910,7 @@ def _search(phrase: str, since: str, until: str, until_time: float) -> Iterator[
     while page <= 10 and time.time() < until_time:
         words = f'"{phrase}" in:name,description stars:>=1 fork:false archived:false created:{since}..{until}'
         ask = urllib.request.Request(f"{ecosystem.SEARCH}?{urlencode({'q': words, 'sort': 'stars', 'per_page': 100, 'page': page})}", headers={  # noqa: S310 - a fixed https address
-            "User-Agent": "Agentcove-catalogue", "Accept": "application/vnd.github+json", "Authorization": f"Bearer {os.environ['GH_TOKEN']}"})
+            "User-Agent": "Fyndagent-catalogue", "Accept": "application/vnd.github+json", "Authorization": f"Bearer {os.environ['GH_TOKEN']}"})
         try:
             with urllib.request.urlopen(ask, timeout=60) as answer:  # noqa: S310
                 data, left, reset = json.load(answer), int(answer.headers.get("x-ratelimit-remaining") or 1), int(answer.headers.get("x-ratelimit-reset") or 0)
@@ -1042,17 +1052,36 @@ def screens(known: Known) -> Iterator[tuple[float, Out]]:
             yield 0, (kind, "awesomecua", 0, name.partition("/")[2], name, name.partition("/")[0], about, (None, f"https://github.com/{name}", None, None))
 
 
+def _european() -> Iterator[dict]:
+    """The clouds of Europe, one row each, with a price for every GPU they rent out by the hour."""
+    import csv
+
+    for r in csv.DictReader(_get(EUROPE).decode("utf-8").splitlines()):
+        for key, gpu in EUROPE_CHIPS.items():
+            if r.get(f"{key}OnDemandEurHr"):
+                yield {"gpu": gpu, "provider": r["name"], "source_url": r["website"], "country": r["hqCountry"]}
+
+
 def small_clouds(known: Known) -> Iterator[tuple[float, Out]]:
     """GPUs at clouds the other price lists do not have."""
     import csv
 
-    for source, url in (("bestneoclouds", NEOCLOUDS), ("kingy", KINGY)):
-        for r in csv.DictReader(_get(url).decode("utf-8").splitlines()):
+    def table(url: str) -> Callable[[], Iterable[dict]]:
+        return lambda: csv.DictReader(_get(url).decode("utf-8").splitlines())
+
+    for source, read in (("bestneoclouds", table(NEOCLOUDS)), ("kingy", table(KINGY)), ("hundredthrun", table(HUNDRED)), ("eurocomputeindex", _european)):
+        try:
+            found = list(read())
+        except OSError as exc:  # moved or down: the others go on
+            log("no clouds from", source, exc)
+            continue
+        for r in found:
             name, site = f"{r['gpu']} at {r['provider']}", str(r["source_url"])
             if not r["gpu"] or r.get("status", "current") != "current" or not site.startswith("https://") or _same(name) in known.clouds:
                 continue
             known.clouds.add(_same(name))
-            yield 0, ("compute", source, 0, tidy(name, 90), re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-"), r["provider"], f"Rent the {r['gpu']} at {r['provider']}, paid by the hour.", (site, None, None, "usage-based"))
+            text = f"Rent the {r['gpu']} at {r['provider']}{f', a cloud from {r['country']}' if r.get('country') else ''}, paid by the hour."
+            yield 0, ("compute", source, 0, tidy(name, 90), re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-"), r["provider"], text, (site, None, None, "usage-based"))
 
 
 AMAZON = "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.csv"
@@ -1068,7 +1097,7 @@ def _amazon() -> Iterator[dict]:
     import io
     import urllib.request
 
-    with urllib.request.urlopen(urllib.request.Request(AMAZON, headers={"User-Agent": "Agentcove-catalogue"}), timeout=120) as answer:  # noqa: S310 - a fixed https address
+    with urllib.request.urlopen(urllib.request.Request(AMAZON, headers={"User-Agent": "Fyndagent-catalogue"}), timeout=120) as answer:  # noqa: S310 - a fixed https address
         lines = io.TextIOWrapper(answer, "utf-8")
         for _ in range(5):  # about the file itself
             lines.readline()

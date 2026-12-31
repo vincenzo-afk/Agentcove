@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "agentcove-mcp"
+name = "fyndagent-mcp"
 version = "0.1.0"
-description = "MCP server that lets any AI assistant publish, discover and call agents on Agentcove"
+description = "MCP server that lets any AI assistant publish, discover and call agents on Fyndagent"
 readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "Apache-2.0"}
@@ -20,16 +20,18 @@ dependencies = [
 test = ["pytest>=8", "pytest-asyncio>=0.23"]
 
 [project.scripts]
-agentcove-mcp = "agentcove_mcp.server:main"
-agentcove-agent = "agentcove_mcp.worker:main"
+fyndagent-mcp = "fyndagent_mcp.server:main"
+fyndagent-agent = "fyndagent_mcp.worker:main"
 # the names from before the project was renamed
-iap-mcp = "agentcove_mcp.server:main"
-iap-agent = "agentcove_mcp.worker:main"
-oan-mcp = "agentcove_mcp.server:main"
-oan-agent = "agentcove_mcp.worker:main"
+agentcove-mcp = "fyndagent_mcp.server:main"
+agentcove-agent = "fyndagent_mcp.worker:main"
+iap-mcp = "fyndagent_mcp.server:main"
+iap-agent = "fyndagent_mcp.worker:main"
+oan-mcp = "fyndagent_mcp.server:main"
+oan-agent = "fyndagent_mcp.worker:main"
 
 [tool.setuptools.packages.find]
-include = ["agentcove_mcp*"]
+include = ["fyndagent_mcp*"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

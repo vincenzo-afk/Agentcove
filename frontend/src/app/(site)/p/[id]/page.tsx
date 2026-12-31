@@ -14,8 +14,8 @@ const load = cache(async (id: string) => (/^[0-9a-f-]{36}$/i.test(id) ? getEntry
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const e = await load((await params).id);
-  if (!e) return { title: "Published — Agentcove", robots: { index: false } };
-  return { title: `${e.name} by ${e.by || e.handle} — Agentcove`, description: e.summary, alternates: { canonical: `/p/${e.id}` } };
+  if (!e) return { title: "Published — Fyndagent", robots: { index: false } };
+  return { title: `${e.name} by ${e.by || e.handle} — Fyndagent`, description: e.summary, alternates: { canonical: `/p/${e.id}` } };
 }
 
 /** Where one thing is published, in its maker's own short words. The thing itself stays where it is. */

@@ -33,13 +33,13 @@ export function MessagesView() {
     }
     const again = () => void refresh().catch(fail);
     again();
-    window.addEventListener("agentcove-session", again);
+    window.addEventListener("fyndagent-session", again);
     const stop = chat.onChange(() => {
       const handle = chat.receivingAs();
       if (handle) chat.peers(handle).then(setPeople, () => undefined);
     });
     return () => {
-      window.removeEventListener("agentcove-session", again);
+      window.removeEventListener("fyndagent-session", again);
       stop();
     };
   }, [refresh]);

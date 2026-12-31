@@ -34,8 +34,8 @@ from app.catalogue.identity import fold, slugify, without_keys
 from app.catalogue.taxonomy import BY_SLUG
 
 log = logging.getLogger(__name__)
-RELEASE = "https://github.com/vincenzo-afk/Agentcove/releases/download/archive/archive.db.gz"
-FRESH = "https://github.com/vincenzo-afk/Agentcove/releases/download/fresh/fresh.db.gz"
+RELEASE = "https://github.com/vincenzo-afk/Fyndagent/releases/download/archive/archive.db.gz"
+FRESH = "https://github.com/vincenzo-afk/Fyndagent/releases/download/fresh/fresh.db.gz"
 CHECK_SECONDS = 600  # how often a running server asks for a newer one
 HUGGING_FACE = "https://huggingface.co/"
 
@@ -213,7 +213,7 @@ def write(target: Path, rows: Iterable[Row], about: dict[str, Any], times: Itera
 
 # -------------------------------------------------------------------- reading --
 def path() -> Path:
-    return Path(os.environ.get("AGENTCOVE_ARCHIVE") or Path(__file__).resolve().parents[2] / ".local-data" / "archive.db")
+    return Path(os.environ.get("FYNDAGENT_ARCHIVE") or Path(__file__).resolve().parents[2] / ".local-data" / "archive.db")
 
 
 def _match(text: str) -> str | None:
@@ -580,7 +580,7 @@ def _download(url: str, target: Path, etag: str = "") -> str | None:
 
     target.parent.mkdir(parents=True, exist_ok=True)
     part = target.with_suffix(f".{os.getpid()}.part")
-    request = urllib.request.Request(url, headers={"User-Agent": "Agentcove-catalogue", **({"If-None-Match": etag} if etag else {})})  # noqa: S310 - our own https address
+    request = urllib.request.Request(url, headers={"User-Agent": "Fyndagent-catalogue", **({"If-None-Match": etag} if etag else {})})  # noqa: S310 - our own https address
     try:
         with urllib.request.urlopen(request, timeout=60) as answer, gzip.open(answer) as packed, part.open("wb") as out:  # noqa: S310  # nosec B310
             tag = answer.headers.get("ETag") or ""
@@ -609,7 +609,7 @@ def fetch() -> int:
 
 
 def _refresh() -> None:
-    folder = Path(tempfile.gettempdir()) / "agentcove"
+    folder = Path(tempfile.gettempdir()) / "fyndagent"
     try:
         if (tag := _download(FRESH, target := folder / f"fresh-{os.getpid()}-{time.time_ns()}.db", _Open.etag)) is not None:
             old = _Open.fresh
