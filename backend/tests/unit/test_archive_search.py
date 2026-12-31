@@ -235,6 +235,21 @@ def test_a_library_that_learns_is_not_a_paper(build, monkeypatch):
     assert {r[1]: r[0] for _, r in build.shops(build.Known())} == {"conda-forge": "sdks", "homebrew": "tools"}
 
 
+def test_every_source_named_in_the_build_has_a_place(build):
+    """A build that meets an unknown source an hour in has read everything for nothing."""
+    import ast
+
+    named = set(build.SMALL)
+    for x in ast.walk(ast.parse(Path(build.__file__).read_text("utf-8"))):
+        of_row = isinstance(x, ast.Yield) and isinstance(x.value, ast.Tuple) and isinstance(x.value.elts[-1], ast.Tuple) and len(x.value.elts[-1].elts) == 8
+        if of_row and isinstance(x.value.elts[-1].elts[1], ast.Constant):
+            named.add(x.value.elts[-1].elts[1].value)
+        if isinstance(x, ast.Call) and isinstance(x.func, ast.Name) and x.func.id in ("take", "keep") and isinstance(x.args[0], ast.Constant):
+            named.add(x.args[0].value)
+    assert {"curated", "tanod", "eurocomputeindex"} <= named
+    assert named <= set(build.archive.SOURCES), named - set(build.archive.SOURCES)
+
+
 def test_every_shop_has_a_page_and_a_place(build):
     assert set(build.SHOPS) <= set(build.archive.SOURCES) and set(build.SHOPS) <= set(build.archive.PAGES)
     assert len(set(build.archive.SOURCES)) == len(build.archive.SOURCES)

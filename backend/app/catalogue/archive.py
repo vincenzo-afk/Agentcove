@@ -57,7 +57,7 @@ SOURCES = (OWN, "gitskills", "skills-2m", "mcptoplist", "huggingface-spaces", "h
            "spack", "scoop", "nixpkgs", "opentelemetry", "elastic", "macports", "metacpan", "clojars",
            "debian", "alpine", "arduino", "guix", "vcpkg", "raycast", "chocolatey", "google-cloud", "upcloud", "thunder-compute",
            "power-platform", "datadog", "new-relic", "coreweave", "crusoe", "nebius", "digitalocean", "lambda", "hyperstack", "alibaba-cloud",
-           "prime-environments", "llama-hub", "langchain-docs", "langfuse", "mlflow", "promptfoo", "nuclei", "tencent-cloud", "huawei-cloud", "baseten", "hf-endpoints")  # only add at the end: files hold the place in this list
+           "prime-environments", "llama-hub", "langchain-docs", "langfuse", "mlflow", "promptfoo", "nuclei", "tencent-cloud", "huawei-cloud", "baseten", "hf-endpoints", "hundredthrun", "eurocomputeindex")  # only add at the end: files hold the place in this list
 # Not read any more, as their terms or robots.txt ask for: ngc, snapcraft, metacpan and chocolatey. They keep their place.
 # Collections with a page for every entry; the entry carries its site, repository, licence and price.
 PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmcp.org/{}", "allagents": "https://allagents.app/agent/{}",
@@ -72,7 +72,8 @@ PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmc
          "neuronto": "https://huggingface.co/datasets/AgenticResourceDiscovery/verified-mcp-tools", "agentskillshub": "https://github.com/{}",
          "models-dev-hosts": "https://models.dev", "gpurentalprices": "https://gpurentalprices.com",
          "github-search": "https://github.com", "datacite": "https://datacite.org", "npm-search": "https://www.npmjs.com",
-         "gitlab-search": "https://gitlab.com", "awesomecua": "https://awesomecua.com", "bestneoclouds": "https://bestneoclouds.com", "kingy": "https://kingy.ai",
+         "gitlab-search": "https://gitlab.com", "awesomecua": "https://awesomecua.com", "bestneoclouds": "https://bestneoclouds.com", "kingy": "https://kingy.ai", "hundredthrun": "https://huggingface.co/datasets/hundredthrun/gpu-cloud-prices",
+         "eurocomputeindex": "https://huggingface.co/datasets/eurocomputeindex/european-gpu-cloud-benchmark",
          "nuget": "https://www.nuget.org/packages/{}", "packagist": "https://packagist.org/packages/{}", "open-vsx": "https://open-vsx.org",
          "wordpress": "https://wordpress.org/plugins/{}/", "aur": "https://aur.archlinux.org/packages/{}",
          "homebrew": "https://formulae.brew.sh/{}", "conda-forge": "https://anaconda.org/conda-forge/{}", "hex": "https://hex.pm/packages/{}",
