@@ -1,0 +1,23 @@
+# The API on Render's free plan. The website in front of it is on Cloudflare; see docs/CLOUDFLARE.md.
+services:
+  - type: web
+    name: agentcove-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/render.Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /v1/catalogue/categories
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths: [backend/**]
+    envVars:
+      - { key: DATABASE_URL, sync: false }
+      - { key: JWT_PRIVATE_KEY_PEM, sync: false }
+      - { key: JWT_PUBLIC_KEY_PEM, sync: false }
+      - { key: CLERK_SECRET_KEY, sync: false }
+      - { key: NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY, sync: false }
+      - { key: CRON_SECRET, sync: false }
+      - { key: OAN_SITE_SECRET, sync: false }
+      - { key: SITE_URL, sync: false }
+      - { key: CORS_ORIGINS, sync: false }

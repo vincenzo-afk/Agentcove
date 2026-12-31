@@ -1,10 +1,8 @@
-// Pages ask the API by this site's own address. Going out to the internet and back in for that would cost a second
-// request, and all visitors would count as one caller. So such a question goes straight to the container.
-// Imported before the website's code, which keeps the fetch it finds when it starts.
+// What our own pages ask the API goes the same way as what visitors ask, so that the API knows it is us and does not
+// count all visitors as one. Imported before the website's code, which keeps the fetch it finds when it starts.
 import { env } from "cloudflare:workers";
-import { askApi, isApi } from "./api.mjs";
+import { askApi, isApi, outside } from "./api.mjs";
 
-const outside = globalThis.fetch;
 globalThis.fetch = (input, init) => {
   let url;
   try {
@@ -12,6 +10,13 @@ globalThis.fetch = (input, init) => {
   } catch {
     return outside(input, init);
   }
-  if (url.origin !== new URL(env.SITE_URL).origin || !isApi(url.pathname)) return outside(input, init);
-  return askApi(env, new Request(input, init), null);
+  if (url.origin !== new URL(env.API_URL).origin || !isApi(url.pathname)) return outside(input, init);
+  const asked = typeof input === "object" && !(input instanceof URL) ? input : null;
+  return askApi(env, {
+    url: url.href,
+    method: (init?.method || asked?.method || "GET").toUpperCase(),
+    headers: init?.headers || asked?.headers || {},
+    body: init?.body ?? asked?.body,
+    signal: init?.signal ?? undefined,
+  }, null);
 };
