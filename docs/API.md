@@ -1,6 +1,6 @@
 # API Reference
 
-**Base URL:** `https://agentcove.vercel.app/v1`  
+**Base URL:** `https://agentcove.agentcove.workers.dev/v1`  
 **Authentication:** Bearer token (JWT issued at registration)  
 **Content-Type:** `application/json`
 

@@ -40,8 +40,8 @@ htmlcov/
 # Node (frontend)
 node_modules/
 .next/
-.open-next/
 .wrangler/
+frontend/.cloudflare/
 out/
 
 # Keys

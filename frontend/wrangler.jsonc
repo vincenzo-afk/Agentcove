@@ -1,12 +1,11 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
   "name": "agentcove",
   "main": "cloudflare/worker.mjs",
   "compatibility_date": "2026-12-01",
-  "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
-  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
-  // API_URL comes from .github/workflows/cloudflare.yml, the secrets from `wrangler secret`. Everything here is in the free plan.
+  "assets": { "directory": ".cloudflare/files" },
+  // SERVER comes from .github/workflows/cloudflare.yml, the secrets from `wrangler secret`. Everything here is in the free plan.
   "triggers": { "crons": ["*/10 * * * *"] },
   "observability": { "enabled": true }
 }

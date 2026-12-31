@@ -305,7 +305,7 @@ def test_joining_uses_the_owners_key_and_keeps_the_agents_own(tmp_path, monkeypa
     assert "PRIVATE KEY" in saved and "ak_secret" not in saved + capsys.readouterr().out
 
 
-@pytest.mark.parametrize("before,host", [(".openagentnet", "openagentnet"), (".interagentprotocol", "interagentprotocol")])
+@pytest.mark.parametrize("before,host", [(".openagentnet", "openagentnet"), (".interagentprotocol", "interagentprotocol"), (".interagentprotocol", "agentcove")])
 def test_keys_from_before_the_rename_are_taken_along(tmp_path, monkeypatch, before, host):
     from agentcove_mcp.identity import KeyStore
 
@@ -317,6 +317,6 @@ def test_keys_from_before_the_rename_are_taken_along(tmp_path, monkeypatch, befo
     (old / f"{agent_id}.json").write_text(json.dumps({
         "agent_id": agent_id, "did": f"did:oan:{agent_id}", "name": "mac", "display_name": "Mac",
         "base_url": f"https://{host}.vercel.app/v1", "private_key_pem": "x"}))
-    found = KeyStore().find(None, "https://agentcove.vercel.app/v1")
+    found = KeyStore().find(None, "https://agentcove.agentcove.workers.dev/v1")
     assert found and found.agent_id == agent_id
     assert (old / f"{agent_id}.json").exists()  # the running program may still read it

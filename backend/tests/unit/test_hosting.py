@@ -80,10 +80,10 @@ def test_who_is_calling(monkeypatch, headers, known, expected):
     assert rate_limit.caller_address(SimpleNamespace(headers=headers, client=SimpleNamespace(host="9.9.9.9"))) == expected
 
 
-@pytest.mark.parametrize(("secret", "method", "expected"), [("right", "GET", None), ("right", "POST", "website"), ("wrong", "GET", "9.9.9.9")])
-def test_pages_of_the_site_do_not_share_one_limit(monkeypatch, secret, method, expected):
-    monkeypatch.setattr(rate_limit, "get_settings", lambda: SimpleNamespace(oan_site_secret="right", address_header=""))
-    asked = SimpleNamespace(headers={"X-Agentcove-Visitor": "website", "X-Agentcove-Site": secret}, method=method, client=SimpleNamespace(host="9.9.9.9"))
+@pytest.mark.parametrize(("own", "method", "expected"), [("127.0.0.1", "GET", None), ("127.0.0.1", "POST", "127.0.0.1"), ("", "GET", "127.0.0.1")])
+def test_pages_of_the_site_do_not_share_one_limit(monkeypatch, own, method, expected):
+    monkeypatch.setattr(rate_limit, "get_settings", lambda: SimpleNamespace(oan_site_secret="", address_header="", own_address=own))
+    asked = SimpleNamespace(headers={}, method=method, client=SimpleNamespace(host="127.0.0.1"))
     assert rate_limit.RateLimitMiddleware._get_client_id(None, asked) == expected
 
 

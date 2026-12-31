@@ -1,4 +1,4 @@
-# Connects this computer to your others through Agentcove: https://agentcove.vercel.app/connect
+# Connects this computer to your others through Agentcove: https://agentcove.agentcove.workers.dev/connect
 # It puts one small program into .agentcove\app in your user folder and starts it. Remove that folder to undo it.
 & {
   $ErrorActionPreference = 'Stop'
@@ -9,7 +9,7 @@
   New-Item -ItemType Directory -Force $dir | Out-Null
   Write-Host 'Getting ready. The first time takes about a minute.'
 
-  function Test-Exit($what) { if ($LASTEXITCODE -ne 0) { throw "$what did not work. Run the command again, or see https://agentcove.vercel.app/connect" } }
+  function Test-Exit($what) { if ($LASTEXITCODE -ne 0) { throw "$what did not work. Run the command again, or see https://agentcove.agentcove.workers.dev/connect" } }
 
   $python = $null
   foreach ($c in @(@('py', '-3'), @('python'), @('python3'))) {
@@ -39,6 +39,6 @@
     & $uv pip install --quiet --python $exe --reinstall-package agentcove-mcp $from; Test-Exit 'Installing'
   }
 
-  $env:AGENTCOVE_BASE_URL = 'https://agentcove.vercel.app/v1'
+  $env:AGENTCOVE_BASE_URL = 'https://agentcove.agentcove.workers.dev/v1'
   & (Join-Path $app 'Scripts\agentcove-agent.exe') connect
 }

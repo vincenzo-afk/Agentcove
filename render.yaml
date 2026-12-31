@@ -1,16 +1,14 @@
-# The API on Render's free plan. The website in front of it is on Cloudflare; see docs/CLOUDFLARE.md.
+# One free web service: the website's pages and the API. Cloudflare is in front of it; see docs/CLOUDFLARE.md.
 services:
   - type: web
-    name: agentcove-api
+    name: agentcove
     runtime: docker
     plan: free
     region: singapore
-    dockerfilePath: ./backend/render.Dockerfile
-    dockerContext: ./backend
-    healthCheckPath: /v1/catalogue/categories
-    autoDeployTrigger: checksPass
-    buildFilter:
-      paths: [backend/**]
+    dockerfilePath: ./infra/render/Dockerfile
+    dockerContext: .
+    healthCheckPath: /well
+    autoDeployTrigger: "off" # .github/workflows/cloudflare.yml asks for it, once the website is built
     envVars:
       - { key: DATABASE_URL, sync: false }
       - { key: JWT_PRIVATE_KEY_PEM, sync: false }

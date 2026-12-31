@@ -271,8 +271,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         # Fall back to IP
         who = caller_address(request)
         # Pages of the site are read for all visitors together: one limit for them would close the site when it is busy.
-        # Only the website's own server can say this, as it knows the shared secret.
-        return None if who == "website" and request.method in ("GET", "HEAD") else who
+        return None if who and who == get_settings().own_address and request.method in ("GET", "HEAD") else who
 
     @staticmethod
     def _bucket(request: Request) -> str:
