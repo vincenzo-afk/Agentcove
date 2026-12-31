@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { calm, useLook } from "@/lib/look";
+import { FOOTER, type Item, LINKS, MORE, REPO, YOU } from "@/lib/places";
 import { moveOldSignIns } from "@/lib/session";
 import { Board } from "@/components/site/Board";
 import { ScrollEffects } from "@/components/site/Effects";
@@ -13,154 +14,11 @@ import { Logo } from "@/components/site/Logo";
 import { Signs } from "@/components/site/Live";
 import { RouteProgress } from "@/components/site/Loader";
 
-const REPO = "https://github.com/vincenzo-afk/Fyndagent";
-
 const LookPanel = dynamic(() => import("@/components/site/Look"), { ssr: false });
 const Still = dynamic(() => import("@/components/site/Still"), { ssr: false });
 const Living = dynamic(() => import("@/components/site/Living"), { ssr: false });
-
-type Item = { href: string; label: string; also?: string[] };
-
-const LINKS: Item[] = [
-  { href: "/start", label: "Start" },
-  { href: "/explore", label: "Explore", also: ["/r/", "/hardware", "/collections", "/stack", "/publishers"] },
-  { href: "/arena", label: "Arena", also: ["/models", "/benchmarks", "/compare/models"] },
-  { href: "/free-apis", label: "Free", also: ["/free-compute"] },
-  { href: "/news", label: "News", also: ["/announcements"] },
-  { href: "/connect", label: "Connect" },
-];
-
-/** Everything else, grouped by what someone wants to do. One word each; the line below says the rest. */
-const MORE: { title: string; links: [string, string, string][] }[] = [
-  {
-    title: "Fresh",
-    links: [
-      ["/new", "New", "What appeared this week"],
-      ["/trends", "Trends", "What more people started using"],
-      ["/releases", "Releases", "New versions, as they come out"],
-      ["/research", "Research", "What scientists just published"],
-      ["/reports", "Weekly", "The week in AI on one page"],
-    ],
-  },
-  {
-    title: "Tools",
-    links: [
-      ["/hardware", "Hardware", "Which AI runs on your computer"],
-      ["/collections", "Collections", "Good sets for common jobs"],
-      ["/compare", "Compare", "Up to four, side by side"],
-      ["/hosts", "Hosts", "Who runs a model, and for how much"],
-      ["/rent", "Rent", "What a GPU costs by the hour"],
-      ["/prompts", "Prompts", "Instructions you can copy"],
-      ["/hackathons", "Hackathons", "Events to build something at"],
-    ],
-  },
-  {
-    title: "Network",
-    links: [
-      ["/share", "Publish", "Add a link to what you made"],
-      ["/security/overview", "Security", "Who may reach your agents"],
-      ["/hub", "Agents", "Send one a task and see"],
-      ["/connect", "Connect", "Use all this from your AI app"],
-      ["/mesh", "Mesh", "Computers that work for each other"],
-      ["/collaborate", "Teamwork", "Many computers, many agents, one task"],
-    ],
-  },
-];
-
-const YOU = ["/following", "/updates", "/chat", "/friends", "/mesh", "/saved", "/profile", "/account"];
-
-const FOOTER: { title: string; links: [string, string][] }[] = [
-  {
-    title: "Explore",
-    links: [
-      ["/start", "Start"],
-      ["/explore", "Search"],
-      ["/collections", "Collections"],
-      ["/hardware", "Hardware"],
-      ["/compare", "Compare"],
-      ["/stack", "Planner"],
-      ["/publishers", "Makers"],
-      ["/explore/submit", "Suggest"],
-      ["/explore/claim", "Claim"],
-    ],
-  },
-  {
-    title: "Arena",
-    links: [
-      ["/arena", "Rankings"],
-      ["/models", "Models"],
-      ["/benchmarks", "Benchmarks"],
-      ["/compare/models", "Versus"],
-      ["/arena/progress", "Progress"],
-      ["/arena/speed", "Speed"],
-    ],
-  },
-  {
-    title: "Free",
-    links: [
-      ["/free-apis", "Services"],
-      ["/free-apis?want=no-card", "Cardless"],
-      ["/free-compute", "Computing"],
-      ["/free-compute?want=free-gpu", "GPUs"],
-      ["/free-compute?want=notebooks", "Notebooks"],
-      ["/free-compute?want=students", "Students"],
-    ],
-  },
-  {
-    title: "Fresh",
-    links: [
-      ["/news", "News"],
-      ["/announcements", "Announcements"],
-      ["/new", "New"],
-      ["/trends", "Trends"],
-      ["/reports", "Weekly"],
-      ["/releases", "Releases"],
-      ["/research", "Research"],
-      ["/hackathons", "Hackathons"],
-      ["/conferences", "Conferences"],
-    ],
-  },
-  {
-    title: "You",
-    links: [
-      ["/following", "Following"],
-      ["/updates", "Updates"],
-      ["/chat", "Messages"],
-      ["/friends", "Friends"],
-      ["/mesh", "Mesh"],
-      ["/saved", "Saved"],
-      ["/profile", "Profile"],
-      ["/account", "Account"],
-    ],
-  },
-  {
-    title: "Network",
-    links: [
-      ["/share", "Publish"],
-      ["/hub", "Agents"],
-      ["/connect", "Connect"],
-      ["/collaborate", "Teamwork"],
-      ["/dashboard", "Dashboard"],
-    ],
-  },
-  {
-    title: "Data",
-    links: [
-      ["/prompts", "Prompts"],
-      ["/datasets", "Datasets"],
-      ["/model-history", "Families"],
-      ["/pricing", "Prices"],
-      ["/hosts", "Hosts"],
-      ["/rent", "Rent"],
-      ["/security", "Safety"],
-      ["/security/overview", "Security"],
-      ["/explore/quality", "Quality"],
-      ["/feed.xml", "Feed"],
-      [`${REPO}/blob/main/docs/API.md`, "Developers"],
-      [REPO, "GitHub"],
-    ],
-  },
-];
+const Shared = dynamic(() => import("@/components/site/Shared"), { ssr: false });
+const Command = dynamic(() => import("@/components/site/Command"), { ssr: false });
 
 function isActive(path: string, link: Item) {
   return path === link.href || path.startsWith(link.href + "/") || (link.also || []).some((p) => path.startsWith(p));
@@ -236,6 +94,7 @@ export default function SiteChrome({ children, stars }: { children: ReactNode; s
   const [away, setAway] = useState(false);
   const [open, setOpen] = useState(false);
   const [look, setLook] = useState(false);
+  const [command, setCommand] = useState(false);
   useLook(); // puts the visitor's own settings on the page
 
   useEffect(() => {
@@ -256,6 +115,17 @@ export default function SiteChrome({ children, stars }: { children: ReactNode; s
     setAway(false);
   }, [path]);
   useEffect(() => void moveOldSignIns(), []);
+  useEffect(() => {
+    const press = (e: KeyboardEvent) => {
+      const bar = (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k";
+      const slash = e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target as Element).closest?.("input, textarea, select, [contenteditable]");
+      if (e.defaultPrevented || !(bar || slash) || document.querySelector("dialog[open]")) return;
+      e.preventDefault();
+      setCommand(true);
+    };
+    document.addEventListener("keydown", press);
+    return () => document.removeEventListener("keydown", press);
+  }, []);
   // Another page comes in softly. Not the first one, which is there already.
   const before = useRef(path);
   useEffect(() => {
@@ -282,6 +152,7 @@ export default function SiteChrome({ children, stars }: { children: ReactNode; s
       <Living />
       <Farewell />
       <Still />
+      <Shared />
       <a href="#content" className="s-skip">
         Skip to the page
       </a>
@@ -302,6 +173,13 @@ export default function SiteChrome({ children, stars }: { children: ReactNode; s
           ))}
           <More path={path} />
           <Signs />
+          <button type="button" className="s-look-open" aria-label="Find" aria-haspopup="dialog" aria-keyshortcuts="Control+K /" title="Find anything (Ctrl K)" onClick={() => setCommand(true)}>
+            <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
+              <circle cx="8.75" cy="8.75" r="5.5" />
+              <path d="m13 13 4 4" />
+            </svg>
+            <span>Find</span>
+          </button>
           <button type="button" className="s-look-open" aria-label="Look" aria-haspopup="dialog" title="Colours, text size and more" onClick={() => setLook(true)}>
             <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
               <circle cx="10" cy="10" r="7.25" />
@@ -324,6 +202,7 @@ export default function SiteChrome({ children, stars }: { children: ReactNode; s
         </nav>
       </header>
       {look && <LookPanel close={() => setLook(false)} />}
+      {command && <Command close={() => setCommand(false)} openLook={() => setLook(true)} />}
       <RouteProgress />
       <main id="content">{children}</main>
       <footer className="s-footer">

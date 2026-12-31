@@ -65,3 +65,18 @@ test("one visitor's headers do not reach the copy of the others", async () => {
   await w.visit("/new", { rsc: "1" });
   assert.equal(w.store.size, 3);
 });
+
+test("the timer keeps the server awake, knocks twice when it slept, and starts the due jobs every half hour", async () => {
+  const at = (minute) => ({ scheduledTime: Date.UTC(2027, 0, 1, 9, minute) });
+  const paths = (w) => w.asked.map((a) => new URL(a.url).pathname);
+  let w = world(() => page("ok"));
+  await worker.scheduled(at(5), env);
+  assert.deepEqual(paths(w), ["/well"]);
+  w = world((url, init) => (url.includes("run-due") && assert.equal(new Headers(init.headers).get("authorization"), "Bearer c"), page("ok")));
+  await worker.scheduled(at(30), env);
+  assert.deepEqual(paths(w), ["/well", "/v1/internal/run-due"]);
+  let n = 0;
+  w = world(() => (++n === 1 ? new Response("starting", { status: 503 }) : page("ok")));
+  await worker.scheduled(at(0), env);
+  assert.deepEqual(paths(w), ["/well", "/well", "/v1/internal/run-due"]);
+});

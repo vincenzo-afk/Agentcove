@@ -202,6 +202,8 @@ async def rank_models(api: Api, a: dict[str, Any]) -> Any:
       {"models": {"type": "array", "items": SLUG, "minItems": 2, "maxItems": 6, "description": "Slugs from rank_models"}}, ("models",))
 async def compare_models(api: Api, a: dict[str, Any]) -> Any:
     data = await api("GET", "/arena/compare", params={"ids": ",".join(a["models"])})
+    if len(data["models"]) < 2:
+        raise Failed(f"Only {len(data['models'])} of these models is known here. Take the slugs from rank_models.")
     return {"models": [{k: m.get(k) for k in ("slug", "name", "maker", "released", "open", "params_b", "context", "price", "leads")} for m in data["models"]],
             "tests": [{"test": r["track"]["name"], **{k: r["track"][k] for k in ("metric", "unit", "better")}, "source": r["track"]["source_name"],
                        "scores": {k: v["score"] for k, v in r["results"].items()}, "leader": r["leader"], "within_margin": r["close"]} for r in data["rows"] if r["shared"] > 1]}

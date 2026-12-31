@@ -2,7 +2,7 @@
 
 import Link from "@/components/site/Link";
 import { ReactNode, useEffect, useRef, useState } from "react";
-import { calm, ink, useCalm, useLight } from "@/lib/look";
+import { calm, ink, useCalm, useTone } from "@/lib/look";
 
 import { createPortal } from "react-dom";
 
@@ -28,7 +28,7 @@ function Scene({ mood, beat }: { mood: Mood; beat: number }) {
   now.current.mood = mood;
   now.current.beat = beat;
   const motion = useCalm();
-  const light = useLight();
+  const light = useTone();
 
   useEffect(() => {
     const c = canvas.current!;

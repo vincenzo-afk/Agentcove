@@ -94,10 +94,15 @@ export default {
   /** Keeps the server awake, which its free host puts to sleep after 15 quiet minutes, and every half hour lets it do what is due. */
   async scheduled(event, env) {
     const due = env.CRON_SECRET && new Date(event.scheduledTime).getUTCMinutes() % 30 === 0;
-    const answer = await ask(
-      new Request(`https://fyndagent/${due ? "v1/internal/run-due" : "well"}?${event.scheduledTime}`, { headers: due ? { Authorization: `Bearer ${env.CRON_SECRET}` } : {} }),
-      env, "timer").get();
-    if (answer.status >= 400) console.error("timer:", answer.status);
-    await answer.body?.cancel();
+    const knock = async (place, headers = {}) => {
+      const answer = await ask(new Request(`https://fyndagent/${place}?${event.scheduledTime}`, { headers }), env, "timer").get();
+      await answer.body?.cancel();
+      return answer.status;
+    };
+    // A sleeping server may refuse the first knock while it starts.
+    let status = await knock("well").catch(() => 0);
+    if (!status || status >= 500) status = await knock("well").catch(() => 0);
+    if (status === 200 && due) status = await knock("v1/internal/run-due", { Authorization: `Bearer ${env.CRON_SECRET}` });
+    if (status !== 200) console.error("timer:", status);
   },
 };

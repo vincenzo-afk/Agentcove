@@ -6,6 +6,7 @@
  */
 import { useSyncExternalStore } from "react";
 import { CHOICES, LOOK_KEY } from "@/lib/look-early";
+import { STYLE } from "@/lib/look-share";
 
 export type Choice = keyof typeof CHOICES;
 export type Look = { [K in Choice]: (typeof CHOICES)[K][number] } & { topics: string[]; remember: boolean };
@@ -20,7 +21,7 @@ const KEY = LOOK_KEY;
 const SEEN = "oan.seen.v1";
 export const MOST_TOPICS = 8;
 const MOST_SEEN = 6;
-const PLAIN: Look = { theme: "dark", size: "normal", space: "normal", list: "cards", motion: "auto", cursor: "ours", pictures: "grey", topics: [], remember: true };
+const PLAIN: Look = { theme: "dark", size: "normal", space: "normal", list: "cards", motion: "auto", cursor: "ours", pictures: "grey", ink: "white", letters: "sans", corners: "round", backdrop: "plain", topics: [], remember: true };
 const NONE: Seen[] = [];
 
 /** Whatever was stored, in the shape the pages rely on. */
@@ -57,6 +58,7 @@ const write = (key: string, value: unknown) => {
 let look: Look | null = null;
 let seen: Seen[] | null = null;
 let ready = false;
+let tone = "";
 const listeners = new Set<() => void>();
 const now = () => (look ??= shapeLook(read(KEY)));
 const seenNow = () => (seen ??= shapeSeen(read(SEEN)));
@@ -65,6 +67,7 @@ const seenNow = () => (seen ??= shapeSeen(read(SEEN)));
 const asksForLess = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function paint() {
+  tone = "";
   const d = document.documentElement.dataset;
   const l = now();
   for (const k of Object.keys(CHOICES) as Choice[]) {
@@ -119,6 +122,16 @@ export function spreadLook(change: Partial<Look>, from: Element) {
     done,
   );
 }
+/** A new combination every time. Sizes, movement and topics stay as they are: those are needs, not taste. */
+export function surprise(): Partial<Look> {
+  const was = now();
+  const out: Record<string, string> = {};
+  for (const k of STYLE) {
+    const other = CHOICES[k].filter((v) => v !== "auto" && (k === "backdrop" || v !== was[k]));
+    out[k] = other[Math.floor(Math.random() * other.length)];
+  }
+  return out as Partial<Look>;
+}
 export function resetLook() {
   look = PLAIN;
   write(KEY, null);
@@ -147,8 +160,15 @@ export const useSeen = () => useSyncExternalStore(subscribe, seenNow, () => NONE
 export const useLight = () => useSyncExternalStore(subscribe, isLight, () => false);
 
 export const isLight = () => typeof document !== "undefined" && document.documentElement.dataset.theme === "light";
-/** The colour of lines and dots drawn on a canvas, as "r,g,b". */
-export const ink = () => (isLight() ? "0,0,0" : "255,255,255");
+/** The colour of lines and dots drawn on a canvas, as "r,g,b". site.css says which; asked once after every change. */
+export const ink = () => {
+  if (tone) return tone;
+  const root = typeof document === "undefined" ? null : document.querySelector(".s-root");
+  const parts = root ? getComputedStyle(root).getPropertyValue("--ink").trim().split(/\s+/) : [];
+  return (tone = parts.length === 3 ? parts.join(",") : isLight() ? "0,0,0" : "255,255,255");
+};
+/** Changes whenever something drawn on a canvas has to be drawn again in another colour. */
+export const useTone = () => useSyncExternalStore(subscribe, () => `${isLight()}${now().ink}`, () => "");
 /** Less movement: chosen here, or asked for by the computer when nothing was chosen here. */
 export const calm = () => typeof document !== "undefined" && document.documentElement.dataset.motion === "calm";
 /** The same for a component, which is drawn again when it changes. */

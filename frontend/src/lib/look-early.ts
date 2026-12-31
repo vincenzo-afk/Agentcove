@@ -8,6 +8,10 @@ export const CHOICES = {
   motion: ["auto", "on", "calm"],
   cursor: ["ours", "plain"],
   pictures: ["grey", "colour"],
+  ink: ["white", "amber", "green", "blue", "rose"],
+  letters: ["sans", "serif", "mono"],
+  corners: ["round", "soft", "square"],
+  backdrop: ["plain", "dots", "lines", "stars"],
 } as const;
 
 /**

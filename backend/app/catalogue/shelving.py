@@ -50,33 +50,45 @@ _GAME = re.compile(r"\b(mobs?|minecraft|npcs?|enem(y|ies))\b", re.I)
 _SAYS = tuple((category, re.compile(rf"\b({words})\b", re.I)) for category, words in (
     ("mcp-servers", r"mcp servers?|model context protocol servers?|model context protocol \(mcp\) servers?"),
     ("skills", r"(agent|claude|codex|claude code) skills?|skills? for (claude|codex|ai agents?|coding agents?)"),
+    ("skill-packaging", r"cursor ?rules|slash commands|(leaked )?system prompts?|prompts? (library|collection|templates?|packs?|manager)|(collection|library) of (\w+ ){0,3}prompts|"
+                        r"(copilot|agent|custom) instructions|(skills?|plugins?) (manager|installer|registry|marketplace)|(agents|claude)\.md"),
+    ("harness", r"(agent|agentic|coding|llm|claude( code)?|codex) (harness(es)?|sandbox(es)?|runtimes?|loops?|scaffolds?|hooks?|workspaces?|control plane)|harness engineering|"
+                r"sandbox(es|ed)?( \w+){0,4} agents?|ralph loops?|spec[- ]driven( development)?|code (interpreter|execution (sandbox|environment))|"
+                r"(parallel|background|headless|remote) (coding |ai |claude |codex )+(agents?|sessions?)|worktrees?|micro-?vms?"),
     ("vector-databases", r"vector (database|db|store|search engine)s?"),
-    ("memory", r"(long-term|persistent|agent) memory|memory (layer|system|store) for"),
+    ("memory", r"(long[- ]term|persistent|agent|session|episodic|conversation|project|llm|ai) memory|memory (layer|system|store|server|bank|plugin) for|memory for (\w+ ){0,2}(agents?|llms?|claude( code)?|codex|chatbots?)|"
+               r"second brain|personal knowledge (base|graph|management)|temporal knowledge graphs?|context[- ](management|engineering|compression|optimi[sz]ation|layer|engine)|context window"),
     ("rag", r"rag|retrieval[- ]augmented( generation)?|chat with (your )?(pdfs?|documents?|docs)"),
     ("voice", r"text[- ]to[- ]speech|speech[- ](to[- ]text|recognition|synthesis)|voice (cloning|assistants?|conversion)|tts|speaker (recognition|verification|diari[sz]ation)"),
     ("security", r"(prompt injections?|jailbreak\w*|red[- ]team\w*|guardrails?|adversarial (attacks?|examples?|robustness))"),
-    ("observability", r"(llm|agent|token|model) (observability|monitoring|tracing|usage)"),
-    ("evaluation", r"benchmark(s|ing)?|evaluat(ion|ing|e)( (framework|suite|toolkit|harness|of))?|leaderboard"),
-    ("browsers", r"browser (automation|agents?|use)|web (agents?|scrap(er|ing))|computer[- ]use"),
-    ("orchestration", r"multi[- ]agents?|agent (orchestrat\w+|swarms?|teams?)|swarm"),
+    ("observability", r"(llm|agent|token|model|ml) (observability|monitoring|tracing|usage|telemetry|spend(ing)?|costs?|analytics)|ai (observability|usage|spend(ing)?|costs?)|(cost|usage|token|quota) (track\w+|monitor\w*|counters?|meter|"
+                      r"dashboard|analytics)|(data|model|concept|embedding) drift|drift detection|aiops|langfuse|opentelemetry|status ?line|log (analysis|anomal\w+|parsing)|(gpu|training) monitor\w*"),
+    ("evaluation", r"benchmark(s|ing)?|(llm|agent|model|ai)[- ]evals?|evals|llm[- ](as[- ]a[- ])?judges?|hallucination detection|(llm|agent|model|prompt) (testing|arena|comparison)|evaluat(ion|ing|e)( (framework|suite|toolkit|harness|of))?|leaderboard"),
+    ("browsers", r"browser (automation|agents?|use|control)|web agents?|(web|ai|llm|browser) (scrap(ers?|ing)|crawl(ers?|ing))|computer[- ]use|playwright|puppeteer|selenium|headless (browsers?|chrome)|"
+                 r"(gui|desktop|mobile|phone|android|ui) (agents?|automation)|webmcp|crawl4ai|firecrawl|rpa"),
+    ("orchestration", r"multi[- ]?agents?|agents? (orchestrat\w+|swarms?|teams?|coordination|collaboration|councils?|mesh|fleets?)|swarms?|crewai|a2a|(llm|model|ai) council|sub-?agents?"),
     ("coding-agents", r"(coding|code) (agents?|assistants?|completion|review(er)?|generation)|pair programm\w+|claude code|codex|copilot|vibe coding"),
-    ("low-code", r"(no|low)[- ]code|visual (builder|programming)|drag[- ]and[- ]drop"),
+    ("low-code", r"(no|low)[- ]?code|visual(ly)? (builder|build|programming|workflow|editor)|drag[- ]and[- ]drop|(chat ?bot|agent|app|website|site|flow|workflow|form) (builder|editor)|node[- ](based|editor|graph)|"
+                 r"comfyui( custom)? nodes?|nodes? for comfyui|langflow|flowise|(text|prompt|screenshot|figma|design|image)[- ]to[- ](app|website|code|html)|sketch2code"),
     ("workflows", r"(n8n|comfyui|automation) (workflows?|nodes?)|workflow automation|ai workflows?"),
     ("integrations", r"(slack|discord|telegram|whatsapp|wechat|teams|qq|line|twitter|email) (chat)?bot|home assistant|integration (with|for|of)"),
     ("plugins", r"(vs ?code|visual studio code|chrome|browser|firefox|jetbrains|raycast) extensions?|(neo)?vim|emacs|plugins?|add-?ons?|extension for"),
     ("local-inference", r"run (\w+ ){0,4}locally|local(ly)? (llms?|models?|inference)|llama\.cpp|ollama|on[- ]device|offline (ai|llms?)|inference engine|gguf"),
-    ("providers", r"(llm|ai|openai|model) (gateway|proxy|router)|openai[- ]compatible|api (gateway|proxy)"),
+    ("providers", r"(llm|ai|openai|model|claude|gemini|gpt|copilot) ((api|reverse) )?(gateway|proxy|router|routing)|openai[- ]compatible|api (gateway|proxy|reseller|aggregat\w+)|(free|unified) (\w+ ){0,2}apis?|reverse proxy"),
     ("sdks", r"(sdk|api (client|wrapper)|client (library|for)|bindings?|wrapper (for|around|of))"),
     ("agents", r"(ai|autonomous|llm|intelligent|personal) (agents?|assistants?)|chat ?bots?|agents? (that|which|for|to)|agentic"),
     ("research", r"official (\w+ )?(implementation|code|repo(sitory)?)|(code|implementation|repo(sitory)?) (for|of|to) (the |our )?(\w+ )?paper|\[?(cvpr|iccv|eccv|neurips|nips|iclr|icml|"
                  r"acl|emnlp|naacl|aaai|ijcai|kdd|miccai|interspeech|icassp|icra|iros|corl|wacv|siggraph|tmlr|tpami)\b[ '’]*\d*|arxiv|papers?|survey|reading list"),
     ("datasets", r"data ?sets?|corpus|corpora|collection of (images|texts|data)"),
+    ("compute", r"gpu[- ](clusters?|cloud|schedul\w+|sharing|programming|kernels?|servers?|rental|operator|pass-?through|virtuali[sz]ation|utili[sz]ation|metrics|benchmarks?)|slurm|hpc|fpgas?|rocm|"
+                r"ai (accelerators?|chips?|infrastructure)|(hardware|neural[- ]network|deep[- ]learning|dnn|cnn) accelerat(or|ors|ion)|distributed (training|computing|inference)|(tensor|ml|dl) compilers?"),
     ("tooling", r"fine[- ]?tun\w+|quanti[sz]\w+|train(ing|er)? (framework|toolkit|pipeline|library|code|scripts?)|mlops|annotation|label(l)?ing|hyperparameters?|"
                 r"model (compression|serving|deployment|zoo)|experiment tracking|(machine|deep)[- ]learning (library|framework|toolkit|platform|toolbox|compiler)|automl|onnx|"
                 r"neural networks? (library|framework)"),
-    ("compute", r"gpus?|cuda|kubernetes|clusters?|distributed training"),
+    ("compute", r"gpus?|cuda|kubernetes|k8s|clusters?|[tn]pus?|opencl|vulkan|webgpu|openmp|mpi|systolic arrays?|risc-?v"),
     ("ui", r"(web|chat|gradio|streamlit) ?(ui|interface|app|client)|webui|gui for"),
-    ("frameworks", r"(framework|library|toolkit) (for|to)( \w+){0,3} (agents?|llms?|ai|applications?|apps)|(agent|llm|ai) (framework|library|toolkit)"),
+    ("frameworks", r"(framework|library|toolkit) (for|to)( \w+){0,3} (agents?|llms?|ai|applications?|apps)|(agents?|agentic|llm|ai|genai|chatbot) (development )?(frameworks?|librar(y|ies)|toolkits?|sdk|starter|boilerplate|engine)|"
+                   r"(for |to )(build|building|creat(e|ing)|develop(ing)?)( \w+){0,3} (agents|llm app(lication)?s|ai app(lication)?s)"),
     ("models", r"(pre-?trained|language|foundation|diffusion|vision|generative|multi-?modal|detection|segmentation|classification) (\w+ )?(models?|networks?)|(implementation|"
                r"reimplementation|re-implementation|pytorch|tensorflow|keras) (of|version|implementation)|(cnns?|gans?|transformers?|bert|yolo\w*|resnet|u-?net|lstm)"),
 ))

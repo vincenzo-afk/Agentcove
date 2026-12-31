@@ -6,7 +6,7 @@ import { orKeepLast } from "@/lib/lastGood";
 
 export const revalidate = 3600;
 
-const STATIC = ["", "/explore", "/hub", "/published", "/share", "/collaborate", "/connect", "/explore/submit", "/hardware", "/collections", "/stack", "/publishers", "/explore/quality",
+const STATIC = ["", "/explore", "/hub", "/published", "/share", "/collaborate", "/connect", "/explore/submit", "/hardware", "/collections", "/stack", "/publishers", "/map", "/lucky", "/explore/quality",
   "/news", "/new", "/research", "/releases", "/trends", "/prompts", "/model-history", "/hackathons", "/conferences", "/free-apis", "/free-compute", "/reports", "/announcements", "/pricing", "/hosts", "/rent", "/security", "/arena", "/arena/speed", "/arena/progress", "/arena/evaluate", "/models", "/benchmarks", "/compare/models"];
 
 /** Every page but the listings, which have a file of their own: search engines refuse one with more than 50,000 addresses. */
