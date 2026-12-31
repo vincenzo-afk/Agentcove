@@ -37,13 +37,13 @@ class Computer:
         r = await asyncio.wait_for(self.session.call_tool(tool, arguments), 90)
         return bool(r.is_error), " ".join(getattr(c, "text", "") for c in r.content)
 
-    async def use(self, tool: str, **arguments):
+    async def use(self, tool: str, /, **arguments):
         bad, said = await self._call(tool, arguments)
         assert not bad, f"{tool} {arguments}: {said}"
         self.good.add(tool)
         return json.loads(said)
 
-    async def refused(self, tool: str, why: str, **arguments) -> str:
+    async def refused(self, tool: str, why: str, /, **arguments) -> str:
         bad, said = await self._call(tool, arguments)
         assert bad and why.lower() in said.lower(), f"{tool} should be refused because of {why!r}, not: {said[:400]}"
         assert "Traceback" not in said and "pydantic" not in said, said

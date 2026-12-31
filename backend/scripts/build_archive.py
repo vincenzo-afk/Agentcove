@@ -150,7 +150,7 @@ LISTS = {"awesome-dsh-plugin/awesome-dsh-plugin": "plugins", "kyrolabs/awesome-a
          "sthamann/awesome-agentic-commerce": "", "talhaanwarch/awesome-llmops-platforms": "observability", "tdi/awesome-private-ai": "local-inference",
          "thevibeworks/awesome-pi-agent": "", "tonyzedginidze/awesome-opensource-ai": "", "tusKANNy/awesome-agentic-search": "rag",
          "vincentsch/awesome-ai-cli": "", "webmaxru/awesome-microsoft-agent-framework": "", "Piebald-AI/awesome-gemini-cli": "",
-         "yeyintminthuhtut/awesome-ai-offensive-security": "security", "cy0307/awesome-loop-engineering": "",  # CC0
+         "yeyintminthuhtut/awesome-ai-offensive-security": "security",  # CC0
         "ikaijua/Awesome-AITools": "", "mfornos/awesome-agentic-ai": "", "Gloriaameng/Awesome-Agent-Harness": "harness",  # CC BY 4.0
         "EthicalML/awesome-production-agentic-systems": "", "DevOpsAIguru123/awesome-agentic-devops": "", "ABLingss/awesome-agent-loops": "",
          "Scottcjn/awesome-agents": "", "Snowboard-Software/awesome-ai-analytics": "", "Zijian-Ni/awesome-ai-agents-2026": "", "ai-boost/awesome-a2a": "",
