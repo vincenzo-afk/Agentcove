@@ -2,7 +2,7 @@
 
 import { PrefetchKind } from "next/dist/client/components/router-reducer/router-reducer-types";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { ink, useCalm } from "@/lib/look";
 
 /* The effects of the sign-in page for the whole site. Fetched once a page is up, so nothing waits for them,
@@ -206,6 +206,41 @@ function Touch() {
   return null;
 }
 
+const SOON = 2500; // after this the name appears in its place, without a journey
+
+/** The name of a listing travels from its card to the heading of its own page, so it is clear where one came from. */
+function Carry({ path }: { path: string }) {
+  const from = useRef<{ to: string; name: string; box: DOMRect; size: number; at: number } | null>(null);
+  useEffect(() => {
+    const pressed = (e: MouseEvent) => {
+      const card = (e.target as Element).closest?.<HTMLAnchorElement>("a.s-res");
+      const name = card?.querySelector("h3");
+      from.current =
+        card && name && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.button
+          ? { to: card.pathname, name: name.textContent ?? "", box: name.getBoundingClientRect(), size: parseFloat(getComputedStyle(name).fontSize), at: performance.now() }
+          : null;
+    };
+    document.addEventListener("click", pressed, true);
+    return () => document.removeEventListener("click", pressed, true);
+  }, []);
+  // Before the new page is painted, or the name would show in its place for a moment first.
+  useLayoutEffect(() => {
+    const start = from.current;
+    from.current = null;
+    if (!start || start.to !== path || performance.now() - start.at > SOON) return;
+    const h1 = document.querySelector<HTMLElement>(".s-res-head h1");
+    if (!h1 || h1.textContent !== start.name) return;
+    const box = h1.getBoundingClientRect();
+    const size = start.size / parseFloat(getComputedStyle(h1).fontSize);
+    h1.style.transformOrigin = "0 0";
+    h1.animate([{ transform: `translate(${start.box.left - box.left}px, ${start.box.top - box.top}px) scale(${size})` }, { transform: "none" }], {
+      duration: 750,
+      easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+    });
+  }, [path]);
+  return null;
+}
+
 /** Fetches a page while the pointer rests on its link, so that it is there when the link is pressed. */
 function Ahead() {
   const router = useRouter();
@@ -245,6 +280,7 @@ export default function Living() {
     <>
       <Ahead />
       {!still && <Touch />}
+      {!still && <Carry path={path} />}
       {/* The first page and the sign-in page have a network of their own. */}
       {!still && path !== "/" && path !== "/account" && <Network path={path} />}
     </>

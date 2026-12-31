@@ -260,7 +260,7 @@ export default function SiteChrome({ children, stars }: { children: ReactNode; s
   useEffect(() => {
     if (before.current === path) return;
     before.current = path;
-    if (!calm()) document.getElementById("content")?.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 320, easing: "ease-out" });
+    if (!calm()) document.getElementById("content")?.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 480, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
   }, [path]);
 
   return (

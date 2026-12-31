@@ -5,11 +5,12 @@ import { Updated } from "@/components/catalogue/Updated";
 import { ResourceGrid } from "@/components/catalogue/ResourceCard";
 import { LiveNow } from "@/components/intel/LiveNow";
 import { PublishedLately } from "@/components/profiles/PublishedMatches";
+import { Demo, Stage } from "@/components/site/Demo";
 import { AgentField, Count, Reveal, Scramble } from "@/components/site/Effects";
 import { Yours } from "@/components/site/Yours";
-import { getCategories, getHighlights, SITE_URL } from "@/lib/catalogue";
+import { getCategories, getExample, getHighlights, heading, SITE_URL } from "@/lib/catalogue";
 import { ABOUT, REPO } from "@/lib/discovery";
-import { GOALS, TOPICS, topicName } from "@/lib/plain";
+import { GOALS, oneOf, TOPICS, topicName } from "@/lib/plain";
 
 export const metadata = { alternates: { canonical: "/" } };
 
@@ -89,7 +90,7 @@ const PILLARS = [
 ];
 
 const STEPS = [
-  { title: "Say what you need", body: "Type it the way you would tell a friend, for example “remove the background from a photo”, or pick a goal. You need no special words." },
+  { title: "Say what you need", body: "Type it the way you would tell a friend, for example “transcribe a meeting”, or pick a goal. You need no special words." },
   { title: "See what fits", body: "Every result says in plain words what it does, what it costs and who makes it. Save the ones you like, or put two side by side." },
   { title: "Open the official page", body: "The button always leads to the maker's own site, so you download or sign up in the right place and not from a copy." },
 ];
@@ -99,6 +100,41 @@ const ACTIONS = [
   { href: "/free-apis", title: "Free", body: "AI services that cost nothing. We tell you what you get, how long it stays free and whether you need a bank card.", go: "See what is free" },
   { href: "/share", title: "Publish", body: "Made something yourself? Add its link, and people here can find it, save it and follow what you do next.", go: "Add a link" },
 ];
+
+const EXAMPLE = "transcribe a meeting";
+
+/** The address without the "https://www." people do not read. Code hosts are not a maker's own site. */
+function siteOf(url: string | null): string | null {
+  try {
+    const host = new URL(url ?? "").host.replace(/^www\./, "");
+    return /(^|\.)(github|gitlab)\.com$/.test(host) ? null : host;
+  } catch {
+    return null;
+  }
+}
+
+/** The example is a real search with its real first results. Without an answer the stage keeps its empty rows. */
+async function Example() {
+  const found = await getExample(EXAMPLE);
+  const items = (found?.items ?? []).slice(0, 4).map((r) => ({
+    slug: r.slug,
+    name: r.name,
+    by: [oneOf(r.resource_type), r.license_class === "open-source" ? heading(r.license_class) : null].filter(Boolean).join(" · "),
+    note: r.summary,
+    logo: r.logo_url,
+    host: siteOf(r.website_url),
+  }));
+  return items.length > 2 ? <Stage items={items} /> : <EmptyStage />;
+}
+
+const EmptyStage = () => (
+  <div className="s-demo-window" data-step="1">
+    <div className="s-demo-line">
+      <span className="s-demo-ask">{EXAMPLE}</span>
+    </div>
+    <div className="s-demo-list" />
+  </div>
+);
 
 /** Listings worth a look. Sent after the top of the page, which does not wait for them. */
 async function Shelves() {
@@ -183,15 +219,16 @@ export default async function Landing() {
         <Reveal className="s-section-head">
           <h2 id="how">How it works</h2>
         </Reveal>
-        <ol className="s-how">
-          {STEPS.map((s, i) => (
-            <li key={s.title}>
-              <span aria-hidden>{i + 1}</span>
-              <h3>{s.title}</h3>
-              <p>{s.body}</p>
-            </li>
-          ))}
-        </ol>
+        <Demo ask={EXAMPLE} steps={STEPS}>
+          <Suspense fallback={<EmptyStage />}>
+            <Example />
+          </Suspense>
+        </Demo>
+        <p className="s-more">
+          <Link href={`/explore?q=${encodeURIComponent(EXAMPLE)}`} className="s-link">
+            Try this search →
+          </Link>
+        </p>
       </section>
 
       <section className="s-section" id="catalogue">

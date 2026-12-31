@@ -83,7 +83,8 @@ export function ScrollEffects() {
           { opacity: from, transform: "translateY(28px)" },
           { opacity: 1, transform: "none" },
         ],
-        { duration: 600, delay: Math.min(nth, 11) * 45, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "backwards" },
+        { duration: 600, delay: 60 * Math.pow(Math.min(nth, 11), 0.82), // each one a little sooner after the last
+          easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "backwards" },
       );
     const io = new IntersectionObserver((entries) => {
       let nth = 0; // entries that arrive together come up one after another

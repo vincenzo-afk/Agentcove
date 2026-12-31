@@ -156,6 +156,9 @@ export function searchQuery(params: Params, extra: Record<string, string> = {}):
 export const searchResources = (params: Params, extra: Record<string, string> = {}) =>
   get<SearchResult>(`/catalogue/resources?${searchQuery(params, extra)}`, 60);
 
+/** The search shown on the first page. Asked once a day: its results are only an example. */
+export const getExample = (q: string) => get<SearchResult>(`/catalogue/resources?${searchQuery({ q }, { per_page: "4" })}`, 86400);
+
 /** API paths for an endless list: the saved results, and the batches gathered after them. */
 export function endlessPaths(params: Params, extra: Record<string, string> = {}): { more: string; live: string; key: string } {
   const saved = new URLSearchParams(searchQuery(params, extra));

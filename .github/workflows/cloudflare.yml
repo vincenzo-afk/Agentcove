@@ -74,7 +74,7 @@ jobs:
           export DATABASE_URL=postgresql://agentcove:agentcove@db:5432/agentcove JWT_PRIVATE_KEY_PEM="$(cat /tmp/private.pem)" JWT_PUBLIC_KEY_PEM="$(cat /tmp/public.pem)"
           docker run --rm --network try -e DATABASE_URL agentcove alembic upgrade head 2>&1 | tail -2
           docker run -d --name server --network try --cpus 0.1 --memory 512m --memory-swap 512m -p 8000:8000 -e PORT=8000 \
-            -e DATABASE_URL -e JWT_PRIVATE_KEY_PEM -e JWT_PUBLIC_KEY_PEM -e OAN_SITE_SECRET=try -e CRON_SECRET=try -e SITE_URL=http://localhost:8787 agentcove
+            -e DATABASE_URL -e JWT_PRIVATE_KEY_PEM -e JWT_PUBLIC_KEY_PEM -e OAN_SITE_SECRET=try0000000000000000000000000000000000000000000000000000000000000 -e CRON_SECRET=try -e SITE_URL=http://localhost:8787 agentcove
           t=$SECONDS; until curl -sf -m 60 -o /dev/null localhost:8000/well; do [ $((SECONDS-t)) -lt 500 ] || { docker logs server; exit 1; }; sleep 1; done
           echo "answered after $((SECONDS-t))s"
           [ "$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/)" = 403 ] # nobody gets past Cloudflare
@@ -82,7 +82,7 @@ jobs:
       - name: Visit it through the Worker
         working-directory: frontend
         run: |
-          nohup npx --yes $WRANGLER dev --port 8787 --var SERVER:http://localhost:8000 --var OAN_SITE_SECRET:try --var CRON_SECRET:try > /tmp/dev.log 2>&1 &
+          nohup npx --yes $WRANGLER dev --port 8787 --var SERVER:http://localhost:8000 --var OAN_SITE_SECRET:try0000000000000000000000000000000000000000000000000000000000000 --var CRON_SECRET:try > /tmp/dev.log 2>&1 &
           here=http://localhost:8787
           for i in $(seq 1 60); do curl -sf -m 30 -o /dev/null $here/connect.sh && break || sleep 2; done
           bad=0
