@@ -1,18 +1,12 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ROWS } from "@/lib/look-rows";
+import { PRESETS, styleCode } from "@/lib/look-share";
 import { TOPICS, topicName } from "@/lib/plain";
-import { type Choice, type Look, MOST_TOPICS, forget, resetLook, setLook, spreadLook, useLook, useSeen } from "@/lib/look";
+import { type Choice, type Look, MOST_TOPICS, forget, resetLook, setLook, spreadLook, surprise, useLook, useSeen } from "@/lib/look";
 
-const ROWS: { key: Choice; name: string; body: string; options: [string, string][] }[] = [
-  { key: "theme", name: "Colours", body: "Auto follows your computer or phone.", options: [["dark", "Dark"], ["light", "Light"], ["auto", "Auto"]] },
-  { key: "pictures", name: "Pictures", body: "Logos and photos from other sites, in grey like the rest or in their own colours.", options: [["grey", "Grey"], ["colour", "Colour"]] },
-  { key: "size", name: "Text", body: "Makes everything on the page larger.", options: [["normal", "Normal"], ["large", "Large"], ["huge", "Huge"]] },
-  { key: "space", name: "Spacing", body: "Tight fits more on one screen.", options: [["normal", "Roomy"], ["tight", "Tight"]] },
-  { key: "list", name: "Results", body: "Rows are quicker to skim, cards say more.", options: [["cards", "Cards"], ["rows", "Rows"]] },
-  { key: "motion", name: "Movement", body: "Auto follows your computer or phone. Some have effects switched off: choose On to see them here anyway.", options: [["auto", "Auto"], ["on", "On"], ["calm", "Calm"]] },
-  { key: "cursor", name: "Pointer", body: "Ours, or the one your computer always uses.", options: [["ours", "Ours"], ["plain", "Plain"]] },
-];
+const SPREADS: Choice[] = ["theme", "pictures", "ink", "letters", "corners", "backdrop"];
 
 /** The settings, beside the page, so that every change can be seen at once. */
 export default function LookPanel({ close }: { close: () => void }) {
@@ -23,6 +17,17 @@ export default function LookPanel({ close }: { close: () => void }) {
     const d = box.current!;
     if (!d.open) d.showModal();
   }, []);
+  const [copied, setCopied] = useState<"" | "Copied" | "Blocked">("");
+  const style = styleCode(look);
+  const share = async () => {
+    try {
+      await navigator.clipboard.writeText(`${location.origin}/?look=${style}`);
+      setCopied("Copied");
+    } catch {
+      setCopied("Blocked"); // the browser does not let the page use the clipboard
+    }
+    window.setTimeout(() => setCopied(""), 2200);
+  };
   const topic = (slug: string) =>
     setLook({ topics: look.topics.includes(slug) ? look.topics.filter((t) => t !== slug) : [...look.topics, slug] });
   const full = look.topics.length >= MOST_TOPICS;
@@ -40,6 +45,28 @@ export default function LookPanel({ close }: { close: () => void }) {
         </header>
         <p className="s-look-note">Make the site yours. Changes show at once and are kept in this browser only.</p>
 
+        <fieldset>
+          <legend>Styles</legend>
+          <p>Six to start from. Surprise mixes a new one every time, and Share copies a link that offers yours to somebody else.</p>
+          <div className="s-look-styles">
+            {PRESETS.map((p) => (
+              <button key={p.name} type="button" aria-pressed={styleCode(p.style) === style} onClick={(e) => spreadLook(p.style, e.currentTarget)}
+                data-tone={p.style.theme} data-ink={p.style.ink} data-letters={p.style.letters} data-corners={p.style.corners} data-backdrop={p.style.backdrop}>
+                <b aria-hidden>Aa</b>
+                <span>{p.name}</span>
+              </button>
+            ))}
+          </div>
+          <div className="s-look-row">
+            <button type="button" className="s-btn s-btn-sm" onClick={(e) => spreadLook(surprise(), e.currentTarget)}>
+              Surprise
+            </button>
+            <button type="button" className="s-btn s-btn-sm s-btn-ghost" onClick={share}>
+              <span aria-live="polite">{copied || "Share"}</span>
+            </button>
+          </div>
+        </fieldset>
+
         {ROWS.map((r) => (
           <fieldset key={r.key}>
             <legend>{r.name}</legend>
@@ -49,7 +76,7 @@ export default function LookPanel({ close }: { close: () => void }) {
                 <label key={value}>
                   <input type="radio" name={`look-${r.key}`} checked={look[r.key] === value} onChange={(e) => {
                       const change = { [r.key]: value } as Partial<Look>;
-                      if (r.key === "theme" || r.key === "pictures") spreadLook(change, e.currentTarget.parentElement!);
+                      if (SPREADS.includes(r.key)) spreadLook(change, e.currentTarget.parentElement!);
                       else setLook(change);
                     }} />
                   <span>{name}</span>

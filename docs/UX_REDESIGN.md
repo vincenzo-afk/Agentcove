@@ -160,6 +160,10 @@ The half-filled circle in the menu ("Look" on a phone) opens a panel beside the 
 | Results | Cards, Rows | Lists of listings. On a phone, rows stay cards |
 | Movement | Auto, On, Calm | Auto follows the computer, which may ask for less motion. On shows every effect even then, and Calm stops them. While nothing is chosen and the computer asks for less, a small note offers to show them |
 | Pointer | Ours, Plain | The arrow drawn for this site, or the computer's own |
+| Ink | Plain, Amber, Green, Blue, Rose | One colour for words and lines. Its greys keep enough contrast to be read, on black and on white |
+| Letters | Clean, Book, Typed | Fonts the computer has already, so nothing is fetched |
+| Corners | Round, Soft, Square | Every radius in `site.css` is multiplied by `--round`; buttons use `--pill` |
+| Backdrop | Plain, Dots, Lines, Stars | A tile behind the page |
 | Pictures | Grey, Colour | Logos and photos from outside in grey, like the site, or in their own colours |
 | Topics | Up to 8 | Shown first on the home page, under *Yours* |
 | History | On, Off | The last 6 listings opened, on the home page. *Clear* empties it |

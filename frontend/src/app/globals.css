@@ -139,7 +139,8 @@ input[type="submit"] {
   cursor: pointer;
 }
 
-button:hover {
+/* As weak as the rule above, so that a page's own buttons keep their own colour. */
+button:where(:hover) {
   background: var(--accent-hover);
 }
 

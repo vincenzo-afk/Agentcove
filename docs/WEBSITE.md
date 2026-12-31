@@ -32,7 +32,9 @@ To add a search, add a line to `SCENES` in `lib/demo.ts`. `tests/demo.test.mjs` 
 
 | Where | What | File |
 |---|---|---|
-| End of every page | A board of dots: small pictures of what AI does turn into one another, and make room for the pointer | `Board.tsx`, `lib/dots.ts` |
+| End of every page | A board of dots: small pictures of what AI does turn into one another, and make room for the pointer. **Draw** turns it into a drawing board; the drawing stays in the visitor's browser (`oan.board.v1`) | `Board.tsx`, `lib/dots.ts` |
+| `/map` | Every topic as a circle, larger the more listings it has (evened out, so that the small ones can be read). Its dots form a picture when somebody looks at it, and it grows into the topic's page when pressed | `Galaxy.tsx`, `lib/galaxy.ts` |
+| `/lucky` | Three reels that stop at real listings: hold one, spin the rest. Nothing comes back before all were shown | `Reels.tsx`, `lib/chance.ts` |
 | Cards under "Browse" | A picture in dots for each kind, which swell when the pointer comes | `Dots.tsx` |
 | Menu | One line that glides from link to link | `SiteChrome.tsx` |
 | From a card to its page | Name and picture travel along | `Living.tsx` |
@@ -43,7 +45,17 @@ To add a search, add a line to `SCENES` in `lib/demo.ts`. `tests/demo.test.mjs` 
 Rules: things arrive fast and settle slowly, nothing stops dead or jumps, nothing bounces, and nothing draws while it is out of sight. Whoever asks
 the computer for less movement, or picks **Calm** under Look, gets a page that stands still. Ask `calm()` before moving anything from a script.
 
+## Command bar
+
+`Ctrl K` or `/` opens one field for everything: pages by name or by what they are about, listings (the API's suggestions) and every setting of the
+look, such as "terminal" or "large". Looks can be tried one after the other without closing it. `Command.tsx` shows it, `lib/command.ts` finds,
+and `lib/places.ts` holds the pages for it, the menu and the footer.
+
 ## Look
+
+Six ready-made styles (Classic, Paper, Terminal, Blueprint, Candle, Zine), **Surprise** for a new mix, and **Share** for a link such as
+`/?look=dark.green.mono.square.plain`. Whoever opens it is asked first; only the style travels, never text size, movement or topics (`lib/look-share.ts`).
+Colours are optional: the site is black and white until somebody chooses an ink.
 
 The half-filled circle in the menu opens the visitor's own settings: dark, light or automatic, text size, spacing, cards or rows, movement, pointer,
 topics and history. **Pictures** can be grey, like the site, or in their own colours. All of it stays in the browser.

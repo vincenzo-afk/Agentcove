@@ -1,7 +1,7 @@
 "use client";
 
 import { ReactNode, useEffect, useRef, useState } from "react";
-import { calm as reducedMotion, ink, useCalm, useLight } from "@/lib/look";
+import { calm as reducedMotion, ink, useCalm, useTone } from "@/lib/look";
 
 /* One IntersectionObserver shared by every Reveal (a hub page has dozens). */
 type RevealCallback = () => void;
@@ -219,7 +219,7 @@ export function Count({ of }: { of: number }) {
 export function AgentField({ density = 1 }: { density?: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const motion = useCalm();
-  const light = useLight();
+  const light = useTone();
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;

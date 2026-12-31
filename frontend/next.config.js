@@ -42,6 +42,8 @@ const nextConfig = {
   // step. Keep it everywhere else (Linux, CI, containers); on Windows use `next start`.
   output: process.platform === "win32" && !process.env.NEXT_STANDALONE ? undefined : "standalone",
   poweredByHeader: false,
+  // A build beside a running `next dev` needs a folder of its own, or it breaks that one: NEXT_DIST=.next-check. It also keeps to two workers.
+  ...(process.env.NEXT_DIST ? { distDir: process.env.NEXT_DIST, experimental: { cpus: 2 } } : {}),
   redirects: async () => [
     // The addresses from before the project was renamed. What a browser kept there (saved lists, messages) stays reachable.
     {
