@@ -127,7 +127,9 @@ filter add up, different filters narrow. `min.` and `max.` are for numbers. `f.s
 A free database holds half a gigabyte, about 70,000 listings with everything we know about them. The rest is in the
 archive: one read-only SQLite file with a search index and short entries (name, maker, one line, popularity, link).
 Lists show the database first, go on with what was found lately and the archive, and then read the sources live. Filters,
-topics and the orders "updated" and "name" use only the database, because the archive does not know those facts;
+the orders "updated" and "name" use only the database, because the archive does not know those facts. Topics and the
+kinds of agents go on in the archive with the words of the topic (`topics.py`); those that words cannot decide
+("Official", "Specialised") stay with the database;
 `with_filters` in an answer says how many listings they work on.
 
 | Collection | Licence | What is taken |

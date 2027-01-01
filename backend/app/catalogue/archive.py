@@ -30,6 +30,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from app.catalogue import topics
 from app.catalogue.identity import fold, slugify, without_keys
 from app.catalogue.prompt_books import PAGES as BOOK_PAGES
 from app.catalogue.taxonomy import BY_SLUG
@@ -263,9 +264,10 @@ def path() -> Path:
     return Path(os.environ.get("FYNDAGENT_ARCHIVE") or Path(__file__).resolve().parents[2] / ".local-data" / "archive.db")
 
 
-def _match(text: str) -> str | None:
-    words = re.findall(r"\w+", fold(text.lower()).replace("_", " "))[:8]
-    return " AND ".join(f'"{w}"' for w in words) if words else None
+def _match(text: str, topic: str | None = None) -> str | None:
+    """``topic`` is ready for the index already, see ``topics``."""
+    words = [f'"{w}"' for w in re.findall(r"\w+", fold(text.lower()).replace("_", " "))[:8]]
+    return " AND ".join(words + ([f"({topic})"] if topic else [])) or None
 
 
 def _plain(name: str) -> str:
@@ -465,10 +467,10 @@ def news() -> dict[str, Any] | None:
     return {"updated_at": f.about.get("built"), "today": sum(n for at, n in f.times if at > day)}
 
 
-def page(category: str | None, text: str, offset: int, limit: int) -> tuple[int, list[dict[str, Any]]]:
+def page(category: str | None, text: str, offset: int, limit: int, topic: str | None = None) -> tuple[int, list[dict[str, Any]]]:
     """How many entries there are, and those from ``offset`` on. What was found lately comes first."""
-    match = _match(text)
-    if (text.strip() and not match) or not (match or category):
+    match = _match(text, topic)
+    if (text.strip() and not _match(text)) or not (match or category):
         return 0, []
     total, rows = 0, []
     for f in _files():
@@ -556,15 +558,15 @@ def entries(records: Iterable[dict[str, Any]]) -> Iterator[Entry]:
             continue
 
 
-def extend(result: dict[str, Any], category: str | None, text: str, *, sort: str, narrowed: bool, typed: str = "") -> dict[str, Any]:
-    """Let a page of the database's list go on with the archive. Filters and dates are only known in the database."""
+def extend(result: dict[str, Any], category: str | None, text: str, *, sort: str, narrowed: bool, typed: str = "", topic: str | None = None) -> dict[str, Any]:
+    """Let a page of the database's list go on with the archive. Filters and dates are only known in the database, topics also by their words."""
     from app.catalogue import service
 
     if narrowed:
         return result
     if sort == "newest" and (fresh := _fresh()):  # some of what came in lately on every page, before the database's own
         size = result["per_page"] // 2
-        at, match = (result["page"] - 1) * size, _match(text)
+        at, match = (result["page"] - 1) * size, _match(text, topic)
         if category or match:
             new, records = fresh.page(category, match, at, size)
         else:
@@ -578,8 +580,8 @@ def extend(result: dict[str, Any], category: str | None, text: str, *, sort: str
     if sort not in ("relevance", "popular") or not (category or text.strip()):
         return result
     size, page_no, have = result["per_page"], result["page"], result["total"]
-    more, records = page(category, text, max(0, (page_no - 1) * size - have), size - len(result["items"]) if page_no * size > have else 0)
-    exact = named(category, typed or text) or rented(category, typed or text) if sort == "relevance" else []
+    more, records = page(category, text, max(0, (page_no - 1) * size - have), size - len(result["items"]) if page_no * size > have else 0, topic)
+    exact = named(category, typed or text) or rented(category, typed or text) if sort == "relevance" and not topic else []
     if exact:  # what is called just like that, or the machines asked for, goes to the front of the first page and is not shown again further on
         ahead = {rec["slug"] for rec in exact}
         records, more = [rec for rec in records if rec["slug"] not in ahead], max(more, len(exact))
@@ -599,10 +601,12 @@ def go_on(result: dict[str, Any], subcategory: str | None, sort: str, typed: str
     """``extend`` for the answer of a search, as it was understood."""
     keep_fresh()
     asked = result["query"]
-    if asked["category"] == "prompts":  # all of them are here, so their topics are words, and nothing came in lately
-        return extend(result, "prompts", f"{subcategory}prompt {asked['text'] or ''}".strip() if subcategory else asked["text"] or "", sort="relevance", narrowed=False, typed=typed)
-    narrowed = bool(subcategory or any(asked["filters"].values()) or asked["ranges"])
-    return extend(result, asked["category"], asked["text"] or "", sort=sort, narrowed=narrowed, typed=typed)
+    category, text = asked["category"], asked["text"] or ""
+    topic = topics.asked_for(category, subcategory, asked["filters"])
+    if category == "prompts":  # all of them are here, and nothing came in lately
+        return extend(result, category, text, sort="relevance", narrowed=False, typed=typed, topic=topic)
+    narrowed = bool((subcategory or any(asked["filters"].values())) and not topic or asked["ranges"])
+    return extend(result, category, text, sort=sort, narrowed=narrowed, typed=typed, topic=topic)
 
 
 def entry(slug: str) -> Entry | None:
