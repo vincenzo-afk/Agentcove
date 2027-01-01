@@ -72,7 +72,7 @@ def logo_url(r: CatalogueResource) -> str | None:
     """The maker's own picture: its GitHub or Hugging Face avatar, else the logo of the place it is published.
     The browser loads it from there; nothing is mirrored."""
     if repo := github_repo(r.repo_url) or github_repo(r.website_url):
-        return f"https://github.com/{repo.split('/')[0]}.png?size=96"
+        return f"https://github.com/{repo.split('/')[0]}.png?size=80"
     for url in (r.website_url, r.source_url, r.repo_url):
         try:
             parts = urlsplit(url or "")
@@ -81,16 +81,16 @@ def logo_url(r: CatalogueResource) -> str | None:
             continue
         path = [p for p in parts.path.split("/") if p]
         if host == "github.com" and path and re.fullmatch(r"[A-Za-z0-9-]{1,39}", path[0]):
-            return f"https://github.com/{path[0]}.png?size=96"
+            return f"https://github.com/{path[0]}.png?size=80"
         if host == "huggingface.co":
             path = path[1:] if path[:1] in (["spaces"], ["datasets"]) else path
             if len(path) >= 2 and re.fullmatch(r"[A-Za-z0-9][\w.-]{0,95}", path[0], re.ASCII):
                 return f"https://huggingface.co/api/avatars/{path[0]}"
-            return "https://github.com/huggingface.png?size=96"
+            return "https://github.com/huggingface.png?size=80"
         labels = host.split(".")
         for i in range(len(labels) - 1):
             if owner := _HOST_LOGOS.get(".".join(labels[i:])):
-                return f"https://github.com/{owner}.png?size=96"
+                return f"https://github.com/{owner}.png?size=80"
     return None
 
 
