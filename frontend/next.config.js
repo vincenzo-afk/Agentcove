@@ -49,7 +49,7 @@ const nextConfig = {
     {
       source: "/:path((?!api/|_next/|saved|chat|sw\\.js).*)",
       has: [{ type: "host", value: "(?:openagentnet|interagentprotocol|agentcove)\\.vercel\\.app" }],
-      destination: "https://agentcove.dpdns.org/:path",
+      destination: "https://fyndagent.dpdns.org/:path",
       permanent: false,
     },
     { source: "/people", destination: "/published", permanent: true },

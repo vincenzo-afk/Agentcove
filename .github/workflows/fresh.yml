@@ -62,7 +62,7 @@ jobs:
           gh release download site -p worker.tar.gz -D /tmp && mkdir /tmp/worker && tar -xzf /tmp/worker.tar.gz -C /tmp/worker && cd /tmp/worker || exit 0
           node scripts/snapshots.mjs "${{ vars.SITE_URL }}" .cloudflare/files
           if launching; then echo "A launch has begun and does it"; exit 0; fi
-          npx --yes wrangler@4.177.0 deploy --var "SERVER:${{ vars.SERVER_URL }}" --var "VERSION:$(cat .cloudflare/version)" --var "TAKEN:$(date +%s)000"
+          npx --yes wrangler@4.177.0 deploy --var "SERVER:${{ vars.SERVER_URL }}" --var "SITE:${{ vars.SITE_URL }}" --var "VERSION:$(cat .cloudflare/version)" --var "TAKEN:$(date +%s)000"
 
   next:
     needs: gather

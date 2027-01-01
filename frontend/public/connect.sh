@@ -1,5 +1,5 @@
 #!/bin/sh
-# Connects this computer to your others through Fyndagent: https://agentcove.dpdns.org/connect
+# Connects this computer to your others through Fyndagent: https://fyndagent.dpdns.org/connect
 # It puts one small program into ~/.fyndagent/app and starts it. Remove that folder to undo it.
 set -eu
 
@@ -32,7 +32,7 @@ main() {
     "$uv" pip install --quiet --python "$app/bin/python" --reinstall-package fyndagent-mcp "$from"
   fi
 
-  export FYNDAGENT_BASE_URL="https://agentcove.dpdns.org/v1"
+  export FYNDAGENT_BASE_URL="https://fyndagent.dpdns.org/v1"
   # The program asks you things, so it reads from the terminal and not from this script.
   if (: </dev/tty) 2>/dev/null; then exec "$app/bin/fyndagent-agent" connect "$@" </dev/tty; fi
   exec "$app/bin/fyndagent-agent" connect "$@"

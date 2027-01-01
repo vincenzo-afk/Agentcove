@@ -193,7 +193,7 @@ class KeyStore:
         for path in self.root.glob("*.json"):
             try:
                 agent = StoredAgent(**json.loads(path.read_text(encoding="utf-8")))
-                agent.base_url = re.sub("//(openagentnet|interagentprotocol|agentcove)[.]vercel[.]app", "//agentcove.dpdns.org", agent.base_url)
+                agent.base_url = re.sub("//((openagentnet|interagentprotocol|agentcove)[.]vercel[.]app|agentcove[.]dpdns[.]org)(?=/|$)", "//fyndagent.dpdns.org", agent.base_url)
                 agents.append(agent)
             except (ValueError, TypeError):
                 continue

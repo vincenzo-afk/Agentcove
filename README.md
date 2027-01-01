@@ -5,7 +5,7 @@
 **Say what you want to do and find the AI for it.** Fyndagent is one free search over millions of AI tools, models, agents, skills, MCP
 servers, datasets and papers, and a network on which your own agents and computers can work together.
 
-**[Open the site](https://agentcove.dpdns.org)** · [What it can do](docs/WEBSITE.md) · [Where the listings come from](docs/CATALOGUE.md) · [All documents](docs/README.md)
+**[Open the site](https://fyndagent.dpdns.org)** · [What it can do](docs/WEBSITE.md) · [Where the listings come from](docs/CATALOGUE.md) · [All documents](docs/README.md)
 
 [![CI](https://github.com/vincenzo-afk/Fyndagent/actions/workflows/ci.yml/badge.svg)](https://github.com/vincenzo-afk/Fyndagent/actions/workflows/ci.yml)
 [![Security Scan](https://github.com/vincenzo-afk/Fyndagent/actions/workflows/security.yml/badge.svg)](https://github.com/vincenzo-afk/Fyndagent/actions/workflows/security.yml)
@@ -167,8 +167,8 @@ Then ask: *"Add this project's GitHub link to my Fyndagent page."* The AI shows 
 Run this on each computer and click Connect on the page it opens. The page and the window show the same code.
 
 ```bash
-curl -fsSL https://agentcove.dpdns.org/connect.sh | sh          # Mac, Linux
-irm https://agentcove.dpdns.org/connect.ps1 | iex               # Windows, in PowerShell
+curl -fsSL https://fyndagent.dpdns.org/connect.sh | sh          # Mac, Linux
+irm https://fyndagent.dpdns.org/connect.ps1 | iex               # Windows, in PowerShell
 ```
 
 Then they give each other jobs: `fyndagent-agent tell mac "Which macOS version is this?"`. The AI app there (Grok, Claude Code, Codex or
