@@ -32,7 +32,7 @@ You need a PostgreSQL database with the `vector` and `pg_trgm` extensions. The l
 | `CRON_SECRET` | A long random text. The scheduled run needs it |
 | `OAN_SITE_SECRET` | Another long random text. The website's server shows it to the API, so that request limits count visitors and not the website's server |
 | `REDIS_URL` | Only if you have one. See below |
-| `SMTP_HOST`, `SMTP_FROM`, `SMTP_USER`, `SMTP_PASSWORD` | Only if you want digests and alerts by email |
+| `SMTP_HOST`, `SMTP_FROM`, `SMTP_USER`, `SMTP_PASSWORD` | Only if you want digests and alerts by email. They go out with the other timed work, one per person and day or week, to people who follow something. Free web services on Render cannot use the ports 25, 465 and 587: set `SMTP_PORT` to 2587 or 2465 and take a mail service that has them (Resend does) |
 | `CLERK_SECRET_KEY`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | So that people and their AI can sign in. See below |
 
 3. Make the tables and fill them, from your computer, with `DATABASE_URL` set to the direct (not pooled) address:

@@ -362,7 +362,16 @@ async def every(seconds: float, step, factory) -> None:
         await asyncio.sleep(seconds)
 
 
-STEPS = ((10, deliver_waiting), (30, end_overdue), (30, mark_silent), (60, alerts.send_due), (86400, forget_old))
+async def send_digests(factory) -> None:
+    """What changed in what people follow, to those whose day or week is over."""
+    from app.intel import accounts, push
+
+    if accounts.email_configured() or push.configured():
+        async with factory() as db:
+            logger.info("Digests: %s", await accounts.send_digests(db))
+
+
+STEPS = ((10, deliver_waiting), (30, end_overdue), (30, mark_silent), (60, alerts.send_due), (1800, send_digests), (86400, forget_old))
 ROOM_BYTES = 430_000_000  # free databases hold half a gigabyte; past this, reading sources stops
 
 

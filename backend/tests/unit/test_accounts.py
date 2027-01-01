@@ -26,10 +26,10 @@ class DB:
     """Rows that are due, as send_digests reads them."""
 
     def __init__(self, *rows):
-        self.rows, self.gone = list(rows), []
+        self.rows, self.gone, self.taken = list(rows), [], True
 
     async def execute(self, *_):
-        return SimpleNamespace(scalars=lambda: SimpleNamespace(all=lambda: self.rows))
+        return SimpleNamespace(rowcount=int(self.taken), scalars=lambda: SimpleNamespace(all=lambda: self.rows))
 
     async def commit(self):
         pass
@@ -63,6 +63,38 @@ async def test_digests_go_to_the_address_clerk_gives_at_that_moment(monkeypatch)
     done = await accounts.send_digests(db)
     assert sent == ["ada@example.org"] and db.gone == ["user_gone"] and done["accounts_gone"] == 1
     assert rows[0].last_sent_at and rows[2].last_sent_at is None  # tried again next time
+
+
+async def test_one_bad_address_stops_nobody_and_no_mail_goes_twice(monkeypatch):
+    sent = []
+
+    async def send(to, subject, body):
+        if to.startswith("bad"):
+            raise OSError("refused")
+        sent.append(to)
+
+    async def news(*_, **__):
+        return {"discoveries": [{"released": 3, "listed": 9}]}
+
+    async def email_of(user):
+        return f"{user}@example.org"
+
+    monkeypatch.setattr(accounts, "email_configured", lambda: True)
+    monkeypatch.setattr(accounts, "send_email", send)
+    monkeypatch.setattr(accounts, "digest", news)
+    monkeypatch.setattr(clerk, "email_of", email_of)
+
+    def people(*names):
+        return [Subscriber(clerk_id=n, follows={"resource": ["x"]} if n != "silent" else {}, frequency="weekly") for n in names]
+
+    rows = people("bad", "ada", "silent")
+    done = await accounts.send_digests(DB(*rows))
+    assert sent == ["ada@example.org"] and (done["sent"], done["failed"]) == (1, 1)
+    assert rows[0].last_sent_at is None and rows[1].last_sent_at and rows[2].last_sent_at is None
+    other = DB(*people("eve"))
+    other.taken = False  # another round was quicker
+    assert (await accounts.send_digests(other))["sent"] == 0 and sent == ["ada@example.org"]
+    assert (await accounts.send_digests(DB(*people("bad1", "bad2", "bad3", "late"))))["failed"] == 3 and len(sent) == 1
 
 
 def test_nothing_about_signing_in_has_a_place_in_the_database():
