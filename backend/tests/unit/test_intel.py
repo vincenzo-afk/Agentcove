@@ -244,4 +244,7 @@ def test_parse_changelog_formats():
     assert [x["tag"] for x in e] == ["2.0.0", "1.1.0", "1.0.0"]
     assert e[0]["published_at"].date().isoformat() == "2026-06-07" and "breaking" in e[0]["flags"]
     assert e[1]["published_at"].date().isoformat() == "2024-12-06" and "security" in e[1]["flags"]
-    assert e[2]["published_at"] is None and e[0]["source"] == "changelog" and e[0]["kind"] == "changelog"
+    assert e[2]["published_at"] is None and e[0]["source"] == "changelog"
+    # The database takes only these two kinds.
+    assert [x["kind"] for x in e] == ["release"] * 3
+    assert parse_changelog("## 2.0.0-rc.1", "https://github.com/o/r")[0]["kind"] == "prerelease"

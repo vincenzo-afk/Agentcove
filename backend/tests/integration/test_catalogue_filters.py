@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 
 import pytest
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from app.catalogue import extras, facts, service
@@ -90,3 +90,27 @@ async def test_hardware_match_and_derive(db: AsyncSession):
     first = await facts.derive_saved(db, batch=3)
     assert first["checked"] >= 4
     assert (await facts.derive_saved(db))["changed"] == 0
+
+
+async def test_a_changelog_is_kept_and_only_its_dated_entries_are_news(db: AsyncSession):
+    from datetime import UTC, datetime
+
+    import httpx
+
+    from app.intel import releases
+    from app.models.catalogue import CatalogueResource as R
+
+    await service.upsert(db, {
+        "name": "Changelogtest", "source": "github", "source_id": "changelogtest/one", "categories": ["tooling"],
+        "publisher": "changelogtest", "website_url": "https://example.com/changelogtest", "summary": "changelog test",
+        "repo_url": "https://github.com/changelogtest/one", "popularity": 2_000_000_000, "attributes": {},
+    })
+    await db.flush()
+    text_ = f"## 2.1.0-rc.1 - {datetime.now(UTC):%Y-%m-%d}\n- try\n## 2.0.0 - {datetime.now(UTC):%Y-%m-%d}\n- new\n## 1.0.0\n- first\n"
+    client = httpx.AsyncClient(transport=httpx.MockTransport(lambda request: httpx.Response(200, text=text_)))
+    done = await releases.refresh_changelogs(db, limit=1, client=client)
+    assert done["with_changelog"] == 1 and done["new_entries"] == 3 and not done["errors"]
+    rid = (await db.execute(select(R.id).where(R.publisher == "changelogtest"))).scalar_one()
+    assert {x["tag"]: x["kind"] for x in await releases.history(db, rid)} == {"2.1.0-rc.1": "prerelease", "2.0.0": "release", "1.0.0": "release"}
+    news = await releases.recent(db, days=7, publisher="changelogtest")
+    assert [x["tag"] for x in news["items"]] == ["2.0.0"]
