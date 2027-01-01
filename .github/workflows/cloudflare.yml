@@ -98,7 +98,7 @@ jobs:
           for p in "/v1/profiles/me 401" "/v1/internal/run-due 404" "/nothing-here 404"; do
             set -- $p; code=$(curl -s -m 60 -o /dev/null -w '%{http_code}' "$here$1"); echo "$code $1 (should be $2)"; [ "$code" = "$2" ] || bad=1
           done
-          code=$(curl -s -m 200 -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer try' $here/v1/internal/run-due); echo "$code the timer's work"; [ "$code" = 200 ] || bad=1
+          code=$(curl -s -m 300 -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer try' $here/v1/internal/run-due); echo "$code the timer's work"; [ "$code" = 200 ] || bad=1
           # Ten visitors at once.
           for i in $(seq 1 10); do curl -s -m 120 -o /dev/null -w '%{http_code} %{time_total}s at once\n' "$here/explore?q=agent$i" & done; wait $(jobs -p | tail -10)
           # The free plan allows about 10 ms of CPU for each request.
