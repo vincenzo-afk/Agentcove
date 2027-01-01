@@ -298,6 +298,7 @@ def test_operator_routes_are_out_of_reach_of_ordinary_agents():
                      "/v1/catalogue/claims", "/v1/catalogue/claims/{claim_id}/verify",
                      "/v1/profiles/{handle}/report",
                      "/v1/security/check",  # looks at a text and keeps nothing
+                     "/v1/crashes",  # a page says what broke in it; cleaned, counted and limited
                      "/v1/mcp"}  # searching is open; its tools that write pass on the key and are refused without one
     open_writes = set()
 
