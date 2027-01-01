@@ -4,7 +4,7 @@
   "main": "cloudflare/worker.mjs",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
-  "assets": { "directory": ".cloudflare/files" },
+  "assets": { "directory": ".cloudflare/files", "binding": "ASSETS" },
   // SERVER comes from .github/workflows/cloudflare.yml, the secrets from `wrangler secret`. Everything here is in the free plan.
   "triggers": { "crons": ["*/5 * * * *"] },
   "observability": { "enabled": true }

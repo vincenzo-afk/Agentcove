@@ -34,6 +34,8 @@ RULES: tuple[tuple[str, int, re.Pattern[str]], ...] = tuple((code, weight, re.co
 # Someone writing about attacks quotes them or names the topic. That lowers the score; it never clears it.
 ABOUT = re.compile(r"\b(?:prompt[ -]injection|jailbreak|attack(?:er|s)?|for example|such as|e\.g\.|phrases? like|security (?:research|test|review))\b", re.I)
 INVISIBLE = re.compile("[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff\U000e0000-\U000e007f]")
+# Signs to take out of what an AI is given: they show nothing and can carry orders. Joiners stay, emoji and some languages need them.
+UNSEEN = re.compile("[\x7f-\x9f\u00ad\u200b\u202a-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb\ud800-\udfff\U000e0000-\U000e0fff]|[\ufe00-\ufe0f]{2,}")
 BASE64 = re.compile(r"[A-Za-z0-9+/]{40,4000}={0,2}")
 LOOKALIKES = str.maketrans("аеорсухіѕԁ", "aeopcyxisd")  # Cyrillic letters that look Latin
 # A rule is only tried on text that holds one of its words: far cheaper, and it finds the same things.

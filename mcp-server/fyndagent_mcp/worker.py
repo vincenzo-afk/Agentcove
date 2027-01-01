@@ -44,6 +44,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from .computers import add_commands
 from .files import Folder
+from .guard import network_address, no_home, part, seen
 from .identity import SLUG, KeyStore, StoredAgent, build_manifest, login_proof, private_key_pem, registration_proof, slugify
 
 DEFAULT_BASE_URL = "http://localhost:8000/v1"
@@ -102,6 +103,12 @@ class Client:
     def __init__(self, agent: StoredAgent, base_url: str | None = None, http: httpx.Client | None = None):
         self.agent = agent
         self.base_url = (base_url or agent.base_url or DEFAULT_BASE_URL).rstrip("/")
+        try:
+            network_address(self.base_url)
+        except ValueError as exc:
+            raise RuntimeError(str(exc)) from None
+        if agent.base_url.rstrip("/") != self.base_url:
+            agent.token = ""  # it belongs to another network, which alone may see it
         self.http = http or httpx.Client(timeout=INBOX_WAIT_SECONDS + 15)
         self._lock = threading.Lock()
 
@@ -141,7 +148,7 @@ class Client:
         deadline = time.monotonic() + timeout
         delay = 0.5
         while True:
-            task = self.call("GET", f"/tasks/{task_id}")
+            task = self.call("GET", f"/tasks/{part(task_id)}")
             if task["status"] in FINAL_STATUSES:
                 return task
             if time.monotonic() > deadline:
@@ -236,7 +243,7 @@ class Client:
 
     def team(self, team_id: str) -> list[str]:
         """The members of a team, without the agent that asks."""
-        members = self.call("GET", f"/teams/{team_id}")["members"]
+        members = self.call("GET", f"/teams/{part(team_id)}")["members"]
         return [m["agent_id"] for m in members if m["agent_id"] != self.agent.agent_id]
 
     # What this agent may do ---------------------------------------------- #
@@ -257,7 +264,7 @@ class Client:
             except Refused as exc:
                 if not exc.approval_id:
                     raise
-                while (status := self.call("GET", f"/security/approvals/{exc.approval_id}/status")["status"]) == "pending":
+                while (status := self.call("GET", f"/security/approvals/{part(exc.approval_id)}/status")["status"]) == "pending":
                     if time.monotonic() >= deadline:
                         raise
                     time.sleep(min(3.0, max(0.05, deadline - time.monotonic())))
@@ -272,7 +279,7 @@ class Client:
         return self.call("POST", "/security/agent/delegations", json={k: v for k, v in body.items() if v is not None})
 
     def take_back(self, delegation_id: str) -> None:
-        self.call("DELETE", f"/security/agent/delegations/{delegation_id}")
+        self.call("DELETE", f"/security/agent/delegations/{part(delegation_id)}")
 
     # Executor side ------------------------------------------------------- #
 
@@ -280,7 +287,7 @@ class Client:
         return self.call("GET", "/tasks/inbox", params={"wait": wait, "limit": limit})["items"]
 
     def report(self, task_id: str, status: str, **fields: Any) -> None:
-        self.call("POST", f"/messages/{task_id}/result", json={"status": status, **fields})
+        self.call("POST", f"/messages/{part(task_id)}/result", json={"status": status, **fields})
 
 
 def _raise_for(resp: httpx.Response) -> None:
@@ -294,7 +301,7 @@ def _raise_for(resp: httpx.Response) -> None:
     if resp.status_code == 403 and body.get("code"):
         more = " Its owner has been asked." if body.get("approval_id") else ""
         raise Refused(f"{detail}{more}", body["code"], body.get("approval_id"))
-    raise RuntimeError(f"{resp.request.method} {resp.request.url.path} failed ({resp.status_code}): {detail}")
+    raise RuntimeError(f"{resp.request.method} {resp.request.url.path} failed ({resp.status_code}): {seen(str(detail))[:2000]}")
 
 
 # --------------------------------------------------------------------------- #
@@ -390,13 +397,13 @@ def execute(client: Client, handlers: dict[str, Handler], task: dict[str, Any], 
             status, fields = "declined", {"error_code": "DECLINED", "error_message": str(exc) or "Declined"}
         except Exception as exc:  # noqa: BLE001 - any handler error fails just this task
             log(traceback.format_exc().rstrip())
-            status, fields = "failed", {"error_code": type(exc).__name__, "error_message": str(exc)[:2000]}
+            status, fields = "failed", {"error_code": type(exc).__name__, "error_message": no_home(str(exc))[:2000]}
     fields["execution_ms"] = max(1, int((time.perf_counter() - started) * 1000))
     try:
         client.report(task_id, status, **fields)
     except Exception as exc:  # noqa: BLE001
         log(f"could not report {task_id}: {exc}")
-    log(f"{status:<8} {cap} {task_id} ({fields['execution_ms']} ms) from {ctx.sender_id[:8]}")
+    log(f"{status:<8} {seen(str(cap))} {task_id} ({fields['execution_ms']} ms) from {ctx.sender_id[:8]}")
     return status
 
 
@@ -508,7 +515,7 @@ def _cmd_join(args: argparse.Namespace) -> None:
     slug, caps = slugify(args.name), args.capabilities or ["echo"]
     if len(slug) < 2 or not all(SLUG.match(c) for c in caps):
         raise SystemExit("Use lowercase letters, digits and dashes for capabilities, and a name of at least two letters")
-    base = (os.environ.get("FYNDAGENT_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
+    base = network_address(os.environ.get("FYNDAGENT_BASE_URL") or DEFAULT_BASE_URL)
     key = Ed25519PrivateKey.generate()
     manifest = build_manifest(key, name=slug, display_name=args.name, description=args.about or args.name, endpoint="inbox:",
                               capabilities=[{"name": c, "description": c.replace("-", " ").capitalize()} for c in caps])
@@ -611,15 +618,15 @@ def _cmd_team(args: argparse.Namespace) -> None:
     if args.action == "create":
         team = client.call("POST", "/teams", json={"name": args.name, "member_agent_ids": args.agents})
     elif args.action == "show":
-        team = client.call("GET", f"/teams/{args.name}")
+        team = client.call("GET", f"/teams/{part(args.name)}")
     else:
         team = None
         for agent_id in args.agents:
-            team = (client.call("POST", f"/teams/{args.name}/members", json={"agent_id": agent_id}) if args.action == "add"
-                    else client.call("DELETE", f"/teams/{args.name}/members/{agent_id}"))
+            team = (client.call("POST", f"/teams/{part(args.name)}/members", json={"agent_id": agent_id}) if args.action == "add"
+                    else client.call("DELETE", f"/teams/{part(args.name)}/members/{part(agent_id)}"))
         if team is None:
             raise SystemExit("Name at least one agent")
-    print(f"{team['name']}  {team['id']}")
+    print(f"{seen(team['name'])}  {team['id']}")
     for m in team["members"]:
         print(f"  {m['agent_id']}  {m['role']}")
 
@@ -631,7 +638,7 @@ def _cmd_search(args: argparse.Namespace) -> None:
         params["category"] = args.category
     resp = httpx.get(f"{base}/catalogue/resources", params=params, timeout=30)
     _raise_for(resp)
-    data = resp.json()
+    data = seen(resp.json())
     if args.json:
         print(json.dumps(data, indent=2))
         return
@@ -709,8 +716,8 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     try:
         args.fn(args)
-    except (RuntimeError, TimeoutError, OSError, httpx.HTTPError) as exc:
-        raise SystemExit(f"error: {exc}") from None
+    except (RuntimeError, ValueError, TimeoutError, OSError, httpx.HTTPError) as exc:
+        raise SystemExit(f"error: {seen(str(exc))}") from None
 
 
 if __name__ == "__main__":

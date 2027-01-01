@@ -19,7 +19,11 @@ Visitors only ever talk to Cloudflare. The server answers nobody who does not kn
   Render says free services are not meant for production.
 - Pages and lists that are the same for everybody are kept near the visitor. A copy older than five minutes is still shown at once and
   renewed behind the visitor's back; for a day it also stands in when the server does not answer.
-  Every launch starts with new copies, because their key holds the version.
+  Every launch starts with new copies, because their key holds the version. Next.js calls pages it makes on request private; `next.config.js`
+  marks those that are the same for everybody with `Vercel-CDN-Cache-Control: public`, and the Worker goes by that. A page that says it could
+  not load something (`data-away`) is not kept.
+- The launch ends by storing the main pages among the Worker's files (`scripts/snapshots.mjs`). Until a place has its own copy, its first
+  visitor gets that one at once, while the real page is fetched behind it. These are used for a week.
 
 ## Setting it up
 

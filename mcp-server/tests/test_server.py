@@ -193,7 +193,7 @@ async def test_model_arena_tools(monkeypatch):
     other = {**model, "slug": "b"}
     answers = {
         "/arena": {"categories": [{"slug": "math", "name": "Math", "about": "", "status": "ranked"}]},
-        "/arena/categories/a%2Fb": {"category": {}, "status": "ranked", "method": "m", "core": [track], "items": [{"rank": 1, "score": 5, "unit": "%", "model": model}]},
+        "/arena/categories/math": {"category": {}, "status": "ranked", "method": "m", "core": [track], "items": [{"rank": 1, "score": 5, "unit": "%", "model": model}]},
         "/arena/compare": {"models": [model, other], "rows": [{"track": track, "shared": n, "leader": "a", "close": False, "results": {"a": {"score": 5}}} for n in (1, 2)]},
     }
     calls = []
@@ -203,7 +203,7 @@ async def test_model_arena_tools(monkeypatch):
         return answers[path]
     monkeypatch.setattr(server, "_api", fake)
     assert (await server.rank_models())["categories"][0]["slug"] == "math"
-    ranked = await server.rank_models(category="a/b", open_weights=True, limit=3)
+    ranked = await server.rank_models(category="math", open_weights=True, limit=3)
     assert ranked["models"][0]["slug"] == "a" and calls[-1] == {"per_page": 3, "access": "open"}
     out = await server.compare_models(models=["a", "b"])
     assert calls[-1] == {"ids": "a,b"} and [t["scores"] for t in out["tests"]] == [{"a": 5}]  # only what both took

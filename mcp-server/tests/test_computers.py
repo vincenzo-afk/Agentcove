@@ -148,7 +148,7 @@ def test_a_job_is_done_only_after_a_yes(monkeypatch, tmp_path, capsys):
         with pytest.raises(Decline, match="did not say yes"):
             desk.do_task({"task": "tidy up"}, _from(MAC))
     job = "--yolo; echo $HOME & \x1b[2Jhidden"
-    assert desk.do_task({"task": job}, _from(MAC))["answer"] == "did: " + job
+    assert desk.do_task({"task": job}, _from(MAC))["answer"] == "did: " + job.replace("\x1b", "")
     assert "\x1b" not in capsys.readouterr().out
     desk.do_task({"task": "one"}, _from(MAC))
     desk.do_task({"task": "two"}, _from(MAC))
@@ -168,11 +168,11 @@ def test_strangers_and_empty_jobs_are_declined(tmp_path):
 
 
 def test_a_job_is_text_and_never_part_of_the_command(monkeypatch):
-    monkeypatch.setattr(computers.shutil, "which", lambda n: f"/bin/{n}")
+    monkeypatch.setattr(computers, "installed", lambda n: f"/bin/{n}")
     apps = computers.ai_apps()
     assert apps["grok"] == ["/bin/grok", "--single={job}"]
     assert all("{job}" not in " ".join(apps[a]) for a in ("claude", "codex", "gemini"))
-    monkeypatch.setattr(computers.shutil, "which", lambda n: f"C:/{n}.CMD")
+    monkeypatch.setattr(computers, "installed", lambda n: f"C:/{n}.CMD")
     assert "grok" not in computers.ai_apps() or not computers.ai_apps()["grok"][0].endswith("CMD")
 
 

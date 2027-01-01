@@ -2,7 +2,9 @@
 // server behind it (env.SERVER, see infra/render), and what is the same for everybody is kept near the visitor.
 
 /** Pages that show what somebody has just changed, or that belong to one person. */
-const OWN = /^\/(api|u|p|published|account|pair|moderate|v1|mcp)(\/|$)/;
+const OWN = /^\/(api|u|p|published|v1|mcp)(\/|$)/;
+/** Here somebody signs in, which happens in the browser: the page is the same for everybody, but what may stand behind its "?" is not. */
+const DOOR = /^\/(account|pair|moderate)(\/|$)/;
 /** Lists of the API that are the same for everybody. */
 const SAME = /^\/v1\/(catalogue\/(categories|resources|highlights|changes|suggest)|intel\/(?!account|submit|moderation)|arena)(\/|$)/;
 
@@ -20,7 +22,7 @@ function ask(request, env, visitor) {
   const part = headers.has("rsc");
   const clear = part === from.searchParams.has("_rsc");
   const same = request.method === "GET" && clear && !headers.has("authorization") && !headers.has("x-clerk-token") && !headers.has("range") &&
-    (SAME.test(from.pathname) || !OWN.test(from.pathname));
+    (SAME.test(from.pathname) || (!OWN.test(from.pathname) && !(DOOR.test(from.pathname) && from.search && !part)));
   // Nothing a single visitor sends may change what the others get: only what belongs to the address goes along, and into the copy's name.
   const parts = ["rsc", "next-router-prefetch", "next-router-segment-prefetch", "next-router-state-tree", "next-url"].map((n) => (part && headers.get(n)) || "");
   if (same) for (const name of [...headers.keys()]) if (!/^(x-fyndagent-|x-agentcove-(site|visitor)$|user-agent$)/.test(name) && !(part && /^(rsc|next-router-.*|next-url)$/.test(name))) headers.delete(name);
@@ -36,6 +38,27 @@ function ask(request, env, visitor) {
 const NEW = 300_000; // for so long a copy is shown without asking
 const KEPT = 86_400; // and for so long in seconds while a newer one is fetched, or while the server is away
 const asking = new Set();
+const WEEK = 604_800_000;
+/** Written by a page that could not reach the API, and by one that broke halfway. Such an answer is not kept. */
+const BROKEN = /data-away|data-dgst="(?!BAILOUT|NEXT_)/;
+
+/** Next.js calls every page it makes on request private. The site says itself (next.config.js) which of them are the same for everybody. */
+const common = (answer) => /^public/.test(answer.headers.get("vercel-cdn-cache-control") || "");
+/** "no-store" would also keep a browser from going back to a page at once. */
+const forBrowser = (rule) => (/no-store/.test(rule) ? "private, no-cache" : rule || "no-cache");
+
+/** The page as it was when this version was put online, for the first visitor anywhere. See scripts/snapshots.mjs. */
+async function ready(request, env, part) {
+  const { pathname, search, origin } = new URL(request.url);
+  if (part || search || !env.ASSETS || !(Date.now() - Number(env.TAKEN) < WEEK) || !/^\/[a-z0-9-]*(\/[a-z0-9-]+)?$/.test(pathname) || /^\/(r|v1)\//.test(pathname)) return null;
+  const file = await env.ASSETS.fetch(new URL(`/_kept/${pathname.slice(1).replace("/", "~") || "home"}`, origin)).catch(() => null);
+  if (file?.status !== 200) return null;
+  const out = new Response(file.body, file);
+  for (const h of ["etag", "x-robots-tag"]) out.headers.delete(h);
+  out.headers.set("Cache-Control", "private, no-cache");
+  out.headers.set("X-Copy", "launch");
+  return out;
+}
 
 /** What is the same for everybody comes from a copy near the visitor, which is renewed behind their back. */
 async function near(request, env, ctx, visitor) {
@@ -47,24 +70,42 @@ async function near(request, env, ctx, visitor) {
   const copy = await caches.default.match(key.href);
   const renew = async (shown) => {
     const answer = await get();
-    if (answer.status !== 200 || answer.headers.has("set-cookie") || /no-store|private/.test(answer.headers.get("cache-control") || "")) return answer;
-    const kept = new Response(shown ? answer.clone().body : answer.body, answer);
+    if (answer.status !== 200 || answer.headers.has("set-cookie") || (!common(answer) && /no-store|private/.test(answer.headers.get("cache-control") || ""))) return answer;
+    const put = keep(shown ? answer.clone() : answer).catch((e) => console.error("not kept:", String(e)));
+    if (!shown) return put;
+    ctx.waitUntil(put);
+    const out = new Response(answer.body, answer);
+    out.headers.set("Cache-Control", forBrowser(answer.headers.get("cache-control")));
+    return out;
+  };
+  const keep = async (answer) => {
+    let body = answer.body;
+    if (/text\/(html|x-component)/.test(answer.headers.get("content-type") || "")) {
+      body = await answer.text(); // fails when the server stopped in the middle
+      if (BROKEN.test(body)) return;
+    }
+    const kept = new Response(body, answer);
+    if (typeof body === "string") for (const h of ["content-encoding", "content-length"]) kept.headers.delete(h);
     kept.headers.set("X-Kept-Rule", answer.headers.get("cache-control") || "");
     kept.headers.set("X-Kept-At", String(Date.now()));
     kept.headers.set("Cache-Control", `public, max-age=${KEPT}`);
     kept.headers.delete("vary");
-    const put = caches.default.put(key.href, kept).catch((e) => console.error("not kept:", String(e)));
-    if (!shown) return put;
-    ctx.waitUntil(put);
-    return answer;
+    await caches.default.put(key.href, kept);
   };
-  if (!copy) return renew(true);
-  if (Date.now() - Number(copy.headers.get("x-kept-at")) > NEW && !asking.has(key.href)) {
+  const behind = () => {
+    if (asking.has(key.href)) return;
     asking.add(key.href);
     ctx.waitUntil(renew(false).catch(() => {}).finally(() => asking.delete(key.href)));
+  };
+  if (!copy) {
+    const first = await ready(request, env, name);
+    if (!first) return renew(true);
+    behind();
+    return first;
   }
+  if (Date.now() - Number(copy.headers.get("x-kept-at")) > NEW) behind();
   const out = new Response(copy.body, copy);
-  out.headers.set("Cache-Control", copy.headers.get("x-kept-rule") || "no-cache");
+  out.headers.set("Cache-Control", forBrowser(copy.headers.get("x-kept-rule")));
   for (const h of ["x-kept-rule", "x-kept-at", "age", "expires"]) out.headers.delete(h);
   out.headers.set("X-Copy", "1");
   return out;

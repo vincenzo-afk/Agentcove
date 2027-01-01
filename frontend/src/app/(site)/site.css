@@ -5683,7 +5683,25 @@ ul.s-tags { list-style: none; padding: 0; }
 .s-curtain p span {
   display: inline-block;
   white-space: pre;
-  animation: s-word 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  animation: s-letter 0.6s calc(0.25s + var(--i) * 0.03s) cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.s-curtain p b {
+  display: inline-block;
+  font-weight: inherit;
+}
+/* a goodbye spreads from the button that was pressed, and lifts like a real curtain */
+.s-curtain.is-bye {
+  animation-name: s-curtain-spread;
+}
+.s-curtain.is-bye.is-opening {
+  mask: none;
+  animation: s-curtain-lift 0.7s cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+.s-curtain.is-bye.is-opening p {
+  opacity: 1;
+}
+.s-curtain.is-bye.is-opening p span {
+  animation: s-letter-off 0.45s calc(var(--i) * 0.012s) ease-in both;
 }
 .s-curtain.is-opening {
   pointer-events: none;
@@ -5717,12 +5735,56 @@ ul.s-tags { list-style: none; padding: 0; }
     visibility: hidden;
   }
 }
-@keyframes s-word {
+@keyframes s-curtain-spread {
+  from {
+    clip-path: circle(0 at var(--x) var(--y));
+  }
+  to {
+    clip-path: circle(150vmax at var(--x) var(--y));
+  }
+}
+@keyframes s-curtain-lift {
+  from {
+    clip-path: ellipse(160vw 130vh at 50% 0);
+  }
+  to {
+    clip-path: ellipse(90vw 0 at 50% 0);
+    visibility: hidden;
+  }
+}
+@keyframes s-letter {
   from {
     opacity: 0;
-    transform: translateY(0.6em) rotate(3deg);
-    filter: blur(8px);
+    transform: translateY(0.7em) rotate(8deg);
   }
+}
+@keyframes s-letter-off {
+  to {
+    opacity: 0;
+    transform: translateY(-0.9em) rotate(-6deg);
+  }
+}
+@keyframes s-flicker {
+  40% {
+    opacity: 0.2;
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+/* the page behind a curtain comes up piece by piece */
+html[data-arrive] .s-root main > * > * {
+  animation: s-rise 0.6s 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+html[data-arrive] .s-root main > * > :nth-child(2) {
+  animation-delay: 0.28s;
+}
+html[data-arrive] .s-root main > * > :nth-child(n + 3) {
+  animation-delay: 0.36s;
 }
 .s-you {
   position: relative;
@@ -5746,6 +5808,9 @@ ul.s-tags { list-style: none; padding: 0; }
   border-radius: 50%;
   background: var(--white);
   animation: s-ping 1.2s ease-out 0.4s 2 both;
+}
+.s-in-light.is-out {
+  animation: s-flicker 0.7s both;
 }
 @keyframes s-pop {
   from {
