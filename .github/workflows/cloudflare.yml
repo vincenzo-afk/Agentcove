@@ -60,6 +60,9 @@ jobs:
           mkdir -p .cloudflare/files/_next /tmp/site
           cp -r .next/static .cloudflare/files/_next/static
           cp -r public/. cloudflare/_headers .cloudflare/files/
+          for f in manifest.webmanifest favicon.ico icon.svg apple-icon.png opengraph-image.png twitter-image.png; do
+            [ ! -f ".next/server/app/$f.body" ] || cp ".next/server/app/$f.body" ".cloudflare/files/$f"
+          done; ls .cloudflare/files
           tar -czf /tmp/site/site.tar.gz -C .next/standalone .
           ls -l /tmp/site
       - name: Run it with as little as Render's free plan has
@@ -92,15 +95,37 @@ jobs:
           done
           n=$(curl -s --compressed $here/explore/memory | grep -o '/r/[a-z0-9-]*' | sort -u | wc -l)
           echo "links to listings on a list: $n"; [ "$n" -ge 10 ] || bad=1
+          node scripts/snapshots.mjs $here /tmp/kept 14 || bad=1
+          said=$(curl -s -o /dev/null -D - $here/explore/memory | tr -d "\r" | grep -i "^x-copy"); echo "a list, asked again: $said"; [ -n "$said" ] || bad=1
+          # What agents read, and the main pages as files: those have to answer while the server is gone.
+          for p in "/explore/memory.md?q=agent" /llms-full.txt /openapi.json /.well-known/mcp/server-card.json; do code=$(curl -s -m 60 -o /tmp/page -w '%{http_code} %{content_type}' "$here$p"); echo "$code $p"; case "$code" in "200 text/html"*) bad=1;; 200*) ;; *) bad=1;; esac; done
+          ask() { curl -s -m 60 -D /tmp/head -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d "{\"jsonrpc\":\"2.0\",\"id\":$1,\"method\":\"tools/list\"}" $here/mcp; }
+          ask 1 > /dev/null; ask 2 | grep -q '"id":2,' && grep -qi '^x-copy' /tmp/head || { echo "the second AI did not get the kept answer"; bad=1; }
+          # As many listings as the sitemap takes, which once ran the server out of memory.
+          docker exec db psql -qU fyndagent -c "INSERT INTO catalogue_resources (id, slug, name, resource_type, categories, subcategories, summary, package, license_class, pricing, maintenance_status, tags, attributes, information_status, source, verification, popularity, created_at, updated_at, hidden, search_text)
+            SELECT gen_random_uuid(), 'a-listing-with-a-name-of-usual-length-' || n, 'x', 'tools', '{tools}', '{}', '', '{}', 'unknown', 'unknown', 'unknown', '{}', '{}', 'unverified', 'trial', '{}', 0, now(), now(), false, '' FROM generate_series(1, 50000) n"
+          for turn in 1 2; do curl -s --compressed -m 120 -o /tmp/page -w "%{http_code} %{time_total}s /listings/sitemap.xml\n" $here/listings/sitemap.xml; done
+          n=$(grep -o '<loc>' /tmp/page | wc -l); echo "listings in the sitemap: $n"; [ "$n" = 45000 ] || { bad=1; head -c 400 /tmp/page; }
+          docker exec db psql -qU fyndagent -c "DELETE FROM catalogue_resources WHERE source = 'trial'"
           css=$(curl -s --compressed $here/ | grep -o '/_next/static/[^"]*\.css' | head -1)
           curl -sI "$here$css" | tee /dev/stderr | grep -qi 'immutable' || bad=1
           curl -sI $here/ | grep -i "content-security-policy" | cut -c1-80 || bad=1
           for p in "/v1/profiles/me 401" "/v1/internal/run-due 404" "/nothing-here 404"; do
             set -- $p; code=$(curl -s -m 60 -o /dev/null -w '%{http_code}' "$here$1"); echo "$code $1 (should be $2)"; [ "$code" = "$2" ] || bad=1
           done
-          code=$(curl -s -m 200 -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer try' $here/v1/internal/run-due); echo "$code the timer's work"; [ "$code" = 200 ] || bad=1
+          code=$(curl -s -m 300 -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer try' $here/v1/internal/run-due); echo "$code the timer's work"; [ "$code" = 200 ] || bad=1
           # Ten visitors at once.
           for i in $(seq 1 10); do curl -s -m 120 -o /dev/null -w '%{http_code} %{time_total}s at once\n' "$here/explore?q=agent$i" & done; wait $(jobs -p | tail -10)
+          # A crowd: what is the same for everybody is for nobody to wait for, and what does not fit in is told so instead of bringing the server down.
+          # As online: with the main pages among the files, and nothing else kept yet.
+          mkdir /tmp/crowd; cp -r .cloudflare cloudflare wrangler.jsonc /tmp/crowd/; node scripts/snapshots.mjs $here /tmp/crowd/.cloudflare/files || bad=1
+          ulimit -n 65536
+          (cd /tmp/crowd && exec npx --yes $WRANGLER dev --port 8788 --inspector-port 9339 --persist-to /tmp/crowd/state --var SERVER:http://localhost:8000 --var OAN_SITE_SECRET:try0000000000000000000000000000000000000000000000000000000000000 --var TAKEN:$(date +%s)000 > /tmp/crowd.log 2>&1) &
+          for i in $(seq 1 30); do curl -sf -m 30 -o /dev/null localhost:8788/ && break || sleep 2; done
+          node scripts/crowd.mjs http://localhost:8788 10000 180 || bad=1
+          kill $(lsof -ti tcp:8788 -s tcp:listen) || true
+          seq 1 150 | xargs -P 150 -I{} curl -s -m 120 -o /dev/null -w '%{http_code}\n' "$here/explore?q=crowd{}" | sort | uniq -c | tee /tmp/many; [ -z "$(awk '$2!=200 && $2!=503' /tmp/many)" ] || bad=1
+          for i in $(seq 1 30); do code=$(curl -s -m 60 -o /dev/null -w '%{http_code}' "$here/explore?q=after+the+crowd+$i"); [ "$code" = 200 ] && break; sleep 2; done; echo "after the crowd: $code"; [ "$code" = 200 ] || bad=1
           # The free plan allows about 10 ms of CPU for each request.
           ticks() { cat $(pgrep workerd | sed 's#.*#/proc/&/stat#') | awk '{s+=$14+$15} END {print s}'; }
           before=$(ticks); for i in $(seq 1 100); do curl -s -o /dev/null $here/v1/catalogue/categories; done
@@ -108,7 +133,7 @@ jobs:
           docker stats --no-stream --format 'memory {{.MemUsage}}' server
           docker inspect server --format 'running {{.State.Running}}, out of memory {{.State.OOMKilled}}' | tee /dev/stderr | grep -q 'running true, out of memory false' || bad=1
           docker logs server 2>&1 | grep -v 'Connection refused' | tail -30
-          if docker logs server 2>&1 | grep -q '⨯\|Traceback'; then echo 'a page or the API failed'; bad=1; fi
+          if docker logs server 2>&1 | grep '⨯\|Traceback' > /tmp/failed; then echo "a page or the API failed, $(wc -l < /tmp/failed) times:"; docker logs server 2>&1 | grep -m 3 -A 25 '⨯\|Traceback' | cut -c1-3000 | tail -90; bad=1; fi
           tail -15 /tmp/dev.log
           exit $bad
       - name: Keep the website for Render
@@ -123,6 +148,8 @@ jobs:
             gh release create site --prerelease --latest=false --target "$GITHUB_SHA" -t Site -n "The built website, for the server. Made by the Cloudflare workflow."
           fi
           gh release upload site /tmp/site/site.tar.gz --clobber
+          echo "$GITHUB_SHA" > frontend/.cloudflare/version
+          tar -czf /tmp/site/worker.tar.gz -C frontend .cloudflare cloudflare wrangler.jsonc scripts/snapshots.mjs
       - name: Put the server online
         if: github.event_name != 'pull_request' && vars.RENDER_SERVICE_ID != ''
         env:
@@ -147,9 +174,17 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          npx --yes $WRANGLER deploy --var "SERVER:${{ vars.SERVER_URL }}" --var "SITE:$SITE" --var "VERSION:$GITHUB_SHA"
+          up() { npx --yes $WRANGLER deploy --var "SERVER:${{ vars.SERVER_URL }}" --var "SITE:$SITE" --var "VERSION:$GITHUB_SHA" --var "TAKEN:$1"; }
+          up 0
           sleep 20
           for p in / /explore/compute "/v1/catalogue/resources?q=mcp"; do curl -sf --retry 5 --retry-all-errors -m 90 -o /dev/null -w "%{http_code} %{time_total}s $p\n" "$SITE$p"; done
+          # The first visitor anywhere gets the main pages from Cloudflare instead of waiting for the small server.
+          if node scripts/snapshots.mjs "$SITE" .cloudflare/files; then up "$(date +%s)000"; else echo "::warning::No pages were kept for the first visitors"; fi
+      - name: Keep what the Worker consists of, for fresh.yml to renew its pages
+        if: github.event_name != 'pull_request' && vars.RENDER_SERVICE_ID != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload site /tmp/site/worker.tar.gz --clobber
       - name: Tell search engines
         if: github.event_name != 'pull_request' && vars.RENDER_SERVICE_ID != ''
         continue-on-error: true

@@ -19,7 +19,35 @@ Visitors only ever talk to Cloudflare. The server answers nobody who does not kn
   Render says free services are not meant for production.
 - Pages and lists that are the same for everybody are kept near the visitor. A copy older than five minutes is still shown at once and
   renewed behind the visitor's back; for a day it also stands in when the server does not answer.
-  Every launch starts with new copies, because their key holds the version.
+  Every launch starts with new copies, because their key holds the version. Next.js calls pages it makes on request private; `next.config.js`
+  marks those that are the same for everybody with `Vercel-CDN-Cache-Control: public`, and the Worker goes by that. A page that says it could
+  not load something (`data-away`) is not kept.
+- The launch ends by storing the main pages among the Worker's files (`scripts/snapshots.mjs`), and `fresh.yml` does it again every three hours.
+
+## Many visitors at once
+
+- **Files** are free and unlimited, and reach visitors without the Worker. They are: the main pages that read nothing behind a `?`
+  (`/`, `/start`, `/connect` …), and under `/_part/` what a browser needs to go from one page to another (`src/lib/parts.ts`).
+  The other main pages are under `/_kept/` and are given out by the Worker until a place has its own copy.
+- **Searches**: however it is typed (`Voice  Agent`, `voice agent`) and whichever page it is typed on, it is one search with one copy. A search of plain
+  words has an address of its own, `/_part/explore/q/voice-agent.rsc`. The searches which the search box suggests (`src/lib/examples.json`) are
+  stored at every launch like the main pages, so they never wait for the server.
+- **The Worker** counts: lists, searches, pages of single listings, the API and `/mcp`. 100,000 a day.
+- **The server** makes only what nobody has asked for lately. `infra/render/nginx.conf` lets in 30 pages and 60 answers at once; whoever
+  does not fit in is told "Many people are here right now" and the page opens by itself a little later.
+- **MCP**: an answer that the server marks with `X-Fyndagent-Same: 1` (public, read-only, no key) is kept for everybody who asks the same.
+- `/_page/<page>` is a main page as the server makes it now, for the script that stores them.
+
+Every pull request is tried with 10,000 simulated visitors who arrive within three minutes (`frontend/scripts/crowd.mjs`), against a server with a
+tenth of a CPU and 512 MB. The script refuses `https://` addresses: trying it on the live site would use up the day's requests.
+
+What code cannot lift:
+
+| Limit | Reached at about | Way out |
+| --- | --- | --- |
+| Accounts: a development instance of Clerk takes **100 users** | 100 sign-ups | A production instance, which needs a domain of one's own |
+| 100,000 Worker requests a day | 10,000 visitors with ten counted requests each | Cloudflare's paid plan |
+| 5 GB of traffic a month at Render | depends on how many different things people search for | Render's paid plan |
 
 ## Setting it up
 
@@ -45,7 +73,7 @@ From then on every merge into main that changes the site is deployed on both, an
 
 ## What a launch does
 
-Build the website → run it with a tenth of a CPU and 512 MB → visit it through the Worker, ten visitors at once → keep the website in the release
+Build the website → run it with a tenth of a CPU and 512 MB → visit it through the Worker, 10,000 visitors in three minutes → keep the website in the release
 `site` → start the server on Render and wait until it is live → put the Worker online → look at three pages. It takes about fifteen minutes. If
 a step fails, the site that is online stays.
 

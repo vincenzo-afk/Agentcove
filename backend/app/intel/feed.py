@@ -183,7 +183,7 @@ async def report(db: AsyncSession, period: str = "week") -> dict[str, Any]:
                                     .where(ResearchPaper.published_at >= since))).scalar_one()
     release_count = (await db.execute(select(func.count()).select_from(ResourceRelease).where(
         func.coalesce(ResourceRelease.published_at, ResourceRelease.discovered_at) >= since,
-        ResourceRelease.kind == "release"))).scalar_one()
+        releases.is_news(since), ResourceRelease.kind == "release"))).scalar_one()
     breaking = await releases.recent(db, days=days, flag="breaking", per_page=10)
     security = await releases.recent(db, days=days, flag="security", per_page=10)
     newest = await feed(db, window=window, view="released", sort="popular", per_page=10)

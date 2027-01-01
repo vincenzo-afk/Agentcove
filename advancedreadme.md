@@ -1,1011 +1,749 @@
-# Additional Fyndagent Modules — Research, Releases, Trends, Prompts, Datasets and Hackathons
+# Fyndagent — Build a Comprehensive AI Model Benchmarking, Evaluation and Comparison Platform
 
-Extend Fyndagent with the following modules. These should integrate with the existing Universal AI Discovery and Resource Intelligence Platform rather than operate as disconnected features.
+You are working on my existing Fyndagent repository:
 
-Each module should have its own dedicated pages, search capabilities, filters, structured data, source attribution, and relationships with the universal resource catalogue.
+https://github.com/vincenzo-afk/Fyndagent
 
-## 1. AI Research Paper Tracker
+I want to introduce a major new feature: a comprehensive **AI Model Benchmarking and Comparison Platform**.
 
-Build a comprehensive research discovery and tracking system for AI-related academic papers, technical reports, preprints, and research publications.
+The objective is to let users discover AI models across different categories, inspect their benchmark performance, compare multiple models, understand their strengths and weaknesses, and evaluate which model is best for a particular use case.
 
-### Content to include
+This must be a real, data-driven benchmarking platform, not a static collection of benchmark scores or a simple model comparison table.
 
-- Large Language Models.
-- Small Language Models.
-- Transformer architectures.
-- Alternative neural architectures.
-- AI agents and agentic systems.
-- Multi-agent systems.
-- Reasoning and inference.
-- Reinforcement learning.
-- Computer vision.
-- Natural language processing.
-- Multimodal AI.
-- Speech and audio AI.
-- Image and video generation.
-- Model compression and quantization.
-- Training and fine-tuning.
-- RAG and retrieval systems.
-- AI safety and alignment.
-- AI security.
-- AI infrastructure.
-- AI evaluation and benchmarking.
-- AI hardware and optimization.
-- Emerging AI research.
+Before implementation, inspect the complete existing repository. Understand its current model catalogue, database, API architecture, ingestion pipelines, frontend, authentication, search, resource schemas and existing comparison functionality.
 
-### Research paper information
+Reuse and extend existing infrastructure wherever possible. Do not unnecessarily duplicate existing functionality or rebuild the application.
 
-Each paper should have a dedicated detail page containing:
+# 1. Main feature: AI Model Arena
 
-- Paper title.
-- Abstract.
-- Authors.
-- Author affiliations, where available.
-- Publication date.
-- Submission date.
-- Last updated date.
-- Research category.
-- Keywords.
-- Research problem.
-- Proposed methodology.
-- Main contributions.
-- Important findings.
-- Reported benchmarks.
-- Dataset references.
-- Model references.
-- Official paper URL.
-- PDF link.
-- DOI, if available.
-- arXiv ID, if available.
-- Conference or journal.
-- Citation count, where available.
-- GitHub implementation.
-- Official project website.
-- Related papers.
-- Follow-up research.
-- Associated models and datasets.
+Create a dedicated section called:
 
-### Filters
+**Model Arena — AI Model Benchmarking and Comparison**
 
-- Research category.
-- Publication date.
-- Authors.
-- Institution.
-- Conference or journal.
-- Research topic.
-- Open-access availability.
-- Code availability.
-- Dataset availability.
-- Citation count.
-- Paper type.
-- Research methodology.
+Suggested routes:
 
-### Additional functionality
+- `/models` — discover AI models.
+- `/models/{slug}` — individual model profile.
+- `/benchmarks` — benchmark catalogue.
+- `/benchmarks/{slug}` — individual benchmark details.
+- `/compare/models` — model comparison.
+- `/arena` — model leaderboard and rankings.
+- `/arena/evaluate` — custom model evaluation.
+- `/arena/runs` — evaluation history and results.
 
-- Search papers by title, author, abstract, or research topic.
-- Follow specific research topics.
-- Follow authors and research groups.
-- Save papers to personal collections.
-- Track papers from selected authors.
-- Identify papers with newly released implementations.
-- Link papers to their corresponding GitHub repositories, models, datasets, and benchmarks.
-- Display related and potentially influential research.
-- Allow users to mark papers as unread, reading, or completed.
-- Provide notifications when relevant papers are published.
+Adapt routes to the existing routing architecture and avoid conflicts with existing pages.
 
-### Potential data sources
+# 2. Support all major AI model categories
 
-- arXiv.
-- Crossref.
-- OpenAlex.
-- Semantic Scholar.
-- Papers with Code, subject to available access and terms.
-- Official conference proceedings.
-- Publisher websites.
-- Institutional research repositories.
+Do not restrict the platform to LLMs.
 
-Preserve original publication links and attribution. Show the authors' own abstract; the platform does not generate paper summaries.
+Build an extensible system capable of handling the following model families.
 
-## 2. New This Week — AI Discovery Feed
-
-Create a continuously updated feed highlighting newly discovered and newly published AI resources.
-
-The purpose is to let users understand what has appeared in the AI ecosystem recently without manually searching every category.
-
-### Content to include
-
-- Newly released AI models.
-- New model versions.
-- New AI agents.
-- New AI tools.
-- New MCP servers.
-- New agent skills.
-- New workflow templates.
-- New coding agents.
-- New AI frameworks.
-- New SDKs.
-- New AI browsers.
-- New datasets.
-- New research papers.
-- New AI infrastructure.
-- New developer libraries.
-- New AI products.
-- New open-source projects.
-- New AI platforms.
-- New benchmarks.
-- New releases from existing projects.
-
-### Feed organization
-
-Provide multiple feed views:
-
-- New today.
-- New this week.
-- New this month.
-- Recently updated.
-- Newly open-sourced.
-- Newly available APIs.
-- Newly released models.
-- Newly published research.
-- New developer tools.
-- New community submissions.
-
-### Filters
-
-- Resource category.
-- Publication or release date.
-- Source platform.
-- Publisher.
-- Open-source or proprietary.
-- Free or paid.
-- Hosted or self-hosted.
-- Popularity.
-- Resource type.
-
-### Feed functionality
-
-- Chronological feed.
-- Personalized feed.
-- Category-specific feeds.
-- Search within recent discoveries.
-- Save resources.
-- Follow publishers.
-- Share individual discoveries.
-- Show original source and publication date.
-- Distinguish genuinely new resources from updates to existing resources.
-
-Each feed item should contain a resource name, category, short description, publisher, release or discovery date, source, and direct link.
-
-Do not classify an old resource as newly released simply because it was recently discovered by an ingestion connector. Track its actual publication date and its ingestion date separately.
-
-## 3. AI Release Tracker
-
-Build a dedicated release-monitoring system that tracks changes across the AI ecosystem.
-
-The system should monitor new releases, updates, versions, announcements, deprecations, and significant changes.
-
-### Release categories
-
-- AI model releases.
-- Model version updates.
-- AI agent releases.
-- AI tool releases.
-- MCP server releases.
-- Agent skill updates.
-- Workflow template updates.
-- Coding agent updates.
-- Framework releases.
-- SDK releases.
-- Inference engine releases.
-- AI browser updates.
-- Dataset releases.
-- API updates.
-- AI platform announcements.
-- Security updates.
-- Infrastructure releases.
-
-### Release information
-
-Every release entry should include:
-
-- Resource name.
-- Resource category.
-- Previous version.
-- New version.
-- Release title.
-- Release date.
-- Release notes.
-- Changelog.
-- New features.
-- Improvements.
-- Bug fixes.
-- Breaking changes.
-- Security fixes.
-- Deprecated functionality.
-- Compatibility changes.
-- Migration instructions.
-- Official release URL.
-- GitHub release URL, where available.
-- Package registry URL, where available.
-
-### Release tracking functionality
-
-- Follow specific resources.
-- Follow model publishers.
-- Follow repositories.
-- Follow AI companies and providers.
-- Receive notifications for new versions.
-- Compare two releases.
-- View changelog history.
-- Identify breaking changes.
-- Track API deprecations.
-- Track model availability changes.
-- Track changes in pricing and supported capabilities when reliable source data is available.
-- Show recently updated and recently released resources separately.
-
-### Release sources
-
-Use official sources wherever possible:
-
-- GitHub Releases and tags.
-- Official changelog pages.
-- Official model repositories.
-- Official documentation.
-- Official provider announcements.
-- Package registries.
-- Official project blogs and release feeds.
-
-Do not invent release information or infer a new release solely from a repository commit. Clearly distinguish releases, announcements, commits, and metadata updates.
-
-## 4. AI Trend Detection and Ecosystem Intelligence
-
-Build an AI ecosystem trend-analysis module that identifies what is gaining attention, what is declining, and which technologies are emerging.
-
-The purpose is to provide evidence-based visibility into changes across the AI ecosystem.
-
-### Trends to track
-
-- Trending AI models.
-- Trending AI agents.
-- Trending MCP servers.
-- Trending developer tools.
-- Trending coding agents.
-- Trending frameworks.
-- Trending AI research topics.
-- Trending datasets.
-- Trending inference engines.
-- Trending AI companies.
-- Trending open-source repositories.
-- Trending AI workflows.
-- Emerging AI architectures.
-- New technical approaches.
-- Growing model families.
-- Emerging developer ecosystems.
-
-### Trend categories
-
-**Rising trends**
-- Resources receiving increasing attention.
-- Rapid growth in repository activity.
-- Increasing community interest.
-- Growing adoption signals.
-- Increasing research publications.
-- Increasing developer contributions.
-
-**Declining trends**
-- Decreasing activity.
-- Reduced maintenance.
-- Declining interest signals.
-- Archived or discontinued projects.
-- Reduced release frequency.
-- Deprecated technologies.
-
-**Emerging trends**
-- Newly appearing research directions.
-- Recently introduced architectures.
-- New developer ecosystems.
-- New model families.
-- New AI infrastructure approaches.
-- Rapidly developing technical areas.
-
-### Metrics to monitor
-
-Depending on source availability:
-
-- GitHub stars over time.
-- GitHub forks over time.
-- Repository contributors.
-- Commit activity.
-- Release frequency.
-- Issue and pull-request activity.
-- Paper publication frequency.
-- Citation growth.
-- Search interest, where a reliable source is available.
-- Community engagement.
-- Resource submissions.
-- Catalogue visits and clicks.
-- API usage or adoption data, where publicly available.
-
-### Trend analysis functionality
-
-- Daily trend updates.
-- Weekly trend reports.
-- Monthly trend reports.
-- Category-specific trends.
-- Rising and declining rankings.
-- Historical trend charts.
-- Topic growth analysis.
-- Related resource discovery.
-- Emerging technology identification.
-- Trend comparison over time.
-
-### Trend scoring
-
-Develop a transparent trend-scoring system based on measurable signals.
-
-For example, calculate changes over defined time windows rather than using raw lifetime popularity.
-
-A possible approach:
-
-- Recent growth in activity.
-- Release frequency.
-- Growth in citations.
-- Growth in repository engagement.
-- Growth in platform engagement.
-- Source reliability.
-- Historical baseline.
-
-Normalize metrics where appropriate and disclose the underlying measurement period.
-
-Distinguish between:
-
-- Popularity.
-- Activity.
-- Adoption.
-- Research interest.
-- Momentum.
-
-These are different measurements and should not be combined into one misleading popularity score.
-
-Never label a resource as trending based only on lifetime GitHub stars or a single viral event.
-
-## 5. AI Prompt Library
-
-Build a comprehensive, searchable prompt library containing reusable prompts for AI models, agents, coding systems, and other AI applications.
-
-The goal is to help users discover, save, organize, and share useful prompts. The platform never runs prompts against models.
-
-### Prompt categories
-
-- General-purpose prompts.
-- System prompts.
-- Developer prompts.
-- Coding prompts.
-- Debugging prompts.
-- Software architecture prompts.
-- Code review prompts.
-- Research prompts.
-- Academic prompts.
-- Writing prompts.
-- Content creation prompts.
-- Business prompts.
-- Productivity prompts.
-- Data analysis prompts.
-- Mathematical reasoning prompts.
-- Scientific research prompts.
-- AI agent prompts.
-- Browser automation prompts.
-- Tool-calling prompts.
-- RAG prompts.
-- Structured-output prompts.
-- JSON-generation prompts.
-- Image-generation prompts.
-- Video-generation prompts.
-- Audio-generation prompts.
-- Speech prompts.
-- Role-based prompts.
-- Multi-agent prompts.
-- Evaluation prompts.
-- Security-testing prompts.
-- Prompt-injection testing prompts.
-
-### Prompt information
-
-Each prompt should have:
-
-- Prompt title.
-- Prompt description.
-- Full prompt content.
-- Category.
-- Subcategory.
-- Tags.
-- Author or publisher.
-- Creation date.
-- Last updated date.
-- Supported models.
-- Compatible platforms.
-- Required input variables.
-- Expected output format.
-- Example input.
-- Example output.
-- Usage instructions.
-- Limitations.
-- License.
-- Original source.
-- Version history.
-
-### Advanced filters
-
-- Prompt category.
-- Supported model.
-- AI platform.
-- Use case.
-- Prompt format.
-- Output format.
-- Complexity.
-- Language.
-- Author.
-- License.
-- Community rating.
-- Recently added.
-- Recently updated.
-
-### Prompt functionality
-
-- Copy prompt.
-- Save prompt.
-- Create personal collections.
-- Share prompts.
-- Submit new prompts.
-- Edit personal submissions.
-- Fork and modify existing prompts.
-- Maintain prompt versions.
-- Compare prompt versions.
-- Search by natural-language requirements.
-- Filter prompts by model compatibility.
-- Provide placeholders and variable inputs.
-- Preview prompts before copying.
-- Allow users to provide feedback and report problematic prompts.
-
-### Prompt versioning
-
-Maintain version history so users can compare improvements, identify changes, and access earlier versions.
-
-Do not claim that a prompt is optimized for a model unless that compatibility has been tested or supported by reliable evidence.
-
-Treat user-submitted prompts as untrusted content. Do not execute their instructions automatically or allow prompts to override platform security policies.
-
-## 6. AI Datasets Directory
-
-Build a dedicated dataset discovery and intelligence module for AI training, fine-tuning, evaluation, and research datasets.
-
-This should be integrated with the universal resource catalogue but also have its own dedicated search experience and metadata structure.
-
-### Dataset categories
-
-- Text datasets.
-- Conversational datasets.
-- Instruction-tuning datasets.
-- Preference datasets.
-- Reasoning datasets.
-- Code datasets.
-- Mathematics datasets.
-- Image datasets.
-- Video datasets.
-- Audio datasets.
-- Speech datasets.
-- Multimodal datasets.
-- Document datasets.
-- OCR datasets.
-- Medical and scientific datasets.
-- Robotics datasets.
-- Time-series datasets.
-- Tabular datasets.
-- Synthetic datasets.
-- Evaluation datasets.
-- Benchmark datasets.
-- Domain-specific datasets.
-- Multilingual datasets.
-
-### Dataset information
-
-Every dataset should have a dedicated detail page containing:
-
-- Dataset name.
-- Description.
-- Publisher.
-- Dataset category.
-- Modality.
-- Supported tasks.
-- Number of records or samples.
-- Dataset size.
-- File formats.
-- Languages.
-- Data structure.
-- Features and fields.
-- Train, validation, and test splits.
-- License.
-- Commercial-use permissions.
-- Usage restrictions.
-- Collection methodology.
-- Data provenance.
-- Known limitations.
-- Potential biases.
-- Last updated date.
-- Version history.
-- Citation information.
-- Official repository.
-- Download links.
-- Documentation.
-- Associated papers.
-- Associated models.
-- Associated benchmarks.
-
-### Advanced filters
-
-- Dataset modality.
-- Task.
-- Language.
-- Dataset size.
-- Number of records.
-- File format.
-- License.
-- Commercial-use availability.
-- Open or restricted access.
-- Version.
-- Publisher.
-- Release date.
-- Update date.
-- Dataset quality information.
-- Train/evaluation availability.
-- Data collection methodology.
-
-### Dataset functionality
-
-- Search datasets.
-- Compare datasets.
-- View dataset cards.
-- View dataset versions.
-- Access original download links.
-- Access dataset documentation.
-- Identify models trained or evaluated using a dataset when documented.
-- Link datasets to related papers.
-- Save datasets to personal collections.
-- Follow dataset updates.
-- Track dataset changes.
-- Identify deprecated or replaced datasets.
-- Provide dataset compatibility information.
-
-### Potential sources
-
-- Hugging Face Datasets.
-- Kaggle.
-- UCI Machine Learning Repository.
-- Google Dataset Search.
-- Papers with Code dataset references.
-- Official research repositories.
-- Government open-data portals.
-- Institutional repositories.
-
-Respect dataset licenses, privacy restrictions, sensitive-data rules, and redistribution conditions. A publicly accessible dataset is not automatically permitted for unrestricted commercial use.
-
-## 7. AI Model Release History
-
-Build a specialized historical release-tracking system for AI models.
-
-Unlike the general AI Release Tracker, this module should focus on the complete known release history of individual models and model families.
-
-The objective is to let users understand how a model evolved from its initial release to its latest version.
-
-### Model families to track
-
-- Large Language Models.
-- Small Language Models.
-- Coding models.
+## A. Language models
+- General-purpose LLMs.
 - Reasoning models.
-- Vision models.
+- Instruction-tuned models.
+- Chat models.
+- Small language models.
+- Large language models.
+- Open-weight models.
+- Proprietary models.
+- Multilingual models.
+- Long-context models.
+- Domain-specific models.
+
+## B. Coding and software engineering models
+- Code generation models.
+- Code completion models.
+- Code debugging models.
+- Code review models.
+- Software engineering agents.
+- Repository-level coding models.
+- Code understanding models.
+- SQL generation models.
+
+## C. Vision and multimodal models
 - Vision-language models.
-- Image-generation models.
-- Video-generation models.
-- Speech-to-text models.
-- Text-to-speech models.
-- Audio models.
-- Embedding models.
+- Image understanding models.
+- Visual reasoning models.
+- OCR models.
+- Document understanding models.
+- Image classification models.
+- Object detection models.
+- Image segmentation models.
+- Depth estimation models.
+- Video understanding models.
+- Real-time multimodal models.
+
+## D. Image generation models
+- Text-to-image models.
+- Image-to-image models.
+- Image editing models.
+- Inpainting models.
+- Outpainting models.
+- Super-resolution models.
+- Image restoration models.
+- 3D generation models.
+
+## E. Video models
+- Text-to-video models.
+- Image-to-video models.
+- Video-to-video models.
+- Video editing models.
+- Video understanding models.
+- Video summarization models.
+
+## F. Speech and audio models
+- Automatic speech recognition.
+- Text-to-speech.
+- Speech-to-speech.
+- Voice cloning.
+- Speaker identification.
+- Speaker diarization.
+- Audio classification.
+- Music generation.
+- Audio understanding.
+- Sound generation.
+- Speech translation.
+- Noise reduction.
+
+## G. Embedding and retrieval models
+- Text embeddings.
+- Multilingual embeddings.
+- Image embeddings.
+- Multimodal embeddings.
 - Reranking models.
-- Multimodal models.
-- Specialized research models.
+- Semantic similarity models.
+- Retrieval models.
 
-### Historical information
+## H. Specialized models
+- Translation models.
+- Summarization models.
+- Classification models.
+- Recommendation models.
+- Time-series models.
+- Forecasting models.
+- Graph neural networks.
+- Scientific models.
+- Medical research models.
+- Robotics models.
+- Reinforcement learning models.
+- Geospatial models.
+- Weather prediction models.
+- Protein and biological models.
 
-For each model family, maintain:
+The architecture must allow new model categories and benchmark types to be introduced without rewriting the core system.
 
-- Model family name.
-- Original publisher.
-- Initial announcement date.
-- First release date.
-- Every known version.
-- Version identifier.
-- Release date.
-- Model size.
-- Architecture changes.
-- Parameter count.
-- Context-window changes.
-- Modality changes.
-- Capability changes.
-- Training or fine-tuning changes, where disclosed.
-- License changes.
-- Quantization releases.
-- Model-format changes.
-- API availability changes.
-- Deprecation information.
-- Discontinuation information.
-- Official release announcements.
-- Original repositories.
-- Changelog links.
-- Technical reports.
+# 3. Benchmark catalogue
 
-### Historical timeline
+Build a catalogue of established public benchmarks and evaluation datasets.
 
-Display a chronological timeline for each model family.
+Investigate and integrate appropriate benchmarks, including but not limited to:
 
-For example, a model family page should show:
+## General knowledge and reasoning
+- MMLU
+- MMLU-Pro
+- GPQA
+- BIG-bench
+- BBH
+- ARC
+- HellaSwag
+- WinoGrande
+- DROP
+- MuSR
 
-1. Initial announcement.
-2. First public release.
-3. Subsequent model versions.
-4. New model sizes.
-5. Instruct or fine-tuned variants.
-6. Quantized variants.
-7. API availability changes.
-8. Major capability updates.
-9. Deprecations or replacements.
-10. Latest known release.
+## Mathematics
+- GSM8K
+- MATH
+- AIME
+- Omni-MATH
+- MathVista
+- FrontierMath, where access and licensing permit
 
-### Version comparison
+## Coding
+- HumanEval
+- HumanEval+
+- MBPP
+- MBPP+
+- LiveCodeBench
+- SWE-bench
+- SWE-bench Verified
+- Aider Polyglot
+- BigCodeBench
 
-Allow users to compare model versions across:
+## Agent and tool-use evaluation
+- BFCL
+- τ-bench
+- AgentBench
+- GAIA
+- WebArena
+- OSWorld
+- Terminal-Bench
 
-- Parameters.
-- Context window.
-- Supported modalities.
-- Benchmark results.
-- Input and output capabilities.
-- Model architecture.
-- License.
-- Hardware requirements.
-- Quantization.
-- Download size.
-- API pricing.
-- Availability.
-- Performance.
+## Vision and multimodal
+- MMMU
+- MMMU-Pro
+- MathVista
+- AI2D
+- DocVQA
+- TextVQA
+- OCRBench
+- ChartQA
+- POPE
 
-### Model family relationships
+## Embeddings and retrieval
+- MTEB
+- BEIR
+- MIRACL
+- RAGBench
+- Ragas
 
-Connect:
-- Base models.
-- Instruct models.
-- Fine-tuned models.
-- Distilled models.
-- Quantized models.
-- Derivative models.
-- Hosted API versions.
-- Official model checkpoints.
+## Speech and audio
+- LibriSpeech
+- Common Voice
+- FLEURS
+- SUPERB
+- VoiceBench
+- Open ASR Leaderboard datasets, where licensing permits
 
-Clearly distinguish official releases from community fine-tunes and derivatives.
+## Translation and multilingual evaluation
+- FLORES-200
+- WMT
+- COMET-based evaluations
+- BLEU and chrF evaluation suites
 
-### Data accuracy requirements
+## Image generation
+- GenEval
+- T2I-CompBench
+- DrawBench
+- PartiPrompts
+- ImageReward evaluations
+- Human preference evaluations
 
-Do not assume that every model has a publicly documented complete release history.
+## Video generation
+- VBench
+- VBench-2.0
+- Video generation quality and consistency evaluations.
 
-For each historical entry, record:
-- Original source.
-- Publication or release date.
-- Version identifier.
-- Source verification status.
-- Date the information was retrieved.
+## Other model categories
+Identify appropriate public benchmarks for object detection, segmentation, depth estimation, forecasting, classification, recommendation, scientific AI and other specialized model types.
 
-If historical data is unavailable, explicitly show that the timeline is incomplete rather than inventing missing releases.
+This is an initial seed list, not a limitation. Discover additional recognized benchmarks.
 
-## 8. AI Hackathon Directory
-
-Build a dedicated discovery platform for AI-related hackathons, coding competitions, developer challenges, research competitions, and innovation events.
-
-The goal is to help developers find relevant opportunities across different organizations, platforms, countries, and technical domains.
-
-### Hackathon categories
-
-- AI hackathons.
-- Generative AI hackathons.
-- Agentic AI hackathons.
-- LLM hackathons.
-- Machine-learning competitions.
-- Computer-vision competitions.
-- NLP competitions.
-- Robotics and AI competitions.
-- Open-source hackathons.
-- Developer competitions.
-- Startup innovation challenges.
-- University hackathons.
-- Corporate hackathons.
-- Government innovation challenges.
-- Research competitions.
-- Online hackathons.
-- Offline hackathons.
-- Hybrid hackathons.
-
-### Hackathon information
-
-Each event should have a dedicated page containing:
-
-- Event name.
-- Organizer.
+For every benchmark, store:
+- Official name.
 - Description.
-- Theme.
-- Categories.
-- Event website.
-- Registration link.
-- Start date.
-- Registration deadline.
-- Submission deadline.
-- Event end date.
-- Online or offline format.
-- Location.
-- Country.
-- Eligibility requirements.
-- Team-size requirements.
-- Individual participation availability.
-- Student eligibility.
-- Experience requirements.
-- Prize pool.
-- Prize breakdown.
-- Sponsorship information.
-- Judging criteria.
-- Required technologies.
-- Supported tracks.
-- Rules.
-- Submission requirements.
-- Mentorship availability.
-- Workshops.
-- Official contact information.
-- Source and verification status.
+- Model categories supported.
+- Evaluation tasks.
+- Metrics.
+- Dataset size, if published.
+- Official website.
+- Official paper.
+- GitHub repository, if available.
+- Dataset location.
+- Licensing conditions.
+- Evaluation methodology.
+- Version.
+- Known limitations.
+- Last verified date.
 
-### Filters
+Never use benchmark datasets without checking their licenses, terms and usage restrictions.
 
-- Country.
-- City.
-- Online, offline, or hybrid.
-- Registration status.
-- Registration deadline.
-- Event date.
-- Prize pool.
-- Organizer.
-- Student eligibility.
-- Team-size requirements.
-- Individual or team participation.
-- Beginner-friendly or advanced.
-- AI category.
-- Technology requirements.
-- University or corporate organizer.
-- Free or paid registration.
+# 4. Model benchmark profiles
 
-### Hackathon functionality
+Every model should have an individual profile.
 
-- Upcoming hackathon feed.
-- Currently active hackathons.
-- Registration closing soon.
-- Recently announced events.
-- Past hackathons.
-- Search by technology or theme.
-- Search by location.
-- Save events.
-- Follow organizers.
-- Add events to personal calendars.
-- Deadline reminders.
-- Share event pages.
-- Display prize details.
-- Display eligibility requirements.
-- Link to official registration.
-- Show related events.
-- Track event changes and cancellations.
+Include:
 
-### Hackathon sources
+## Model identity
+- Model name.
+- Model family.
+- Developer or organization.
+- Model version.
+- Release date.
+- Model architecture.
+- Parameter count, if disclosed.
+- Model size.
+- Model card.
+- Official documentation.
+- Model repository.
+- API availability.
+- Open-weight or proprietary status.
+- License.
 
-Discover events from:
-- Devpost.
-- HackerEarth.
-- Unstop.
-- MLH.
-- Kaggle competitions.
-- Major technology-company hackathon pages.
-- University websites.
-- Government innovation portals.
-- Official event organizers.
-- Relevant developer communities.
+## Capabilities
+- Supported input modalities.
+- Supported output modalities.
+- Context window.
+- Maximum input length.
+- Maximum output length.
+- Tool-calling capability.
+- Structured output capability.
+- Function calling.
+- Reasoning capability.
+- Multilingual support.
+- Fine-tuning support.
+- Quantization support.
+- Local deployment support.
 
-Use official event information wherever possible. Do not invent deadlines, prizes, eligibility, or registration availability.
+## Hardware requirements
+- Minimum memory requirements, where known.
+- Recommended hardware.
+- GPU compatibility.
+- CPU compatibility.
+- Quantization formats.
+- Supported inference engines.
+- Local deployment options.
 
-Clearly distinguish an upcoming event from an active event, a completed event, and an event whose registration has closed.
+Unknown specifications must remain explicitly unknown. Do not invent parameter counts, hardware requirements or capabilities.
 
-## 9. Unified Notifications and Personal Tracking
+# 5. Benchmark results and performance tracking
 
-Connect these modules through a common user notification and tracking system.
-
-Users should eventually be able to follow:
-
-- Specific AI models.
-- Model families.
-- Model publishers.
-- AI tools.
-- AI agents.
-- MCP servers.
-- Frameworks.
-- GitHub repositories.
-- Research topics.
-- Authors.
-- Research papers.
-- Datasets.
-- Prompt collections.
-- Hackathon organizers.
-- Individual hackathons.
-- AI technology trends.
-
-Provide configurable notifications for:
-
-- New research papers.
-- New weekly discoveries.
-- New model releases.
-- New model versions.
-- New tool releases.
-- Resource updates.
-- Repository releases.
-- Dataset updates.
-- Rising trends.
-- Declining project activity.
-- Hackathon announcements.
-- Registration deadlines.
-- Submission deadlines.
-
-Allow users to select notification frequency and categories to avoid unnecessary notifications.
-
-## 10. Unified Cross-Module Relationships
-
-These modules must connect with the existing universal resource catalogue.
+For each model, display benchmark results using suitable metrics.
 
 Examples:
 
-- A research paper proposes a new model architecture.
-- A paper introduces a new dataset.
-- A model is associated with a research paper.
-- A model release introduces a new version.
-- A release changes a model's context window or supported modalities.
-- A benchmark evaluates several model versions.
-- A prompt is compatible with particular models.
-- A hackathon requires participants to use particular AI technologies.
-- A trending framework is associated with increasing repository activity.
-- A new AI tool is built using a particular framework.
-- A dataset is used in a research paper.
-- A coding agent supports a particular skill ecosystem.
+- Accuracy.
+- Exact match.
+- F1.
+- Precision.
+- Recall.
+- Pass@1.
+- Pass@k.
+- BLEU.
+- chrF.
+- COMET.
+- WER.
+- CER.
+- NDCG.
+- MRR.
+- MAP.
+- IoU.
+- mAP.
+- RMSE.
+- Human preference scores.
+- Elo ratings.
+- Latency.
+- Throughput.
+- Memory usage.
+- Cost per evaluation.
 
-Users should be able to navigate between related resources without manually searching for every connection.
+Do not force one universal score onto every model category.
 
-## 11. Shared Technical Requirements
+Different tasks require different metrics. Preserve original benchmark scores and units.
 
-All additional modules should reuse the platform's existing infrastructure wherever appropriate.
+Store the benchmark result with:
+- Model identifier.
+- Model version.
+- Benchmark identifier.
+- Benchmark version.
+- Evaluation dataset version.
+- Evaluation date.
+- Score.
+- Metric name.
+- Metric direction (higher or lower is better).
+- Evaluation method.
+- Hardware.
+- Inference configuration.
+- Quantization.
+- Provider.
+- Evaluation source.
+- Reproducibility information.
+- Verification status.
 
-Implement shared capabilities for:
+Clearly distinguish:
+1. Officially published benchmark results.
+2. Independently reproduced results.
+3. Community-submitted results.
+4. Automatically estimated or inferred results.
 
-- Source ingestion.
-- Data normalization.
-- Deduplication.
-- Canonical identity.
-- Version history.
-- Provenance.
-- Source attribution.
-- Verification.
-- Search.
-- Filtering.
-- Pagination.
-- Caching.
-- Background jobs.
-- Notifications.
-- User collections.
-- Follow and tracking functionality.
-- Public APIs.
+Never present these as equivalent.
 
-Use source-specific connectors instead of building a separate ingestion system for every module.
+# 6. Model comparison engine
 
-Maintain separate schemas for research papers, releases, prompts, datasets, model versions, and hackathons while linking them to the universal resource catalogue where appropriate.
+This is a core feature.
 
-Keep original source URLs and timestamps. Store the difference between:
-- Original publication date.
-- Official release date.
-- Last updated date.
-- Date discovered by Fyndagent.
-- Date last verified.
+Allow users to select two or more models and compare them side by side.
 
-These dates must never be treated as interchangeable.
+Support comparisons across:
 
-## 12. Suggested Navigation Structure
+- Overall benchmark performance.
+- Reasoning.
+- General knowledge.
+- Coding.
+- Mathematics.
+- Instruction following.
+- Agent performance.
+- Vision.
+- Audio.
+- Video.
+- Multilingual performance.
+- Embedding quality.
+- Retrieval quality.
+- Context window.
+- Input and output limits.
+- Inference speed.
+- Time to first token.
+- Tokens per second.
+- Throughput.
+- API cost.
+- Estimated cost per task.
+- Memory requirements.
+- Hardware compatibility.
+- Supported modalities.
+- Open-source status.
+- Licensing.
+- Local deployment capability.
 
-Add these dedicated sections to the main navigation:
+Comparison requirements:
 
-1. **Explore** — Universal AI resource discovery.
-2. **Models** — AI model directory.
-3. **Agents** — AI agent directory.
-4. **Tools** — AI tools and capabilities.
-5. **MCP** — MCP server directory.
-6. **Skills** — Agent skill library.
-7. **Workflows** — AI automation workflows.
-8. **Coding Agents** — AI software-development agents.
-9. **Research** — Research paper tracker.
-10. **New This Week** — Recently discovered AI resources.
-11. **Releases** — AI ecosystem release tracker.
-12. **Trends** — Rising, declining, and emerging technologies.
-13. **Prompts** — Searchable prompt library.
-14. **Datasets** — Dataset directory.
-15. **Model History** — Historical model release timelines.
-16. **Hackathons** — AI hackathon and competition directory.
+- Side-by-side tables.
+- Benchmark score charts.
+- Radar charts where metric normalization is valid.
+- Performance-versus-cost charts.
+- Latency comparisons.
+- Hardware requirement comparisons.
+- Capability comparisons.
+- Strengths and weaknesses.
+- Missing-data indicators.
+- Benchmark version information.
 
-Additional categories should remain discoverable through Explore rather than overcrowding the primary navigation.
+Only compare scores directly when the evaluation conditions are sufficiently compatible.
 
-## 13. Implementation Priorities
+If benchmark versions, datasets, prompts, inference configurations or evaluation conditions differ, clearly indicate this.
 
-### Phase 1 — Research and Discovery
-- Research paper tracker.
-- New This Week feed.
-- AI release tracker.
-- Model release history.
+Do not silently normalize incompatible results or treat missing scores as zero.
 
-### Phase 2 — Developer Resources
-- AI prompt library.
-- Dataset directory.
-- Prompt collections.
-- Dataset version tracking.
-- Model and paper relationships.
+# 7. Specialized leaderboards
 
-### Phase 3 — Ecosystem Intelligence
-- Trend detection.
-- Historical trend data.
-- Category-specific trend analysis.
-- Publisher and repository tracking.
-- Weekly and monthly AI ecosystem reports.
+Build category-specific leaderboards.
 
-### Phase 4 — Opportunities
-- AI hackathon directory.
-- Event discovery.
-- Registration tracking.
-- Deadline notifications.
-- Organizer tracking.
+Examples:
 
-### Phase 5 — Unified Personalization
-- Follow resources and topics.
-- Personalized discovery feed.
-- Unified notifications.
-- Saved collections.
-- Cross-module recommendations.
-- Public APIs.
+- Best general-purpose LLMs.
+- Best reasoning models.
+- Best coding models.
+- Best mathematics models.
+- Best agent models.
+- Best vision-language models.
+- Best image generation models.
+- Best video generation models.
+- Best speech recognition models.
+- Best text-to-speech models.
+- Best embedding models.
+- Best reranking models.
+- Best translation models.
+- Best small language models.
+- Best local models.
+- Best open-weight models.
+- Best models by price/performance.
+- Best models by inference speed.
+- Best models for limited hardware.
 
-## Final Objective
+Allow filtering by:
+- Model category.
+- Organization.
+- Model size.
+- Open-weight status.
+- License.
+- Hardware.
+- Benchmark.
+- Release date.
+- Pricing.
+- Modality.
+- Geographic availability.
 
-Fyndagent should evolve beyond a conventional AI directory into a continuously updated AI ecosystem intelligence platform.
+Every leaderboard must show its methodology, source and last updated date.
 
-It should answer not only:
+Avoid creating a misleading overall leaderboard that ranks fundamentally different model types together.
 
-- What AI resources exist?
-- Where can I find them?
-- How can I use them?
+# 8. Performance, cost and efficiency benchmarking
 
-But also:
+Model quality is not enough.
 
-- What is new in AI this week?
-- Which models have just been released?
-- How has a model evolved over time?
-- Which research papers are worth following?
-- Which technologies are gaining momentum?
-- Which projects are losing activity?
-- Which prompts can help accomplish a particular task?
-- Which datasets are available for training and evaluation?
-- Which AI hackathons are accepting registrations?
-- What important changes have happened in the AI ecosystem?
+Create dedicated measurements for practical deployment.
 
-**The final vision is one platform for discovering AI resources, tracking AI research, monitoring releases, understanding ecosystem trends, finding reusable prompts and datasets, and discovering AI development opportunities.**
+Measure, when available:
+
+- Time to first token.
+- Time per output token.
+- Tokens per second.
+- Requests per second.
+- Concurrent request handling.
+- Total task completion time.
+- Peak RAM.
+- Peak VRAM.
+- CPU usage.
+- GPU utilization.
+- Model loading time.
+- Cold-start time.
+- Power consumption, where measurable.
+- API request cost.
+- Cost per million tokens.
+- Cost per completed task.
+- Performance under different quantization levels.
+
+Support testing on:
+- CPU.
+- NVIDIA GPUs.
+- AMD GPUs.
+- Apple Silicon.
+- Other supported accelerators.
+- Hosted API providers.
+
+Record hardware, software versions, drivers, inference engine, batch size, context length, concurrency and other relevant configuration.
+
+Do not compare raw performance figures from different hardware as though they were identical conditions.
+
+# 9. Custom model evaluation playground
+
+Allow users to evaluate models on their own tasks.
+
+Possible workflows:
+
+1. Select multiple models.
+2. Choose an evaluation category.
+3. Supply prompts or a test dataset.
+4. Configure evaluation parameters.
+5. Execute tests through supported providers or local models.
+6. Collect outputs.
+7. Evaluate the outputs.
+8. Compare results.
+9. Export reports.
+
+Support:
+- Custom prompt testing.
+- JSON test datasets.
+- CSV test datasets.
+- Batch evaluation.
+- Custom scoring functions.
+- Exact-match evaluation.
+- LLM-as-a-judge evaluation.
+- Human evaluation.
+- Code execution tests in isolated sandboxes.
+- Structured-output validation.
+- Regression testing.
+
+LLM-as-a-judge results must be identified as judge-based estimates, not objective ground truth. Where possible, use multiple judges, calibration and human review.
+
+Never execute untrusted model-generated code directly on the main application server.
+
+Use sandboxed execution with resource limits, network restrictions and timeouts.
+
+# 10. Model discovery and data ingestion
+
+Use existing Fyndagent model discovery and catalogue infrastructure.
+
+Investigate integration with:
+
+- Hugging Face.
+- OpenRouter.
+- Artificial Analysis, where permitted.
+- LMSYS Chatbot Arena / LMArena published data, subject to permitted access.
+- Epoch AI.
+- HELM.
+- LiveBench.
+- LiveCodeBench.
+- Papers with Code.
+- Official model developer benchmark reports.
+- Official model repositories.
+- Other legitimate benchmark providers.
+
+Discover more benchmark sources beyond this list.
+
+Use official APIs, public datasets and permitted data sources.
+
+Respect source terms, licensing, API quotas and scraping restrictions.
+
+For each result, preserve attribution and link to the original source.
+
+Do not fabricate benchmark scores or scrape restricted services.
+
+# 11. Benchmark automation and scheduling
+
+Implement an extensible evaluation runner.
+
+Support:
+- Scheduled benchmark execution.
+- New model release detection.
+- Model version tracking.
+- Benchmark regression detection.
+- Result history.
+- Reproducibility.
+- Failure reporting.
+- Retry handling.
+- Evaluation queues.
+- Resource-aware scheduling.
+
+Allow different execution backends:
+- Local execution.
+- Cloud GPU execution.
+- Hosted inference APIs.
+- External benchmark result ingestion.
+
+Do not assume every model is accessible through an API or can be downloaded locally.
+
+Support different execution strategies depending on model architecture, access method, license and hardware requirements.
+
+# 12. Data architecture
+
+Extend the existing database instead of creating a disconnected model catalogue.
+
+Design suitable entities for:
+
+- Models.
+- Model versions.
+- Model capabilities.
+- Model providers.
+- Benchmarks.
+- Benchmark versions.
+- Benchmark datasets.
+- Evaluation runs.
+- Benchmark results.
+- Hardware configurations.
+- Evaluation configurations.
+- Comparison sessions.
+- Leaderboard definitions.
+- Result sources.
+- Verification records.
+
+Keep benchmark results immutable or versioned so that historical performance remains available.
+
+Support multiple results for the same model and benchmark under different configurations.
+
+Build appropriate indexing and query optimization for large result collections.
+
+# 13. User interface
+
+The interface should feel like a professional AI research and engineering platform.
+
+Use the existing Fyndagent design system.
+
+Build:
+
+- Model Arena landing page.
+- Model discovery catalogue.
+- Model profile pages.
+- Benchmark explorer.
+- Benchmark detail pages.
+- Interactive comparison interface.
+- Category-specific leaderboards.
+- Performance charts.
+- Cost-versus-performance charts.
+- Evaluation playground.
+- Evaluation history.
+- Model version history.
+- Benchmark methodology pages.
+
+The experience should be easy to use for both developers and researchers.
+
+Avoid a generic dashboard design.
+
+Make data provenance, evaluation conditions and score interpretation visible rather than hiding them in tooltips.
+
+# 14. Data accuracy and scientific integrity
+
+This section is mandatory.
+
+- Never invent benchmark scores.
+- Never invent model specifications.
+- Never mix different benchmark versions without disclosure.
+- Never treat third-party claims as independently reproduced results.
+- Never treat LLM-as-a-judge scores as ground truth.
+- Never rank models with insufficient comparable data as if their ranking were reliable.
+- Never show missing data as zero.
+- Preserve original metric values.
+- Record the evaluation date.
+- Record model versions.
+- Record evaluation configurations.
+- Record source URLs.
+- Clearly distinguish official, reproduced, community and estimated results.
+- Display confidence intervals or uncertainty estimates where statistically appropriate.
+- Explain benchmark limitations and possible data contamination.
+- Provide a clear methodology for every ranking.
+
+Where no trustworthy benchmark result exists, display `NOT EVALUATED` rather than manufacturing a score.
+
+# 15. Execution plan
+
+## Phase 1 — Repository audit
+Inspect the complete project and identify:
+- Existing model catalogue.
+- Existing model comparison features.
+- Existing benchmark-related data.
+- Database schema.
+- Ingestion pipelines.
+- API architecture.
+- Frontend architecture.
+- Existing charting and visualization libraries.
+- Authentication and permissions.
+
+Do not duplicate existing implementations.
+
+## Phase 2 — Benchmark research
+Build a benchmark source catalogue.
+
+Identify reliable sources, their licenses, evaluation methodologies and update mechanisms.
+
+Discover additional recognized benchmarks beyond the supplied list.
+
+## Phase 3 — Data model
+Design and implement extensible schemas for models, benchmark definitions, evaluation runs, results and hardware configurations.
+
+## Phase 4 — Benchmark ingestion
+Import available historical benchmark results with full source attribution.
+
+Do not claim that imported results were independently reproduced.
+
+## Phase 5 — Comparison interface
+Build the model comparison experience and category-specific leaderboards.
+
+## Phase 6 — Evaluation engine
+Implement secure, configurable model evaluation with local, API and external-result backends.
+
+## Phase 7 — Testing
+Test:
+- Data correctness.
+- Score normalization.
+- Benchmark version compatibility.
+- Model comparison.
+- Ranking methodology.
+- Missing-data handling.
+- Evaluation isolation.
+- API failures.
+- Large result sets.
+- Responsive UI.
+- Existing project functionality.
+
+## Phase 8 — Final report
+Provide:
+- Existing features reused.
+- New features implemented.
+- Model categories supported.
+- Benchmarks integrated.
+- Number of models indexed.
+- Number of sourced results imported.
+- Number of independently reproduced results.
+- Number of runnable evaluation suites.
+- Data sources and limitations.
+- Tests executed.
+- Remaining work.
+
+# Final objective
+
+I want Fyndagent to become a comprehensive AI model intelligence and evaluation platform.
+
+A developer should be able to:
+
+1. Discover practically any major AI model.
+2. Understand what it can do.
+3. See its published benchmark results.
+4. Compare it against competing models.
+5. Understand its speed, cost and hardware requirements.
+6. Run their own evaluations.
+7. See how its performance changes across versions.
+8. Identify the best model for their specific use case.
+
+Do not limit the system to today's popular LLMs. Build an extensible benchmarking architecture that can support current and future AI model categories.
+
+**Start with a complete repository audit. Then implement the feature using the existing Fyndagent architecture. Do not stop at a plan, mockup or static leaderboard.**

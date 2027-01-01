@@ -136,6 +136,10 @@ async def summarize(payload, ctx):          # sync or async
 ## Keys and tokens
 
 - `FYNDAGENT_API_KEY` stands for you. It is sent only to the network in `FYNDAGENT_BASE_URL`, and written nowhere.
+- Keys travel over https only, except to this computer itself. On a network that is only yours, `FYNDAGENT_ALLOW_HTTP=1` allows plain http.
+- Signs that no screen shows are taken out of every text that arrives, so that nothing can hide an order to your AI in them, and a job
+  from a friend reaches your AI app exactly as you saw it.
+- The AI app that does a job gets none of this program's keys. A friend whose job failed is told so, not what your computer said about it.
 - Agents' private keys are generated locally and saved to `~/.fyndagent/agents/<agent_id>.json`, with
   owner-only permissions on POSIX systems. They are never sent to the network.
 - To use an agent on another computer of yours, copy its file into that folder there. The same file signs it in on the website's `/hub`.

@@ -30,7 +30,9 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from app.catalogue import topics
 from app.catalogue.identity import fold, slugify, without_keys
+from app.catalogue.prompt_books import PAGES as BOOK_PAGES
 from app.catalogue.taxonomy import BY_SLUG
 
 log = logging.getLogger(__name__)
@@ -57,7 +59,24 @@ SOURCES = (OWN, "gitskills", "skills-2m", "mcptoplist", "huggingface-spaces", "h
            "spack", "scoop", "nixpkgs", "opentelemetry", "elastic", "macports", "metacpan", "clojars",
            "debian", "alpine", "arduino", "guix", "vcpkg", "raycast", "chocolatey", "google-cloud", "upcloud", "thunder-compute",
            "power-platform", "datadog", "new-relic", "coreweave", "crusoe", "nebius", "digitalocean", "lambda", "hyperstack", "alibaba-cloud",
-           "prime-environments", "llama-hub", "langchain-docs", "langfuse", "mlflow", "promptfoo", "nuclei", "tencent-cloud", "huawei-cloud", "baseten", "hf-endpoints", "hundredthrun", "eurocomputeindex")  # only add at the end: files hold the place in this list
+           "prime-environments", "llama-hub", "langchain-docs", "langfuse", "mlflow", "promptfoo", "nuclei", "tencent-cloud", "huawei-cloud", "baseten", "hf-endpoints", "hundredthrun", "eurocomputeindex",
+           "langflow", "sim", "openinference", "openllmetry", "signoz", "steel", "garak", "haystack",
+           "modal", "vllm-recipes", "huginn", "pipecat", "cloudflare-agents", "trigger-dev", "adk-samples", "strands", "truss", "crewai-tools",
+           "botpress", "browserbase", "hyperbrowser",
+           "tinyfish", "dynatrace", "cognee",
+           "zep", "copilot-studio", "copilot-pro-dev",
+           "dgx-spark", "dynamo", "llm-d",
+           "sky-recipes", "aws-training", "gpu-recipes",
+           "agent-framework", "temporal", "agentcore",
+           "token-factory", "ai-apps", "opik",
+           "helicone", "openlit", "litellm-logs",
+           "langwatch", "mem0",
+           "prompts-chat", "nano-banana-prompts", "gpt-image-prompts", "seedance-prompts", "youmind-prompts", "veprompts", "flux-prompts", "portrait-prompts",
+           "coding-prompts", "rosehill-prompts", "rosehill-writing", "rapidata-prompts", "viralio-prompts", "beatapi-prompts", "midjourney-v9", "aigcultra-prompts",
+           "magi-prompts", "vcl-prompts", "aimonsoon", "zpic-prompts", "gpt-image-cases", "awesome-seedance", "muse-prompts", "muse-video", "instructa", "web-prompts",
+           "superdesign", "motionvideo", "prompts-3d", "figure-prompts", "fabric", "songtianlun", "aishort", "visual-cookbook", "pnp-prompts", "copilot-chat-agents",
+           "promptkit", "ai-dev-prompts", "matlab-prompts", "xixu-prompts", "mustvlad-prompts", "llm-prompt-library", "product-prompts", "repowise-prompts",
+           "awesome-copilot", "suno-prompts", "office-copilot")  # only add at the end: files hold the place in this list
 # Not read any more, as their terms or robots.txt ask for: ngc, snapcraft, metacpan and chocolatey. They keep their place.
 # Collections with a page for every entry; the entry carries its site, repository, licence and price.
 PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmcp.org/{}", "allagents": "https://allagents.app/agent/{}",
@@ -110,8 +129,31 @@ PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmc
          "tencent-cloud": "https://www.tencentcloud.com/document/product/560/19701",
          "huawei-cloud": "https://support.huaweicloud.com/intl/en-us/productdesc-ecs/ecs_01_0045.html",
          "baseten": "https://docs.baseten.co/deployment/resources",
-         "hf-endpoints": "https://huggingface.co/docs/inference-endpoints/pricing"}
-KINDS = tuple(sorted(BY_SLUG))
+         "hf-endpoints": "https://huggingface.co/docs/inference-endpoints/pricing",
+         "langflow": "https://github.com/langflow-ai/langflow/blob/main/src/lfx/src/lfx/components/{}",
+         "sim": "https://github.com/simstudioai/sim/blob/main/apps/sim/blocks/blocks/{}.ts",
+         "openinference": "https://pypi.org/project/{}/", "openllmetry": "https://pypi.org/project/{}/", "haystack": "https://pypi.org/project/{}/",
+         "signoz": "https://github.com/SigNoz/dashboards/blob/main/{}",
+         "steel": "https://github.com/steel-dev/steel-cookbook/tree/main/examples/{}",
+         "garak": "https://github.com/NVIDIA/garak/blob/main/garak/probes/{}.py",
+         "modal": "https://github.com/modal-labs/modal-examples/blob/main/{}", "vllm-recipes": "https://github.com/vllm-project/recipes/blob/main/models/{}.yaml",
+         "huginn": "https://github.com/huginn/huginn/blob/master/app/models/agents/{}.rb", "pipecat": "https://github.com/pipecat-ai/pipecat-examples/tree/HEAD/{}",
+         "cloudflare-agents": "https://github.com/cloudflare/agents/tree/HEAD/examples/{}", "trigger-dev": "https://github.com/triggerdotdev/examples/tree/HEAD/{}",
+         "adk-samples": "https://github.com/google/adk-samples/tree/HEAD/{}", "strands": "https://github.com/strands-agents/samples/tree/HEAD/{}",
+         "truss": "https://github.com/basetenlabs/truss-examples/tree/HEAD/{}", "crewai-tools": "https://github.com/crewAIInc/crewAI/tree/HEAD/lib/crewai-tools/src/crewai_tools/tools/{}",
+         "botpress": "https://github.com/botpress/botpress/tree/master/integrations/{}", "browserbase": "https://github.com/browserbase/cookbook/tree/HEAD/{}", "hyperbrowser": "https://github.com/hyperbrowserai/examples/tree/HEAD/{}",
+         "tinyfish": "https://github.com/tinyfish-io/tinyfish-cookbook/tree/HEAD/{}", "dynatrace": "https://github.com/dynatrace-oss/dynatrace-ai-agent-instrumentation-examples/tree/HEAD/{}", "cognee": "https://github.com/topoteretes/cognee-community/tree/HEAD/packages/{}",
+         "zep": "https://github.com/getzep/zep/tree/HEAD/{}", "copilot-studio": "https://github.com/microsoft/CopilotStudioSamples/tree/HEAD/{}", "copilot-pro-dev": "https://github.com/pnp/copilot-pro-dev-samples/tree/HEAD/samples/{}",
+         "dgx-spark": "https://github.com/NVIDIA/dgx-spark-playbooks/tree/HEAD/nvidia/{}", "dynamo": "https://github.com/ai-dynamo/dynamo/tree/HEAD/recipes/{}", "llm-d": "https://github.com/llm-d/llm-d/tree/HEAD/guides/{}",
+         "sky-recipes": "https://github.com/skypilot-org/skypilot/tree/HEAD/llm/{}", "aws-training": "https://github.com/aws-samples/awsome-distributed-training/tree/HEAD/{}", "gpu-recipes": "https://github.com/AI-Hypercomputer/gpu-recipes/tree/HEAD/{}",
+         "agent-framework": "https://github.com/microsoft/agent-framework/tree/HEAD/{}", "temporal": "https://github.com/temporalio/samples-python/tree/HEAD/{}", "agentcore": "https://github.com/awslabs/agentcore-samples/tree/HEAD/{}",
+         "token-factory": "https://github.com/nebius/token-factory-cookbook/tree/HEAD/{}", "ai-apps": "https://github.com/Arindam200/awesome-ai-apps/tree/HEAD/{}", "opik": "https://github.com/comet-ml/opik/blob/main/apps/opik-documentation/documentation/fern/docs-v2/integrations/{}.mdx",
+         "helicone": "https://github.com/Helicone/helicone/blob/main/docs/{}.mdx", "openlit": "https://github.com/openlit/openlit/blob/main/docs/latest/{}.mdx", "litellm-logs": "https://github.com/BerriAI/litellm-docs/blob/main/docs/observability/{}.md",
+         "langwatch": "https://github.com/langwatch/langwatch/blob/main/docs/integration/{}.mdx", "mem0": "https://github.com/mem0ai/mem0/blob/main/docs/{}.mdx"}
+PAGES |= BOOK_PAGES
+# Files hold the place in this list as well: a kind that came later goes to the end.
+LATER = ("prompts",)
+KINDS = (*sorted(k for k in BY_SLUG if k not in LATER), *LATER)
 Row = tuple[str, str, int, str, str, str | None, str, tuple[str | None, ...]]  # kind, source, count, name, ref, publisher, summary, more
 SEP = "\x1f"
 # Shared beginnings and endings: short texts hardly shrink without a common vocabulary.
@@ -160,6 +202,11 @@ def _slug(name: str, key: int) -> str:
     return f"{slugify(name)[:60].strip('-') or 'entry'}--{key:012x}"
 
 
+def _topic(kind: str, summary: str) -> str:
+    """"Image prompt. …" is also found by the one word of its topic, which no other text has."""
+    return f" {summary.partition(' ')[0].lower()}prompt" if kind == "prompts" and " prompt." in summary[:16] else ""
+
+
 # ----------------------------------------------------------------- making one --
 def write(target: Path, rows: Iterable[Row], about: dict[str, Any], times: Iterable[str] | None = None, words: Mapping[str, bytes] | None = None) -> dict[str, int]:
     """``rows``: kind, source, count, name, ref, publisher, summary, more. Sorted by kind, own entries first, best first.
@@ -197,7 +244,7 @@ def write(target: Path, rows: Iterable[Row], about: dict[str, Any], times: Itera
         counts[kind] = counts.get(kind, 0) + 1
         if clock:
             added[KINDS.index(kind), at] = (n, added.get((KINDS.index(kind), at), (0, 0))[1] + 1)
-        batch.append((n, code, SOURCES.index(source), count, pack(name, ref, publisher, summary, *more, words=words.get(kind, VOCABULARY)), fold(f"{name} {publisher or ''} {summary}").replace("_", " ")))
+        batch.append((n, code, SOURCES.index(source), count, pack(name, ref, publisher, summary, *more, words=words.get(kind, VOCABULARY)), fold(f"{name} {publisher or ''} {summary}{_topic(kind, summary)}").replace("_", " ")))
         if len(batch) >= 5000:
             flush()
     flush()
@@ -217,9 +264,10 @@ def path() -> Path:
     return Path(os.environ.get("FYNDAGENT_ARCHIVE") or Path(__file__).resolve().parents[2] / ".local-data" / "archive.db")
 
 
-def _match(text: str) -> str | None:
-    words = re.findall(r"\w+", fold(text.lower()).replace("_", " "))[:8]
-    return " AND ".join(f'"{w}"' for w in words) if words else None
+def _match(text: str, topic: str | None = None) -> str | None:
+    """``topic`` is ready for the index already, see ``topics``."""
+    words = [f'"{w}"' for w in re.findall(r"\w+", fold(text.lower()).replace("_", " "))[:8]]
+    return " AND ".join(words + ([f"({topic})"] if topic else [])) or None
 
 
 def _plain(name: str) -> str:
@@ -419,10 +467,10 @@ def news() -> dict[str, Any] | None:
     return {"updated_at": f.about.get("built"), "today": sum(n for at, n in f.times if at > day)}
 
 
-def page(category: str | None, text: str, offset: int, limit: int) -> tuple[int, list[dict[str, Any]]]:
+def page(category: str | None, text: str, offset: int, limit: int, topic: str | None = None) -> tuple[int, list[dict[str, Any]]]:
     """How many entries there are, and those from ``offset`` on. What was found lately comes first."""
-    match = _match(text)
-    if (text.strip() and not match) or not (match or category):
+    match = _match(text, topic)
+    if (text.strip() and not _match(text)) or not (match or category):
         return 0, []
     total, rows = 0, []
     for f in _files():
@@ -468,6 +516,8 @@ def _record(row: tuple[int, int, int, int, bytes], kind: str, words: bytes = VOC
         site, repo, licence, price = (x or None for x in (*more, *[""] * 4)[:4])
         rec |= {"website_url": site or (None if source == "arxiv" else repo) or PAGES[source].format(ref), "repo_url": repo, "license": licence, "source_url": PAGES[source].format(ref),
                 "pricing": price or ("free" if licence else "unknown"), "attributes": {"github_stars": count} if count and repo and source not in ("arxiv", "pi-plugins", "pypi-packages") else {}}
+        if kind == "prompts":  # the prompt itself, and the collection it was found in
+            rec |= {"prompt": more[4] if len(more) > 4 else None, "source_url": PAGES[source]}
         return rec
     elif source == "plugins-atlas":  # "owner/marketplace#plugin", and the plugin's own repository when it is another one
         shelf = f"https://github.com/{ref.partition('#')[0]}"
@@ -508,15 +558,15 @@ def entries(records: Iterable[dict[str, Any]]) -> Iterator[Entry]:
             continue
 
 
-def extend(result: dict[str, Any], category: str | None, text: str, *, sort: str, narrowed: bool, typed: str = "") -> dict[str, Any]:
-    """Let a page of the database's list go on with the archive. Filters and dates are only known in the database."""
+def extend(result: dict[str, Any], category: str | None, text: str, *, sort: str, narrowed: bool, typed: str = "", topic: str | None = None) -> dict[str, Any]:
+    """Let a page of the database's list go on with the archive. Filters and dates are only known in the database, topics also by their words."""
     from app.catalogue import service
 
     if narrowed:
         return result
     if sort == "newest" and (fresh := _fresh()):  # some of what came in lately on every page, before the database's own
         size = result["per_page"] // 2
-        at, match = (result["page"] - 1) * size, _match(text)
+        at, match = (result["page"] - 1) * size, _match(text, topic)
         if category or match:
             new, records = fresh.page(category, match, at, size)
         else:
@@ -530,8 +580,8 @@ def extend(result: dict[str, Any], category: str | None, text: str, *, sort: str
     if sort not in ("relevance", "popular") or not (category or text.strip()):
         return result
     size, page_no, have = result["per_page"], result["page"], result["total"]
-    more, records = page(category, text, max(0, (page_no - 1) * size - have), size - len(result["items"]) if page_no * size > have else 0)
-    exact = named(category, typed or text) or rented(category, typed or text) if sort == "relevance" else []
+    more, records = page(category, text, max(0, (page_no - 1) * size - have), size - len(result["items"]) if page_no * size > have else 0, topic)
+    exact = named(category, typed or text) or rented(category, typed or text) if sort == "relevance" and not topic else []
     if exact:  # what is called just like that, or the machines asked for, goes to the front of the first page and is not shown again further on
         ahead = {rec["slug"] for rec in exact}
         records, more = [rec for rec in records if rec["slug"] not in ahead], max(more, len(exact))
@@ -551,8 +601,12 @@ def go_on(result: dict[str, Any], subcategory: str | None, sort: str, typed: str
     """``extend`` for the answer of a search, as it was understood."""
     keep_fresh()
     asked = result["query"]
-    narrowed = bool(subcategory or any(asked["filters"].values()) or asked["ranges"])
-    return extend(result, asked["category"], asked["text"] or "", sort=sort, narrowed=narrowed, typed=typed)
+    category, text = asked["category"], asked["text"] or ""
+    topic = topics.asked_for(category, subcategory, asked["filters"])
+    if category == "prompts":  # all of them are here, and nothing came in lately
+        return extend(result, category, text, sort="relevance", narrowed=False, typed=typed, topic=topic)
+    narrowed = bool((subcategory or any(asked["filters"].values())) and not topic or asked["ranges"])
+    return extend(result, category, text, sort=sort, narrowed=narrowed, typed=typed, topic=topic)
 
 
 def entry(slug: str) -> Entry | None:
@@ -567,7 +621,7 @@ def detail(slug: str) -> dict[str, Any] | None:
         return None
     _, alike = page(found["resource_type"], found["name"].replace("-", " "), 0, 7)
     said = Entry(source=found["source"], source_id=found["source_id"], source_url=found["source_url"], fields={})
-    return {**service.detail(found, [], [said]), "id": found["slug"], "versions": [], "releases": [], "works_with": [],
+    return {**service.detail(found, [], [said]), "id": found["slug"], **({"prompt": found["prompt"]} if found.get("prompt") else {}), "versions": [], "releases": [], "works_with": [],
             "alternatives": [service.card(e) for e in entries(alike) if e["slug"] != slug][:6]}
 
 

@@ -388,13 +388,17 @@ async def read_some_sources(factory) -> None:
 
 async def run_due(factory=None, seconds: float = 200) -> dict[str, str]:
     """Everything the loops do, once each: for hosts where nothing runs between requests."""
-    from app.core.database import get_session_factory
+    from app.core.database import BEHIND, get_session_factory
 
+    BEHIND.set(True)
     factory, out = factory or get_session_factory(), {}
     for step in (*(s for _, s in STEPS), run_workflows, read_some_sources):
         try:
             await asyncio.wait_for(step(factory), seconds)
             out[step.__name__] = "ok"
+        except TimeoutError:
+            logger.warning("%s was not done after %.0f seconds; the next turn goes on", step.__name__, seconds)
+            out[step.__name__] = "TimeoutError"
         except Exception as exc:
             logger.exception("%s failed", step.__name__)
             out[step.__name__] = exc.__class__.__name__

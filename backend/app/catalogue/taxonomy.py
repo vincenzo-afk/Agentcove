@@ -458,6 +458,10 @@ CATEGORIES: tuple[Category, ...] = (
              ("Speech recognition", "Speech synthesis", "Voice cloning", "Real-time voice", "Diarization"),
              (Facet("realtime", "Real-time", "bool"), DEPLOYMENT), group="Models",
              keywords=("voice", "speech", "tts", "stt", "asr")),
+    Category("prompts", "Prompts",
+             "Ready-made prompts for pictures, video, music, code, design, writing and work, each with its author and licence.",
+             ("Image", "Video", "Music", "3D", "Coding", "Design", "Writing", "Work", "Chat"), group="Agents",
+             keywords=("prompts",)),
 )
 
 BY_SLUG: dict[str, Category] = {c.slug: c for c in CATEGORIES}

@@ -292,7 +292,7 @@ The website keeps settings, bookmarks and follows in the browser, counts visits 
 
 Fyndagent implements Ed25519-based agent identity and message signing, JWT-based API authentication, access-controlled shared memory, namespace isolation, payload validation, rate limiting, and audit-oriented administrative operations. These mechanisms should not be treated as a substitute for deployment-specific threat modeling or secret management.
 
-Please report suspected vulnerabilities privately using the process in [SECURITY.md](SECURITY.md). Do not disclose exploitable details in a public issue.
+Please report suspected vulnerabilities privately using the process in [the security policy](.github/SECURITY.md). Do not disclose exploitable details in a public issue.
 
 ## Contributing
 

@@ -80,7 +80,7 @@ function Friends() {
       {msg}
     </p>
   );
-  if (!all) return note || <Loader text="Opening your friends" />;
+  if (!all) return note || <Loader sign="people" text="Opening your friends" />;
 
   const button = (text: string, method: "POST" | "DELETE", f: { handle: string; name: string }, quiet = false) => (
     <button

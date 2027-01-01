@@ -44,6 +44,7 @@ Read here, each named with its listings and in docs/CATALOGUE.md:
   AwesomeCUA (MIT), by TIGER-Lab   projects where an AI uses a browser or a computer, found by their scans and sorted by us
   bestneoclouds, Kingy, hundredthrun, European Compute Index (CC BY 4.0)  which cloud rents out which GPU
   DataCite (CC0)                   research software about AI that Zenodo and others keep
+  prompts.jsonl.gz                 prompts of the collections in app/catalogue/prompt_books.py, read by gather_prompts.py
 """
 
 from __future__ import annotations
@@ -67,7 +68,7 @@ from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Iterator
 from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
-from functools import lru_cache
+from functools import lru_cache, partial
 from http.client import HTTPException
 from pathlib import Path
 
@@ -78,6 +79,7 @@ from app.catalogue import archive, ecosystem, shelving  # noqa: E402
 from app.catalogue.archive import tidy  # noqa: E402
 from app.catalogue.live_addons import stem  # noqa: E402
 from app.catalogue.live_registries import image_belongs  # noqa: E402
+from app.catalogue.prompt_books import BOOKS  # noqa: E402
 from app.intel import market  # noqa: E402
 
 HUB = "hf://datasets/cfahlgren1/hub-stats/"
@@ -188,7 +190,14 @@ LISTS = {"awesome-dsh-plugin/awesome-dsh-plugin": "plugins", "kyrolabs/awesome-a
          "Amz34/awesome-agent-infrastructure": "", "Epistates/awesome-mcp-devtools": "", "one2nc/awesome-inference-engineering": "",  # MIT
          "taskade/awesome-vibe-coding": "",  # CC BY 4.0
          "enguard-ai/awesome-ai-guardrails": "security", "goabiaryan/awesome-observability": "observability", "meirwah/awesome-workflow-engines": "",
-         "akuity/awesome-argo": "", "leenkcool/Blue-Whale-Harness": ""}  # Apache-2.0
+         "akuity/awesome-argo": "", "leenkcool/Blue-Whale-Harness": "",  # Apache-2.0
+         "Wellux/awesome-agent-memory": "memory", "Wellux/awesome-mcp-connectors": "", "tornikebolokadze1-cyber/awesome-ai-pulse-georgia": "",
+         "bradlishman/awesome-inference-engines": "local-inference", "shinpr/awesome-codex-workflows": "", "ithiria894/awesome-claude-code-workflows": "",
+         "chaosync-org/awesome-ai-agent-testing": "evaluation", "lucianosb/awesome-comfyui": "low-code", "KennethanCeyer/awesome-llmops": "",
+         "h4ckf0r0day/awesome-ai-web-scraping": "browsers", "rust-unofficial/awesome-rust": "", "jaywcjlove/awesome-mac": "",  # CC0-1.0
+         "isekOS/awesome-a2a-agents": "", "sickn33/agentic-awesome-skills": "", "academic/awesome-datascience": "", "avelino/awesome-go": "", "fffaraz/awesome-cpp": "",
+         "nik-kale/awesome-autonomous-ops": "", "yh-yao/awesome-edge-ai-agents": "", "bloo-mind/awesome-multi-agent-systems": "",  # MIT
+         "nndeploy/awesome-ai-workflow": ""}  # Apache-2.0
 ATLAS = RAW + "erson/orchestration-atlas/HEAD/data/projects.csv"  # MIT
 DATACITE = "https://api.datacite.org/dois"
 DATACITE_ABOUT = ('titles.title:(llm OR llms OR "ai agent" OR "ai agents" OR "machine learning" OR "deep learning" OR "neural network" OR "neural networks" OR rag OR gpu OR chatbot OR "language model" OR "language models") '
@@ -1907,12 +1916,15 @@ def _front(text: str) -> dict:
     return x if isinstance(x, dict) else {}
 
 
+TO_AN_AI = re.compile(r"(?i)\bif you('re| are) an? (ai|llm|agent|coding agent|assistant)\b|\b(read and follow|ignore (all|any|previous|prior))\b")  # orders to whoever reads, which an AI must not get from us
+
+
 def _first(text: str) -> str:
     """The first sentences of a page in Markdown that are more than a heading or a link."""
     for part in re.split(r"\n\s*\n", re.sub(r"(?s)^---.*?\n---|```.*?```|<!--.*?-->", "", text)):
         plain = re.sub(r"\s+", " ", re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", part)).strip()
         plain = re.sub(r"^(Abstract|Description|Overview)\s*:?\s*", "", re.sub(r"[`*_>]", "", plain))
-        if len(plain) >= 60 and not re.match(r"#|\||!|<|- |Title\b|Homepage\b|Paper\b|https?:|@|import ", plain):
+        if len(plain) >= 60 and not TO_AN_AI.search(plain) and not re.match(r"#|\d+\. |From the |In case it |If published|This (folder|directory) contains|Run the |Install |Before you |Make sure |\||!|<|- |Title\b|Homepage\b|Paper\b|https?:|@|import |To (authenticate|run|install|get started|successfully)|The result will|Note\b|Recommended workflow|By default|Follow ", plain):
             return plain
     return ""
 
@@ -1966,14 +1978,26 @@ def _langchain() -> Iterator[dict]:
                    "site": f"https://docs.langchain.com/oss/python/integrations/{part}/{page}", "rank": 4}
 
 
-def _handbook(repo: str, branch: str, folder: str, wanted: str, by: str, licence: str, where: str) -> Iterator[dict]:
-    """The pages of a handbook about what a program that watches AI can watch."""
+def _handbook(repo: str, branch: str, folder: str, wanted: str, by: str, licence: str, where: str, kind: str = "observability", end: str = "") -> Iterator[dict]:
+    """The pages of a handbook about what a program works with, mostly one that watches AI."""
+    seen: set[str] = set()
     for path, text in _tree(repo, folder, wanted, branch):
         x, page = _front(text), re.sub(r"\.mdx?$", "", path)
         about = str(x.get("description") or "") or _first(text)
         if x.get("title") and len(about) >= 25:
             name = re.sub(r"^(Tracing|Trace the|Trace|Observability (and \w+ )?for|Monitor|Instrument) |[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D]", "", str(x["title"])).strip()
-            yield {"id": page, "name": name if by.lower() in name.lower() else f"{name} with {by}", "about": about, "kind": "observability", "by": by, "licence": licence, "site": f"{where}/{page}", "rank": 4}
+            name = re.sub(r"(?i) (using OpenTelemetry|integration|instrumentation)$", "", name) if end else name
+            name = name if by.lower() in name.lower() else f"{name} with {by}"
+            if end and name.lower() in seen:  # the same for another programming language
+                continue
+            seen.add(name.lower())
+            yield {"id": page, "name": name, "about": about, "kind": kind, "by": by, "licence": licence, "site": f"{where}/{page}{end and path[len(page):]}", "rank": 4}
+
+
+def _handbooks(shop: str) -> Iterator[dict]:
+    """Those whose pages are linked on GitHub."""
+    repo, branch, folder, wanted, by, licence, kind = HANDBOOKS[shop]
+    yield from _handbook(repo, branch, folder, wanted, by, licence, f"https://github.com/{repo}/blob/{branch}/{folder}", kind, "file")
 
 
 def _langfuse() -> Iterator[dict]:
@@ -2008,6 +2032,204 @@ def _nuclei() -> Iterator[dict]:
                    "site": f"https://github.com/projectdiscovery/nuclei-templates/blob/main/http/{path}", "rank": 3}
 
 
+def _langflow() -> Iterator[dict]:
+    """The blocks of the visual builder Langflow (MIT). Those it calls old are left out."""
+    for path, text in _tree("langflow-ai/langflow", "src/lfx/src/lfx/components", r"(?:[^/]+/)+(?!_)[^/]+\.py"):
+        for part in re.split(r"(?m)^class ", text)[1:]:
+            name = re.search(r"(?m)^    display_name(?:: str)? = \(?\s*f?[\"'](.+?)[\"']\)?$", part)
+            about = re.search(r"(?m)^    description(?:: str)? = \(?\s*([\"'].*[\"'](?:[ \t]*\n\s*[\"'].*[\"'])*)\s*\)?$", part)
+            said = "".join(re.findall(r"[\"'](.*?)[\"']\s*(?:\n|$)", about[1])) if about else ""
+            if name and len(said) >= 25 and not re.search(r"(?m)^    legacy(?:: bool)? = True", part):
+                yield {"id": f"{path}#{part.split('(')[0].split(':')[0]}", "name": f"{name[1]} for Langflow", "about": said, "kind": "low-code", "by": "Langflow", "licence": "MIT",
+                       "site": f"https://github.com/langflow-ai/langflow/blob/main/src/lfx/src/lfx/components/{path}", "rank": 4}
+
+
+def _sim() -> Iterator[dict]:
+    """What the visual agent builder Sim can connect to (Apache 2.0)."""
+    for path, text in _tree("simstudioai/sim", "apps/sim/blocks/blocks", r"[^/.]+\.ts"):
+        said = re.findall(r"(?m)^  (name|description|longDescription|docsLink):\s*(?:'((?:[^'\\]|\\.)*)'|\"((?:[^\"\\]|\\.)*)\")", text)
+        x: dict[str, str] = {}
+        for key, one, two in said:
+            x.setdefault(key, re.sub(r"\\(.)", r"\1", one or two))
+        about, page = x.get("longDescription") or x.get("description") or "", path.removesuffix(".ts")
+        if x.get("name") and len(about) >= 25:
+            yield {"id": page, "name": f"{re.sub(r' \((Legacy|v[0-9]+)\)$', '', x['name'])} for Sim", "about": about, "kind": "low-code", "by": "Sim", "licence": "Apache-2.0", "rank": 4,
+                   "site": x["docsLink"] if x.get("docsLink", "").startswith("https://docs.sim.ai/") else f"https://github.com/simstudioai/sim/blob/main/apps/sim/blocks/blocks/{path}"}
+
+
+def _watchers(repo: str, folder: str, prefix: str, by: str) -> Iterator[dict]:
+    """Packages that record what an AI library does (Apache 2.0). Their own texts only repeat the name."""
+    import tomllib
+
+    for _, text in _tree(repo, folder, rf"{prefix}[^/]+/pyproject\.toml"):
+        try:
+            x = tomllib.loads(text)
+            name = (x.get("project") or x["tool"]["poetry"])["name"]
+        except (tomllib.TOMLDecodeError, KeyError):
+            continue
+        what = name.removeprefix(prefix).replace("-", " ")
+        yield {"id": name, "name": name, "about": f"Records what programs built with {what} do, step by step, as OpenTelemetry traces. A Python package of {by}.", "kind": "observability", "by": by,
+               "licence": "Apache-2.0", "site": f"https://pypi.org/project/{name}/", "rank": 4}
+
+
+def _openinference() -> Iterator[dict]:
+    yield from _watchers("Arize-ai/openinference", "python/instrumentation", "openinference-instrumentation-", "OpenInference")
+
+
+def _openllmetry() -> Iterator[dict]:
+    yield from _watchers("traceloop/openllmetry", "packages", "opentelemetry-instrumentation-", "OpenLLMetry")
+
+
+def _signoz() -> Iterator[dict]:
+    """Ready dashboards for SigNoz (Apache 2.0) that are about AI."""
+    for path, data in _inside("SigNoz/dashboards", "main", r"[^/]+/[^/]+\.json", 3_000_000):
+        try:
+            x = json.loads(data)
+        except ValueError:  # one or two are damaged
+            continue
+        shown = (x.get("spec") or {}).get("display") or {}
+        name, about = str(shown.get("name") or x.get("title") or ""), str(shown.get("description") or x.get("description") or "")
+        if name and len(about) >= 25 and (NAMED_AFTER_AI.search(path) or _of_ai(name, about)):
+            yield {"id": path, "name": f"{name} for SigNoz" if "signoz" not in name.lower() else name, "about": about, "kind": "observability", "by": "SigNoz", "licence": "Apache-2.0",
+                   "site": f"https://github.com/SigNoz/dashboards/blob/main/{path}", "rank": 4}
+
+
+def _steel() -> Iterator[dict]:
+    """Worked examples of agents that use a browser (MIT)."""
+    for path, text in _tree("steel-dev/steel-cookbook", "examples", r"[^/]+/README\.md"):
+        title, about, folder = re.search(r"(?m)^# (.+)$", text), _first(text), path.partition("/")[0]
+        if title and about:
+            yield {"id": folder, "name": f"{re.sub(r'[*`]', '', title[1]).strip()}: browser example by Steel", "about": about, "kind": "browsers", "by": "Steel", "licence": "MIT",
+                   "site": f"https://github.com/steel-dev/steel-cookbook/tree/main/examples/{folder}", "rank": 4}
+
+
+def _garak() -> Iterator[dict]:
+    """The attacks NVIDIA's garak tries on a model to find its weak spots (Apache 2.0)."""
+    import ast
+
+    for path, text in _tree("NVIDIA/garak", "garak/probes", r"(?!_|base|test)[^/]+\.py"):
+        said = ast.get_docstring(ast.parse(text)) or ""
+        title, _, rest = said.partition("\n")
+        about, page = re.sub(r"\s+", " ", rest.strip().split("\n\n")[0]), path.removesuffix(".py")
+        if len(about) >= 25:
+            yield {"id": page, "name": f"{re.sub(r' *[Pp]robes?$', '', re.sub(r'[*`.]', '', title).strip()) or page} test by garak", "about": about.replace("``", ""), "kind": "security", "by": "NVIDIA garak", "licence": "Apache-2.0",
+                   "site": f"https://github.com/NVIDIA/garak/blob/main/garak/probes/{path}", "rank": 4}
+
+
+def _haystack() -> Iterator[dict]:
+    """What the framework Haystack works with (Apache 2.0)."""
+    import tomllib
+
+    for _, text in _tree("deepset-ai/haystack-core-integrations", "integrations", r"[^/]+/pyproject\.toml"):
+        try:
+            x = tomllib.loads(text)["project"]
+        except (tomllib.TOMLDecodeError, KeyError):
+            continue
+        about = str(x.get("description") or "")
+        if len(about) >= 25:
+            yield {"id": x["name"], "name": x["name"], "about": about if "haystack" in about.lower() else f"{about.rstrip('.')}. A part for apps built with Haystack.", "by": "deepset", "licence": "Apache-2.0", "rank": 3,
+                   "kind": "vector-databases" if re.search(r"(?i)document store|vector", about) else "memory" if re.search(r"(?i)\bmemory\b", about) else "observability" if re.search(r"(?i)trac(e|ing)|monitor", about) else "rag"}
+
+
+GUIDES = {  # repository, folder, its pages, what they are, shelf, by, licence, what has to be in the text
+    "pipecat": ("pipecat-ai/pipecat-examples", "", r"[^/]+/README\.md", "voice example by Pipecat", "voice", "Pipecat", "BSD-2-Clause", ""),
+    "cloudflare-agents": ("cloudflare/agents", "examples", r"[^/]+/README\.md", "agent example by Cloudflare", "orchestration", "Cloudflare", "MIT", ""),
+    "trigger-dev": ("triggerdotdev/examples", "", r"[^/]+/README\.md", "example by Trigger.dev", "orchestration", "Trigger.dev", "Apache-2.0", r"\bAI\b|\b[Aa]gents?\b|LLM|GPT|Claude|OpenAI|Gemini|Whisper|Replicate"),
+    "adk-samples": ("google/adk-samples", "", r"(?:core|contrib)/[^/]+/[^/]+/README\.md", "sample for Google ADK", "frameworks", "Google", "Apache-2.0", ""),
+    "strands": ("strands-agents/samples", "", r"(?:python|typescript|rust)/(?:0[2-9][^/]*/)(?:[^/]+/){1,2}README\.md", "sample for Strands Agents", "frameworks", "Strands Agents", "Apache-2.0", r"(?i)agent"),
+    "truss": ("basetenlabs/truss-examples", "", r"(?!11-)(?:[^/]+/){1,2}README\.md", "deployment example by Baseten", "compute", "Baseten", "MIT", ""),
+    "crewai-tools": ("crewAIInc/crewAI", "lib/crewai-tools/src/crewai_tools/tools", r"[^/]+/README\.md", "for CrewAI", "frameworks", "CrewAI", "MIT", ""),
+    "browserbase": ("browserbase/cookbook", "", r"(?:examples/[^/]+|integrations(?:/[^/]+)*)/[^/]+/README\.md", "browser example by Browserbase", "browsers", "Browserbase", "MIT", ""),
+    "hyperbrowser": ("hyperbrowserai/examples", "", r"(?:[^/]+/)+README\.md", "browser example by Hyperbrowser", "browsers", "Hyperbrowser", "MIT", ""),
+    "tinyfish": ("tinyfish-io/tinyfish-cookbook", "", r"[^/]+/README\.md", "browser example by TinyFish", "browsers", "TinyFish", "MIT", ""),
+    "dynatrace": ("dynatrace-oss/dynatrace-ai-agent-instrumentation-examples", "", r"(?!.*tests?/)(?:[^/]+/)+README\.md", "tracing example by Dynatrace", "observability", "Dynatrace", "Apache-2.0", ""),
+    "cognee": ("topoteretes/cognee-community", "packages", r"[^/]+/[^/]+/README\.md", "for Cognee", "memory", "Cognee", "Apache-2.0", ""),
+    "zep": ("getzep/zep", "", r"(?:examples|integrations)/[^/]+/(?:[^/]+/)+README\.md", "memory example by Zep", "memory", "Zep", "Apache-2.0", ""),
+    "copilot-studio": ("microsoft/CopilotStudioSamples", "", r"(?!.*/pkg/)(?:[^/]+/)+README\.md", "sample for Copilot Studio", "low-code", "Microsoft", "MIT", ""),
+    "copilot-pro-dev": ("pnp/copilot-pro-dev-samples", "samples", r"[^/]+/README\.md", "agent sample for Microsoft 365 Copilot", "low-code", "Microsoft 365 community", "MIT", ""),
+    "dgx-spark": ("NVIDIA/dgx-spark-playbooks", "nvidia", r"[^/]+/README\.md", "guide for NVIDIA DGX Spark", "compute", "NVIDIA", "Apache-2.0", ""),
+    "dynamo": ("ai-dynamo/dynamo", "recipes", r"(?!.*(?:/perf/|tests?/))(?:[^/]+/)+README\.md", "serving recipe by Dynamo", "compute", "NVIDIA Dynamo", "Apache-2.0", ""),
+    "llm-d": ("llm-d/llm-d", "guides", r"[^/]+/README\.md", "serving guide by llm-d", "compute", "llm-d", "Apache-2.0", ""),
+    "sky-recipes": ("skypilot-org/skypilot", "llm", r"[^/]+/README\.md", "GPU recipe by SkyPilot", "compute", "SkyPilot", "Apache-2.0", ""),
+    "aws-training": ("aws-samples/awsome-distributed-training", "", r"(?!.*(?:tests?|fixtures)/)examples/(?:[^/]+/){2,}README\.md", "GPU cluster example by AWS", "compute", "AWS", "MIT-0", ""),
+    "gpu-recipes": ("AI-Hypercomputer/gpu-recipes", "", r"(?:training|inference|RL)/(?:[^/]+/)+README\.md", "GPU recipe by Google Cloud", "compute", "Google Cloud", "Apache-2.0", ""),
+    "agent-framework": ("microsoft/agent-framework", "", r"(?:python|dotnet)/samples/(?:[^/]+/){2,}README\.md", "sample for Microsoft Agent Framework", "orchestration", "Microsoft", "MIT", ""),
+    "temporal": ("temporalio/samples-python", "", r"(?:[^/]+/)+README\.md", "example by Temporal", "orchestration", "Temporal", "MIT", r"\bAI\b|\b[Aa]gents?\b|LLM|GPT|Claude|OpenAI|Gemini|LangChain|LangGraph|MCP"),
+    "agentcore": ("awslabs/agentcore-samples", "", r"0\d-[^/]+/(?:[^/]+/){1,2}README\.md", "sample for Amazon Bedrock AgentCore", "orchestration", "AWS", "Apache-2.0", ""),
+    "token-factory": ("nebius/token-factory-cookbook", "", r"(?:[^/]+/)+README\.md", "example by Nebius", "workflows", "Nebius", "MIT", ""),
+    "ai-apps": ("Arindam200/awesome-ai-apps", "", r"[a-z_]+/[^/]+/README\.md", "example app", "workflows", "Awesome AI Apps", "MIT", ""),
+}
+HANDBOOKS = {  # repository, branch, folder, its pages, by, licence, shelf
+    "opik": ("comet-ml/opik", "main", "apps/opik-documentation/documentation/fern/docs-v2/integrations", r"(?!overview|index)[^/]+\.mdx", "Opik", "Apache-2.0", "observability"),
+    "helicone": ("Helicone/helicone", "main", "docs", r"(?:(?:gateway/)?integrations|getting-started/integration-method)/(?:[^/]+/)*(?!overview|index)[^/]+\.mdx", "Helicone", "Apache-2.0", "observability"),
+    "openlit": ("openlit/openlit", "main", "docs/latest", r"(?:[^/]+/)*integrations/(?!overview|index|introduction)[^/]+\.mdx", "OpenLIT", "Apache-2.0", "observability"),
+    "litellm-logs": ("BerriAI/litellm-docs", "main", "docs/observability", r"(?!.*migration)[^/]+\.mdx?", "LiteLLM", "MIT", "observability"),
+    "langwatch": ("langwatch/langwatch", "main", "docs/integration", r"(?:python|typescript|go|java)/integrations/(?:[^/]+/)*(?!overview|index)[^/]+\.mdx", "LangWatch", "Apache-2.0", "observability"),
+    "mem0": ("mem0ai/mem0", "main", "docs", r"(?:integrations|cookbooks)/(?:[^/]+/)*(?!overview|index)[^/]+\.mdx", "Mem0", "Apache-2.0", "memory"),
+}
+
+
+def _guides(shop: str) -> Iterator[dict]:
+    """Worked examples, each with a page of its own."""
+    repo, folder, wanted, what, kind, by, licence, has = GUIDES[shop]
+    seen: set[str] = set()
+    for path, text in _tree(repo, folder, wanted, "HEAD"):
+        title, about, page = re.search(r"(?m)^# +(.+)$", re.sub(r"(?s)```.*?```", "", text)), _first(text), path.rpartition("/")[0]
+        name = re.sub(r"(?i)\s+(documentation|example|sample)$", "", re.sub(r"\[([^\]]*)\]\([^)]*\)|<[^>]*>|[*`]", r"\1", title[1]).strip()) if title else ""
+        name = re.sub(r"^(?i:overview of the )|^[^\w(]+|[^\w)!?.]+$", "", name)
+        if re.search(r"\w{2}", name) and about and name.lower() not in seen and re.search(has, f"{name} {about}"):
+            seen.add(name.lower())  # the same example in another language is not another one
+            yield {"id": page, "name": f"{name}: {what}" if not what.startswith("for ") else name if by.lower() in name.lower() else f"{name} {what}", "about": about, "kind": kind, "by": by, "licence": licence,
+                   "site": f"https://github.com/{repo}/tree/HEAD/{f'{folder}/' if folder else ''}{page}", "rank": 4}
+
+
+def _modal() -> Iterator[dict]:
+    """Worked examples of running AI on rented GPUs (MIT). The text stands in the comments of the program."""
+    for path, text in _tree("modal-labs/modal-examples", "", r"\d\d_[^/]+/(?:[^/]+/)*[^_/][^/]*\.py"):
+        page = re.sub(r"(?m)^# ?", "", re.sub(r"(?s)^# ---\n.*?\n# ---\n", "", text).split("\nimport ")[0].split("\nfrom ")[0])
+        title, about = re.search(r"(?m)^# +(.+)$", page), _first(page)
+        if title and about:
+            yield {"id": path, "name": f"{re.sub(r'[*`]', '', title[1]).strip()}: example by Modal", "about": about, "kind": "compute", "by": "Modal", "licence": "MIT",
+                   "site": f"https://github.com/modal-labs/modal-examples/blob/main/{path}", "rank": 4}
+
+
+def _vllm() -> Iterator[dict]:
+    """How to serve one model with vLLM, and the graphics memory it needs (Apache 2.0)."""
+    import yaml
+
+    for path, text in _tree("vllm-project/recipes", "models", r"[^/]+/[^/]+\.yaml"):
+        try:
+            x = yaml.safe_load(text)
+            meta, model = x["meta"], x["model"]["model_id"]
+            least = min((v["vram_minimum_gb"] for v in (x.get("variants") or {}).values() if v.get("vram_minimum_gb")), default=None)
+        except (yaml.YAMLError, KeyError, TypeError, AttributeError):
+            continue
+        about = str(meta.get("description") or "").strip()
+        if len(about) >= 25:
+            yield {"id": path.removesuffix(".yaml"), "name": f"{meta.get('title') or model}: how to run it with vLLM", "about": about.rstrip(".") + "." + (f" Needs {least} GB of graphics memory or more." if least else ""),
+                   "kind": "local-inference", "by": "vLLM", "licence": "Apache-2.0", "site": f"https://github.com/vllm-project/recipes/blob/main/models/{path}", "rank": 4}
+
+
+def _huginn() -> Iterator[dict]:
+    """The building blocks of Huginn, which watches the web and acts for you on your own computer (MIT)."""
+    for path, text in _tree("huginn/huginn", "app/models/agents", r"(?!hipchat)[^/]+_agent\.rb", "HEAD"):
+        name, said = re.search(r"(?m)^  class (\w+)Agent\b", text), re.search(r"(?s)\n    description (?:do\n)?\s*<<[-~]['\"]?(\w+)['\"]?\n(.*?)\n\s*\1\n", text)
+        about = _first(re.sub(r"(?m)^ +", "", said[2])) if said else ""
+        if name and about and "#{" not in about:
+            yield {"id": path.removesuffix(".rb"), "name": f"{re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', name[1])} block for Huginn", "about": about, "kind": "low-code", "by": "Huginn", "licence": "MIT",
+                   "site": f"https://github.com/huginn/huginn/blob/master/app/models/agents/{path}", "rank": 3}
+
+
+def _botpress() -> Iterator[dict]:
+    """What bots made with the visual builder Botpress can connect to (MIT)."""
+    for path, text in _tree("botpress/botpress", "integrations", r"[^/]+/integration\.definition\.ts", "master"):
+        said = {k: re.sub(r"\\(.)", r"\1", one or two) for k, one, two in reversed(re.findall(r"(?m)^  (title|description):\s*(?:'((?:[^'\\]|\\.)*)'|\"((?:[^\"\\]|\\.)*)\")", text))}
+        folder = path.partition("/")[0]
+        if said.get("title") and "deprecated" not in said["title"].lower() and len(said.get("description", "")) >= 25:
+            yield {"id": folder, "name": f"{said['title']} for Botpress", "about": said["description"], "kind": "low-code", "by": "Botpress", "licence": "MIT",
+                   "site": f"https://github.com/botpress/botpress/tree/master/integrations/{folder}", "rank": 3}
+
+
 SHOPS = {"nuget": _nuget, "packagist": _packagist, "open-vsx": _editors, "wordpress": _wordpress, "aur": _arch,
          "homebrew": _brew, "conda-forge": _conda, "hex": _hex, "jetbrains": _jetbrains, "artifact-hub": _charts,
          "node-red": _node_red, "hacs": _home_assistant, "grafana": _grafana, "f-droid": _f_droid, "nextcloud": _nextcloud,
@@ -2016,8 +2238,10 @@ SHOPS = {"nuget": _nuget, "packagist": _packagist, "open-vsx": _editors, "wordpr
          "debian": _debian, "alpine": _alpine, "arduino": _arduino, "guix": _guix, "vcpkg": _vcpkg, "raycast": _raycast,
          "power-platform": _power_platform, "datadog": _datadog, "new-relic": _new_relic,
          "prime-environments": _prime,
-         "llama-hub": _llama_hub, "langchain-docs": _langchain, "langfuse": _langfuse, "mlflow": _mlflow, "promptfoo": _promptfoo, "nuclei": _nuclei}
-LIBRARIES = {"nuget": "nuget", "packagist": "packagist", "conda-forge": "conda", "hex": "hex", "r-universe": "cran", "clojars": "clojars", "vcpkg": "vcpkg", "llama-hub": "pypi"}  # what ecosyste.ms calls the shops of things to build with
+         "llama-hub": _llama_hub, "langchain-docs": _langchain, "langfuse": _langfuse, "mlflow": _mlflow, "promptfoo": _promptfoo, "nuclei": _nuclei,
+         "langflow": _langflow, "sim": _sim, "openinference": _openinference, "openllmetry": _openllmetry, "signoz": _signoz, "steel": _steel, "garak": _garak, "haystack": _haystack,
+         "modal": _modal, "vllm-recipes": _vllm, "huginn": _huginn, "botpress": _botpress, **{x: partial(_guides, x) for x in GUIDES}, **{x: partial(_handbooks, x) for x in HANDBOOKS}}
+LIBRARIES = {"nuget": "nuget", "packagist": "packagist", "conda-forge": "conda", "hex": "hex", "r-universe": "cran", "clojars": "clojars", "vcpkg": "vcpkg", "llama-hub": "pypi", "haystack": "pypi"}  # what ecosyste.ms calls the shops of things to build with
 
 
 def ask_shops() -> dict[str, dict[str, dict]]:
@@ -2163,6 +2387,20 @@ def remember(known: Known, row: Out) -> None:
     known.mark(kind, "mcp-registry" if source == "mcptoplist" else source, ref, name, f"https://github.com/{repo}" if repo else None)
 
 
+NAMELESS = ("flux-prompts", "portrait-prompts", "coding-prompts")  # large, and without authors or titles
+
+
+def prompts(file: Path) -> Iterator[tuple[float, Out]]:
+    """What gather_prompts.py read: one of each collection in turn, and the three large ones without names after all others."""
+    if not file.exists():
+        return
+    place: Counter[str] = Counter()
+    with gzip.open(file, "rt", encoding="utf-8") as lines:
+        for x in map(json.loads, lines):
+            place[x["book"]] += 1
+            yield -place[x["book"]] - 10**6 * (x["book"] in NAMELESS), ("prompts", x["book"], 0, x["name"], x["id"], x["by"], archive.tidy(x["about"]), (x["site"], None, BOOKS[x["book"]][2], "free", x["text"]))
+
+
 def main(export: Path, target: Path) -> None:
     known = Known()
     mine = own(export, known)
@@ -2175,6 +2413,8 @@ def main(export: Path, target: Path) -> None:
         if row[1] != archive.OWN:
             found[row[0]].append((rank, row))
     log("found lately", len(late), folded)
+    found["prompts"] += prompts(export.with_name("prompts.jsonl.gz"))
+    log("prompts", len(found["prompts"]))
     aside, missing = ThreadPoolExecutor(4), set()
     RUNNING.update({work.__name__: aside.submit(work) for work in (ask_github, ask_elsewhere, ask_shops, ask_clouds)})
     for part in (hosted, plugin_index, servers, answering, hub, plugins, lists, projects, github, newer, packages, tanod, verified, graded, phrased, blocks, elsewhere, shops, screens, software, pi, directories, companies, intelloro, buzz, offers, more_offers, rented, small_clouds, machines, hosting, papers, articles, reviewed, venues, skills):

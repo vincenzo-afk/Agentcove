@@ -75,7 +75,7 @@ function invitation(): string {
 export function MeshView() {
   const [code, setCode] = useState<string>();
   useEffect(() => setCode(invitation()), []);
-  if (code === undefined) return <Loader text="Opening your mesh" />;
+  if (code === undefined) return <Loader sign="mesh" text="Opening your mesh" />;
   return (
     <MemberOnly why={code ? "Sign in to join." : "Sign in to see your computers."}>
       <Mesh code={code} />
@@ -137,7 +137,7 @@ function Mesh({ code: invited }: { code: string }) {
       {msg}
     </p>
   );
-  if (!all) return note || <Loader text="Opening your mesh" />;
+  if (!all) return note || <Loader sign="mesh" text="Opening your mesh" />;
   const make = (e: FormEvent) => {
     e.preventDefault();
     void act(() => ask("/meshes", "POST", { name })).then((ok) => ok && setName(""));
@@ -149,7 +149,7 @@ function Mesh({ code: invited }: { code: string }) {
         <div className="s-empty" role="status">
           <h3>{arrived ? `${joining} is connected` : `Connecting ${joining}`}</h3>
           <p>{arrived ? "Leave the window of the command open. Give it a job below, or run the command on another computer." : "This takes a few seconds."}</p>
-          {!arrived && <Loader text="Waiting for it" />}
+          {!arrived && <Loader sign="link" text="Waiting for it" />}
         </div>
       )}
       {note}
@@ -223,7 +223,7 @@ function Join({ code, done, act, busy }: { code: string; done: () => void; act: 
       setWhy(e.message);
     });
   }, [code]);
-  if (m === undefined) return <Loader text="Opening the invitation" />;
+  if (m === undefined) return <Loader sign="people" text="Opening the invitation" />;
   if (!m || m.in)
     return (
       <div className="s-empty">

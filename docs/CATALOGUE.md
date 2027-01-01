@@ -97,7 +97,7 @@ All read endpoints are public and rate-limited (240/min per IP; submissions
 | `GET /v1/catalogue/suggest?q=` | Autocomplete (categories and resources) |
 | `GET /v1/catalogue/interpret?q=` | How a request is turned into filters |
 | `GET /v1/catalogue/verification-checks` | The ten verification dimensions |
-| `GET /v1/catalogue/sitemap` | Slugs and update times for the sitemap |
+| `GET /v1/catalogue/listings` | Slug and day of the last change of the latest 45,000 listings, one a line, for the sitemap |
 | `POST /v1/catalogue/submissions` | Suggest, correct, report a duplicate or claim a listing |
 
 Filters are one query parameter per value, so every filtered view is a plain
@@ -126,8 +126,10 @@ filter add up, different filters narrow. `min.` and `max.` are for numbers. `f.s
 
 A free database holds half a gigabyte, about 70,000 listings with everything we know about them. The rest is in the
 archive: one read-only SQLite file with a search index and short entries (name, maker, one line, popularity, link).
-Lists show the database first, go on with what was found lately and the archive, and then read the sources live. Filters,
-topics and the orders "updated" and "name" use only the database, because the archive does not know those facts;
+Lists show the database first, go on with what was found lately and the archive, and then read the sources live. Filters and
+the orders "updated" and "name" use only the database, because the archive does not know those facts. Topics and the
+kinds of agents go on in the archive with the words of the topic (`topics.py`); those that words cannot decide
+("Official", "Specialised") stay with the database;
 `with_filters` in an answer says how many listings they work on.
 
 | Collection | Licence | What is taken |
@@ -184,6 +186,18 @@ topics and the orders "updated" and "name" use only the database, because the ar
 | [LlamaIndex](https://github.com/run-llama/llama_index), [LangChain's handbook](https://github.com/langchain-ai/docs) | MIT | What the two work with: vector databases, memory, readers, tools, sandboxes. Packages that repeat PyPI are left out |
 | [Langfuse](https://github.com/langfuse/langfuse-docs) (MIT), [MLflow](https://github.com/mlflow/mlflow) (Apache-2.0) | Their handbooks | What they can trace |
 | [Promptfoo](https://github.com/promptfoo/promptfoo), [Nuclei templates](https://github.com/projectdiscovery/nuclei-templates) | MIT | Tests for weak spots of AI apps, and checks whether an AI server of one's own is open to strangers |
+| [Langflow](https://github.com/langflow-ai/langflow), [Sim](https://github.com/simstudioai/sim) | MIT, Apache-2.0 | Blocks of two visual agent builders, without those they call old |
+| [OpenInference](https://github.com/Arize-ai/openinference), [OpenLLMetry](https://github.com/traceloop/openllmetry), [SigNoz dashboards](https://github.com/SigNoz/dashboards) | Apache-2.0 | Packages that record what AI libraries do, and dashboards about AI |
+| [Steel cookbook](https://github.com/steel-dev/steel-cookbook), [garak](https://github.com/NVIDIA/garak), [Haystack integrations](https://github.com/deepset-ai/haystack-core-integrations) | MIT, Apache-2.0, Apache-2.0 | Examples of agents that use a browser, attacks to test a model with, and what Haystack works with |
+| [Modal](https://github.com/modal-labs/modal-examples), [Baseten](https://github.com/basetenlabs/truss-examples), [vLLM recipes](https://github.com/vllm-project/recipes) | MIT, MIT, Apache-2.0 | Worked examples of running models on rented GPUs, and how to serve one model with the graphics memory it needs |
+| [Pipecat](https://github.com/pipecat-ai/pipecat-examples), [Cloudflare Agents](https://github.com/cloudflare/agents), [Trigger.dev](https://github.com/triggerdotdev/examples) | BSD-2-Clause, MIT, Apache-2.0 | Worked examples of voice bots and of agents that run in the background. Of Trigger.dev only those that use AI |
+| [Browserbase](https://github.com/browserbase/cookbook), [Hyperbrowser](https://github.com/hyperbrowserai/examples), [TinyFish](https://github.com/tinyfish-io/tinyfish-cookbook) | MIT | Agents that use a browser |
+| [Opik](https://github.com/comet-ml/opik), [Helicone](https://github.com/Helicone/helicone), [OpenLIT](https://github.com/openlit/openlit), [LangWatch](https://github.com/langwatch/langwatch), [LiteLLM](https://github.com/BerriAI/litellm-docs), [Dynatrace](https://github.com/dynatrace-oss/dynatrace-ai-agent-instrumentation-examples) | Apache-2.0, LiteLLM MIT | What each can watch. LangWatch's `enterprise/` has another licence and is not read |
+| [Mem0](https://github.com/mem0ai/mem0), [Zep](https://github.com/getzep/zep), [Cognee](https://github.com/topoteretes/cognee-community) | Apache-2.0 | What their memory works with, and examples |
+| [Copilot Studio](https://github.com/microsoft/CopilotStudioSamples), [Microsoft 365 Copilot](https://github.com/pnp/copilot-pro-dev-samples), [Botpress](https://github.com/botpress/botpress) | MIT | Samples and blocks for builders without code |
+| [DGX Spark](https://github.com/NVIDIA/dgx-spark-playbooks), [Dynamo](https://github.com/ai-dynamo/dynamo), [llm-d](https://github.com/llm-d/llm-d), [SkyPilot](https://github.com/skypilot-org/skypilot) (its repository, not its price list), [Google Cloud](https://github.com/AI-Hypercomputer/gpu-recipes), [AWS](https://github.com/aws-samples/awsome-distributed-training) | Apache-2.0, AWS MIT-0 | How to run or train a model on given GPUs |
+| [Microsoft Agent Framework](https://github.com/microsoft/agent-framework), [Temporal](https://github.com/temporalio/samples-python), [Bedrock AgentCore](https://github.com/awslabs/agentcore-samples), [Nebius](https://github.com/nebius/token-factory-cookbook), [Awesome AI Apps](https://github.com/Arindam200/awesome-ai-apps) | MIT, AgentCore Apache-2.0 | Worked examples |
+| [Google ADK](https://github.com/google/adk-samples), [Strands Agents](https://github.com/strands-agents/samples), [CrewAI tools](https://github.com/crewAIInc/crewAI), [Huginn](https://github.com/huginn/huginn) | Apache-2.0, Apache-2.0, MIT, MIT | Sample agents, tools for agents and blocks for automations |
 | [OpenTelemetry Registry](https://opentelemetry.io/ecosystem/registry/) (CC BY 4.0), [Elastic Integrations](https://www.elastic.co/docs/reference/integrations) | Their registries | What measures models, agents and GPUs |
 | [bestneoclouds](https://bestneoclouds.com), [Kingy](https://kingy.ai), [hundredthrun](https://huggingface.co/datasets/hundredthrun/gpu-cloud-prices), [European Compute Index](https://huggingface.co/datasets/eurocomputeindex/european-gpu-cloud-benchmark) | CC BY 4.0 | GPUs at clouds the other price lists do not have, the last one for clouds from Europe. A list that is gone does not stop the others |
 | [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) | CC0 | 16,000 plugins for DeepSeek Harness, each with a line about it |
@@ -196,6 +210,71 @@ topics and the orders "updated" and "name" use only the database, because the ar
 | [AIToolBuzz](https://huggingface.co/datasets/aitoolbuzz/ai-tools-database-25k-aitoolbuzz) | CC BY-SA 4.0 | AI products whose site worked and that no other directory here has. Its lines are shortened |
 | [OSSInsight](https://huggingface.co/datasets/ossinsight/github-repos) | ODC-BY | Repositories with 3 stars that are newer than the GitHub metadata, sorted the same way. Adverts for one shop are left out |
 | `own.jsonl.gz` | see each source | What we gathered and the database has no room for |
+
+### Prompts
+
+The section *Prompts* holds the prompts of 47 openly licensed collections, read by `backend/scripts/gather_prompts.py` before the weekly
+build. Every prompt is shown in full with its author when the collection names one, the collection, its licence, and a link to where it
+was published. Texts longer than 6,000 letters are shortened and say so; e-mail addresses are removed; nothing else is changed.
+
+| Collection | Licence |
+| --- | --- |
+| [prompts.chat](https://huggingface.co/datasets/fka/prompts.chat) | CC0-1.0 |
+| [Nano Banana Pro Prompts by Goku-OpenLab](https://huggingface.co/datasets/Goku-OpenLab/nano-banana-pro-prompts-datasets) | CC-BY-4.0 |
+| [GPT Image 2 Prompts by Goku-OpenLab](https://huggingface.co/datasets/Goku-OpenLab/gpt-image-2-prompts-datasets) | CC-BY-4.0 |
+| [Seedance 2 Prompts by GokuScraper](https://huggingface.co/datasets/GokuScraper/seedance-2-prompts-datasets) | CC-BY-4.0 |
+| [AI Image Prompts by YouMind](https://github.com/YouMind-OpenLab/ai-image-prompts-skill) | MIT |
+| [VePrompts by Veduis](https://huggingface.co/datasets/Veduis/prompt-library) | CC-BY-4.0 |
+| [Improved Flux Prompts by K-Mktr](https://huggingface.co/datasets/k-mktr/improved-flux-prompts) | MIT |
+| [Photoreal Portrait Prompts by K-Mktr](https://huggingface.co/datasets/k-mktr/improved-flux-prompts-photoreal-portrait) | MIT |
+| [Coding Prompts by Roman1111111](https://huggingface.co/datasets/Roman1111111/coding-prompts) | MIT |
+| [System Prompt Library by Daniel Rosehill](https://huggingface.co/datasets/danielrosehill/System-Prompt-Library) | CC-BY-4.0 |
+| [Writing System Prompts by Daniel Rosehill](https://huggingface.co/datasets/danielrosehill/Writing-System-Prompts) | CC-BY-4.0 |
+| [Text to Video Prompts by Rapidata](https://huggingface.co/datasets/Rapidata/text-2-video-human-preferences) | Apache-2.0 |
+| [Nano Banana 3 Prompts by Viralio](https://huggingface.co/datasets/viralio/nano-banana-3-prompts) | CC-BY-4.0 |
+| [Nano Banana 3 Production Prompts by BeatAPI](https://huggingface.co/datasets/beatapi/nano-banana-3-production-prompts) | CC-BY-4.0 |
+| [Midjourney V9 Prompts by BeatAPI](https://huggingface.co/datasets/karmen-beatapi/midjourney-v9-prompts) | CC-BY-4.0 |
+| [AIGC Ultra Video Prompts](https://huggingface.co/datasets/aigcultra/aigc-ultra-video-prompts) | MIT |
+| [Magi 2 Prompts by NovaFrame Labs](https://huggingface.co/datasets/NovaFrameLabs/magi-2-audio-video-prompts) | MIT |
+| [AI Coding Prompts by VCL](https://huggingface.co/datasets/kondasviktor/vcl-ai-coding-prompts) | CC-BY-4.0 |
+| [Prompt Templates by AI Monsoon](https://huggingface.co/datasets/aimonsoon/prompt-templates) | CC-BY-4.0 |
+| [Cinematic Video Prompts by Zpic](https://huggingface.co/datasets/zpic-ai/cinematic-video-audio-prompts) | CC-BY-4.0 |
+| [Awesome GPT Image 2](https://github.com/freestylefly/awesome-gpt-image-2) | MIT |
+| [Awesome Seedance by LearnPrompt](https://github.com/LearnPrompt/awesome-seedance) | MIT |
+| [Awesome Muse Prompts](https://github.com/museaigen/awesome-muse-prompts) | MIT |
+| [Muse Video Prompts by apimodels](https://github.com/apimodels/muse-video-prompts) | CC-BY-4.0 |
+| [AI Prompts by Instructa](https://github.com/instructa/ai-prompts) | MIT |
+| [Awesome Web Prompts](https://github.com/DexZane/awesome-web-prompts) | MIT |
+| [Superdesign Prompts](https://github.com/superdesigndev/superdesign-prompts) | MIT |
+| [motionvideo.xyz](https://github.com/motionvideohq/motionvideo.xyz) | MIT |
+| [Awesome 3D Prompts by BeatAPI](https://github.com/BeatAPI/awesome-3d-prompts) | MIT |
+| [Scientific Figure Prompts by Yila AI](https://github.com/Yila-AI/awesome-scientific-figure-prompts) | CC-BY-4.0 |
+| [Fabric](https://github.com/danielmiessler/fabric) | MIT |
+| [Awesome Prompts by songtianlun](https://github.com/songtianlun/awesome-prompts) | MIT |
+| [AiShort by rockbenben](https://github.com/rockbenben/ChatGPT-Shortcut) | MIT |
+| [AI Visual Prompt Cookbook](https://github.com/VigoZhao/AI-Visual-Prompt-Cookbook) | MIT |
+| [Copilot Prompts by Microsoft 365 & Power Platform Community](https://github.com/pnp/copilot-prompts) | MIT |
+| [Copilot Chat Agents by Kesslernity](https://github.com/kesslernity/awesome-copilot-chat-agents) | CC-BY-SA-4.0 |
+| [PromptKit by Microsoft](https://github.com/microsoft/PromptKit) | MIT |
+| [Awesome AI Dev Prompts](https://github.com/piyushrajyadav/awesome-ai-dev-prompts) | MIT |
+| [MATLAB Prompts by MathWorks](https://github.com/matlab/prompts) | CC-BY-4.0 |
+| [Prompt Library by Xixu](https://github.com/xixu-me/prompt-library) | MIT |
+| [ChatGPT System Prompts by mustvlad](https://github.com/mustvlad/ChatGPT-System-Prompts) | MIT |
+| [LLM Prompt Library by abilzerian](https://github.com/abilzerian/LLM-Prompt-Library) | MIT |
+| [AI Product Development Toolkit](https://github.com/TechNomadCode/AI-Product-Development-Toolkit) | MIT |
+| [Claude Code Prompts by Repowise](https://github.com/repowise-dev/claude-code-prompts) | MIT |
+| [Awesome Copilot by GitHub](https://github.com/github/awesome-copilot) | MIT |
+| [Awesome Microsoft Copilot Prompts by Kesslernity](https://github.com/kesslernity/awesome-microsoft-copilot-prompts) | CC-BY-SA-4.0 |
+| [Awesome Suno Prompts](https://github.com/naqashmunir21/awesome-suno-prompts) | CC0-1.0 |
+
+A prompt that several collections have is listed once. Left out of them: prompts for adults, about self-harm, or meant to trick an AI
+("jailbreaks"), prompts that are not in Latin letters, and those with less than 60 letters. What the collections gave is also kept in a private
+dataset on Hugging Face, used only when one of them cannot be read.
+
+Looked at in January 2027 and not used: lukaizj/prompt-gallery, zhengzhoujiao/BoltPrompt, two lists by xianyu110 and RaphaelAI-OpenLab (they say
+that the rights stay with the authors, or forbid reuse), collections of system prompts that leaked from products, jailbreak collections, writing
+prompts from Reddit and Midjourney logs (taken without a licence), karmen-beatapi/muse-video-2 (its texts are "inspired by" the people it
+names), ChrisGoringe's CivitAI prompts (mostly for adults) and metrum-ai's questions (a benchmark, not prompts).
 
 An entry is left out when we list it already, when the same skill was copied into another repository, when it has
 hardly any text, and after 60 servers from one repository. The second skill of a repository ranks at half its stars and so on, so
@@ -284,7 +363,7 @@ public APIs and saves what is new:
 | Plugins | Open VSX, JetBrains Marketplace, WordPress, Firefox Add-ons, Obsidian, Anthropic's Claude plugins, Gemini CLI extensions, claude-plugins.dev, Cursor, Awesome Copilot, Stable Diffusion web UI, Joplin, Logseq, MELPA (Emacs), napari, Thunderbird, GNOME, Nextcloud, Moodle, QGIS, Zotero, Ulauncher, Jenkins, Grafana, Sublime Text |
 | Apps | Hugging Face Spaces (by topic, and by what their description says they do), ModelScope studios (running, with two or more likes) |
 
-Looked at in January 2027 and left out: qpid1011's GPU prices (taken from Shadeform, whose terms forbid it), Vast.ai's own prices, ComputeTicks
+Looked at in January 2027 and left out: LiveKit's examples (archived, no licence), E2B's cookbook and Weaviate's recipes (no licence), the test lists of OpenAI Evals (licence differs per test), Flowise's blocks (archived, mixed licence), Browserbase's templates and gpu-info-api (no licence), Pipedream's components (own licence), qpid1011's GPU prices (taken from Shadeform, whose terms forbid it), Vast.ai's own prices, ComputeTicks
 (old, and machines of private people), everyinfra (it does not say where its entries come from), and lists that hold only papers or prompts.
 
 Left out on purpose: Codeberg and Harvard Dataverse refuse automated traffic, Glama needs a

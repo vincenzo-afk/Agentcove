@@ -46,3 +46,17 @@ def test_accents_and_other_alphabets():
 @pytest.mark.parametrize("name", ["agenta", "langchain", "chroma", "claude", "cohere", "codex", "modal", "mastra"])
 def test_product_names_are_left_alone(name):
     assert parse_query(name).text == name
+
+
+@pytest.mark.parametrize("q,text", [
+    ("logo prompt", "logo"), ("prompts for coding", "coding"), ("free image prompts", "image"), ("text to video prompts", "text video"), ("coding agent prompts", "coding agent"), ("prompts", ""),
+])
+def test_prompts_are_asked_for_by_what_they_are_about(q, text):
+    p = parse_query(q)
+    assert (p.category, p.filters, p.ranges, p.text) == ("prompts", {}, {}, text)
+    assert parse_query("gpu 70b coding", "prompts").text == "gpu 70b coding"  # inside the section nothing is a filter
+
+
+def test_a_prompt_as_part_of_something_else_is_no_prompt():
+    assert parse_query("prompt injection scanner").category != "prompts"
+    assert parse_query("prompt engineering tool").category != "prompts"

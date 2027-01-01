@@ -3,6 +3,7 @@
 import { PrefetchKind } from "next/dist/client/components/router-reducer/router-reducer-types";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef } from "react";
+import Play from "@/components/site/Play";
 import { ink, useCalm } from "@/lib/look";
 
 /* The effects of the sign-in page for the whole site. Fetched once a page is up, so nothing waits for them,
@@ -280,6 +281,7 @@ export default function Living() {
     <>
       <Ahead />
       {!still && <Touch />}
+      {!still && <Play />}
       {!still && <Carry path={path} />}
       {/* The first page and the sign-in page have a network of their own. */}
       {!still && path !== "/" && path !== "/account" && <Network path={path} />}

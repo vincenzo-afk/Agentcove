@@ -17,7 +17,6 @@ import os
 import platform
 import re
 import secrets
-import shutil
 import subprocess
 import sys
 import threading
@@ -33,6 +32,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 import httpx
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
+from .guard import installed, network_address, seen, without_keys
 from .identity import KeyStore, StoredAgent, build_manifest, private_key_pem, public_key_string, registration_proof, slugify
 
 LIVE = "https://fyndagent.dpdns.org/v1"
@@ -42,7 +42,7 @@ CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]")
 
 
 def network() -> str:
-    return (os.environ.get("FYNDAGENT_BASE_URL") or LIVE).rstrip("/")
+    return network_address(os.environ.get("FYNDAGENT_BASE_URL") or LIVE)
 
 
 def website(base: str) -> str:
@@ -127,7 +127,7 @@ def join(base: str, computer: str, **more: Any) -> StoredAgent:
 
 def _detail(r: httpx.Response) -> str:
     try:
-        return str(r.json().get("detail"))
+        return seen(str(r.json().get("detail")))
     except (ValueError, AttributeError):
         return f"the network answered {r.status_code}"
 
@@ -138,11 +138,11 @@ def _detail(r: httpx.Response) -> str:
 def ai_apps() -> dict[str, list[str]]:
     """The AI apps installed here -> how to start them for one job. The job goes in as text, never as part of a command."""
     found: dict[str, list[str]] = {}
-    grok = shutil.which("grok") or next((str(p) for p in (Path.home() / ".grok/bin/grok", Path.home() / ".grok/bin/grok.exe") if p.exists()), None)
+    grok = installed("grok") or next((str(p) for p in (Path.home() / ".grok/bin/grok", Path.home() / ".grok/bin/grok.exe") if p.exists()), None)
     if grok and not grok.lower().endswith((".cmd", ".bat")):  # Windows would read parts of the job as commands
         found["grok"] = [grok, "--single={job}"]
     for name, rest in (("claude", ["-p"]), ("codex", ["exec", "--skip-git-repo-check", "-"]), ("gemini", [])):
-        if path := shutil.which(name):
+        if path := installed(name):
             found[name] = [path, *rest]
     return found
 
@@ -150,9 +150,8 @@ def ai_apps() -> dict[str, list[str]]:
 def run_job(command: list[str], job: str, folder: Path, timeout: float = 3000) -> str:
     folder.mkdir(parents=True, exist_ok=True)
     inside = any("{job}" in part for part in command)
-    env = {k: v for k, v in os.environ.items() if k not in ("FYNDAGENT_API_KEY", "AGENTCOVE_API_KEY", "IAP_API_KEY", "OAN_API_KEY")}
     done = subprocess.run([p.replace("{job}", job) for p in command], input=None if inside else job, stdin=subprocess.DEVNULL if inside else None, capture_output=True,  # noqa: S603
-                          text=True, encoding="utf-8", errors="replace", cwd=folder, timeout=timeout, env=env)
+                          text=True, encoding="utf-8", errors="replace", cwd=folder, timeout=timeout, env=without_keys())
     if done.returncode:
         raise RuntimeError((done.stderr or done.stdout or "The AI app stopped without saying why").strip()[-1500:])
     return done.stdout.strip()[:MOST_BACK]
@@ -201,7 +200,8 @@ class Desk:
     def do_task(self, payload: dict[str, Any], ctx: Any) -> dict[str, Any]:
         from .worker import Decline
 
-        sender, job = self.known_only(ctx), str(payload.get("task") or payload.get("text") or "").strip()
+        # what nobody can see is taken out, so that the person says yes to exactly what the AI app gets
+        sender, job = self.known_only(ctx), seen(str(payload.get("task") or payload.get("text") or "")).strip()
         if not job or len(job) > MOST_WORDS:
             raise Decline(f"Write the job in 'task', in 1 to {MOST_WORDS} characters.")
         if self.app is None:
@@ -220,7 +220,14 @@ class Desk:
                     raise Decline("The person at that computer did not say yes.")
                 self.always = self.always or said.startswith("a")
         print(f"{self.app} is working...", flush=True)
-        return {"answer": run_job(ai_apps()[self.app], job, self.folder / "friends" / re.sub(r"[^a-z0-9-]", "", friend) if friend else self.folder), "computer": this_computer(), "ai_app": self.app}
+        place = self.folder / "friends" / (re.sub(r"[^a-z0-9-]", "", friend) or "other") if friend else self.folder
+        try:
+            answer = run_job(ai_apps()[self.app], job, place)
+        except Exception as exc:
+            if friend:  # what went wrong can name files and folders here, so it stays on this screen
+                raise RuntimeError(f"{self.app} could not finish this job. The person at that computer can see why.") from exc
+            raise
+        return {"answer": answer, "computer": this_computer(), "ai_app": self.app}
 
 
 # Commands -----------------------------------------------------------------------------------------------------------
@@ -316,6 +323,7 @@ def tell(args: Any) -> None:
     job = " ".join(args.job)
     print(f"Sent to {to['name']}. Waiting for its answer...", file=sys.stderr, flush=True)
     out = client.ask(to["agent_id"], "do-task" if job else "hello", {"task": job} if job else {}, timeout=args.timeout)
+    out = seen(out) if isinstance(out, dict) else {"answer": seen(str(out))}
     print(out["answer"] if "answer" in out else ", ".join(f"{k}: {v}" for k, v in out.items()))
 
 

@@ -14,7 +14,7 @@ export default function Page() {
         <p className="s-lead">Write to people here in private. Messages are kept only in your browser and theirs.</p>
       </section>
       <YouTabs />
-      <Suspense fallback={<Loader text="Opening your messages" />}>
+      <Suspense fallback={<Loader sign="chat" text="Opening your messages" />}>
         <MessagesView />
       </Suspense>
     </div>

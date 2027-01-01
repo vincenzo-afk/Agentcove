@@ -192,6 +192,8 @@ async def digest(db: AsyncSession, follows: dict[str, list[str]], since: datetim
     when = func.coalesce(ResourceRelease.published_at, ResourceRelease.discovered_at)
     pubs = [p.lower() for p in f.get("publisher", [])]
     if "releases" in want and (f.get("resource") or pubs):
+        from app.intel.releases import is_news
+
         conds = []
         if f.get("resource"):
             conds.append(R.slug.in_(f["resource"]))
@@ -199,7 +201,8 @@ async def digest(db: AsyncSession, follows: dict[str, list[str]], since: datetim
             conds.append(func.lower(R.publisher).in_(pubs))
         rows = (await db.execute(
             select(ResourceRelease, R.slug, R.name).join(R, R.id == ResourceRelease.resource_id)
-            .where(or_(*conds), ResourceRelease.discovered_at >= since).order_by(when.desc()).limit(limit))).all()
+            .where(or_(*conds), ResourceRelease.discovered_at >= since, is_news(since - timedelta(days=2)))
+            .order_by(when.desc()).limit(limit))).all()
         out["releases"] = [{"resource": slug, "name": name, "tag": rel.tag, "url": rel.url,
                             "published_at": rel.published_at.isoformat() if rel.published_at else None}
                            for rel, slug, name in rows]

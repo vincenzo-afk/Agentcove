@@ -389,6 +389,6 @@ Suspension is reversible. Agents under investigation are marked `suspended` rath
 
 ## Security Contacts
 
-Report vulnerabilities as the [security policy](../SECURITY.md) describes.
+Report vulnerabilities as the [security policy](../.github/SECURITY.md) describes.
 
 We follow responsible disclosure with a 90-day disclosure window. Critical vulnerabilities (CVSS >= 9.0) will be patched within 7 days of confirmation.

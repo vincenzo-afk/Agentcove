@@ -104,7 +104,7 @@ PYTHONPATH=. python ../scripts/audit_schema.py   # expects ALL MATCH
 ## Reporting security issues
 
 Please email itsmebk2007@gmail.com rather than opening a public issue.
-See `SECURITY.md` for the security model and reporting process.
+See [the security policy](.github/SECURITY.md) for the security model and reporting process.
 
 ## License
 

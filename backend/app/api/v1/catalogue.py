@@ -13,9 +13,10 @@ from dataclasses import replace
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
-from fastapi.responses import StreamingResponse
+from fastapi.responses import PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, literal_column, select
+from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
@@ -137,7 +138,7 @@ async def search_resources(
     )
     result = await run_in_threadpool(archive.go_on, result, subcategory, sort, q)
     await shared(response)
-    if q.strip() and page == 1:
+    if q.strip() and page == 1 and not facets:  # the numbers beside a search are asked for apart, and are no search of their own
         from app.catalogue import insights
 
         await insights.log_search(db, q.strip(), category, result["total"])
@@ -363,21 +364,21 @@ async def verification_checks() -> dict[str, Any]:
     return {"checks": [{"key": k, "label": label} for k, label in VERIFICATION_CHECKS]}
 
 
-@router.get("/sitemap", dependencies=SHARED)
-async def sitemap(db: DB) -> dict[str, Any]:
-    """Every indexable resource with its last change, for the website's sitemap.xml."""
-    rows = (
-        await db.execute(
-            select(CatalogueResource.slug, CatalogueResource.updated_at)
-            .where(CatalogueResource.hidden.is_(False))
-            .order_by(CatalogueResource.updated_at.desc())
-            .limit(45000)
-        )
-    ).all()
-    return {
-        "resources": [{"slug": s, "updated_at": u.isoformat() if u else None} for s, u in rows],
-        "categories": [c.slug for c in CATEGORIES],
-    }
+@router.get("/listings", dependencies=SHARED, response_class=PlainTextResponse)
+async def listings(db: DB, response: Response) -> Response:
+    """The address and last change of every listing, one a line, the latest first: for the website's sitemap.
+
+    The database writes the text. As rows they took more memory than a small server has to spare."""
+    latest = (
+        select(CatalogueResource.slug, CatalogueResource.updated_at)
+        .where(CatalogueResource.hidden.is_(False))
+        .order_by(CatalogueResource.updated_at.desc())
+        .limit(45000)  # a sitemap may hold 50,000
+        .subquery()
+    )
+    day = func.to_char(func.timezone("UTC", latest.c.updated_at), "YYYY-MM-DD")
+    lines = await db.scalar(select(func.string_agg(latest.c.slug + " " + func.coalesce(day, ""), aggregate_order_by(literal_column("E'\\n'"), latest.c.updated_at.desc()))))
+    return PlainTextResponse(lines or "", headers={k: response.headers[k] for k in ("cache-control", "vary")})
 
 
 class SubmissionIn(BaseModel):

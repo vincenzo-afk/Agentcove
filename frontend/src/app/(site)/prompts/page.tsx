@@ -27,6 +27,10 @@ export default async function PromptsPage({ searchParams }: { searchParams: Prom
           <Link href="/prompts/submit" className="s-link">
             Share it
           </Link>
+          . Many more, from open collections, are in{" "}
+          <Link href="/explore/prompts" className="s-link">
+            all prompts
+          </Link>
           .
         </p>
         <SearchForm base="/prompts" params={params} placeholder="Describe what you need, e.g. review a pull request" keep={["category"]} />

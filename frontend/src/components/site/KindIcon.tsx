@@ -7,6 +7,7 @@ const PATHS: Record<string, string> = {
   "mcp-servers": "M9 4v5M15 4v5M6 9h12v2a6 6 0 0 1-12 0zM12 17v4",
   skills: "M12 4l2.3 5 5.2.6-3.9 3.6 1.1 5.3L12 15.8l-4.7 2.7 1.1-5.3-3.9-3.6 5.2-.6z",
   models: "M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9",
+  prompts: "M4 5h16v11H11l-4 3.5V16H4zM8 9h8M8 12h5",
   voice: "M12 4a2.5 2.5 0 0 1 2.5 2.5v5a2.5 2.5 0 0 1-5 0v-5A2.5 2.5 0 0 1 12 4zM6 11.5a6 6 0 0 0 12 0M12 17.5V21",
   browsers: "M3.5 5h17v14h-17zM3.5 9h17M6.5 7h.01M9 7h.01",
   "coding-agents": "M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14",

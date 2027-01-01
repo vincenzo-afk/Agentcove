@@ -2,10 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
+import Link from "@/components/site/Link";
 import { announceMove } from "@/components/site/Loader";
 import { calm } from "@/lib/look";
 import { API_BASE_URL } from "@/lib/hub";
 import { oneOf, topicName } from "@/lib/plain";
+import EXAMPLES from "@/lib/examples.json"; // their results are stored at every launch (scripts/snapshots.mjs)
 
 interface Suggestion {
   type: "category" | "resource";
@@ -13,19 +15,6 @@ interface Suggestion {
   name: string;
   resource_type?: string;
 }
-
-const EXAMPLES = [
-  "remove the background from a photo",
-  "transcribe a meeting",
-  "sort my email",
-  "translate a document",
-  "learn a language",
-  "make a logo",
-  "control my browser",
-  "chat with my documents",
-  "run AI on my own laptop",
-  "read a text aloud",
-];
 
 /** Universal search: autocomplete while typing, natural-language requests on submit. */
 export function SearchBox({
@@ -77,7 +66,8 @@ export function SearchBox({
     };
   }, [large, placeholder]);
 
-  useEffect(() => setQ(initial), [initial]);
+  // The answer may be the one of somebody who typed the same in small letters: what is in the box stays as it was typed.
+  useEffect(() => setQ((now) => (now.trim().replace(/\s+/g, " ").toLowerCase() === initial.toLowerCase() ? now : initial)), [initial]);
 
   useEffect(() => {
     window.clearTimeout(timer.current);
@@ -181,12 +171,9 @@ export function SearchBox({
         <div className="s-usearch-eg">
           <span>For example:</span>
           {EXAMPLES.map((e) => (
-            <button key={e} type="button" onClick={() => {
-                announceMove();
-                router.push(`${action}?q=${encodeURIComponent(e)}`);
-              }}>
+            <Link key={e} href={`${action}?${new URLSearchParams({ q: e })}`} rel="nofollow" onClick={() => setQ(e)}>
               {e}
-            </button>
+            </Link>
           ))}
         </div>
       )}

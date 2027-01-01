@@ -17,7 +17,7 @@ from typing import Any
 from urllib.parse import unquote
 
 import httpx
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -210,13 +210,19 @@ def _row(rel: ResourceRelease, r: R | None = None, previous: str | None = None, 
     return out
 
 
+def is_news(since: datetime) -> Any:
+    """A changelog goes back years. What it says without a date, or about long ago, is not new because we read it today."""
+    return or_(ResourceRelease.source != "changelog", ResourceRelease.published_at >= since)
+
+
 async def recent(db: AsyncSession, *, days: int = 30, category: str | None = None, flag: str | None = None,
                  include_prereleases: bool = False, publisher: str | None = None, slugs: list[str] | None = None,
                  latest: bool = False, page: int = 1, per_page: int = 30) -> dict[str, Any]:
     """Releases, newest first. ``latest`` keeps one per project, so frequent automated releases cannot fill the list."""
     # Registry versions without a stated date are placed by when we first saw them (and shown as undated).
     when = func.coalesce(ResourceRelease.published_at, ResourceRelease.discovered_at)
-    conds = [when >= datetime.now(UTC) - timedelta(days=days), R.hidden.is_(False)]
+    since = datetime.now(UTC) - timedelta(days=days)
+    conds = [when >= since, is_news(since), R.hidden.is_(False)]
     if category:
         conds.append(R.categories.any(category))
     if flag:
@@ -318,7 +324,8 @@ def parse_changelog(text: str, url: str, limit: int = 10) -> list[dict[str, Any]
         body = text[m.end(): heads[i + 1].start() if i + 1 < len(heads) else len(text)].strip()[:NOTES_LIMIT]
         date = heading_date(m.group("rest"))
         out.append({"tag": m.group("ver")[:200], "title": None, "notes": body or None, "url": url,
-                    "kind": "changelog", "source": "changelog", "flags": flags(body), "published_at": date})
+                    "kind": "prerelease" if _PRE.search(m.group("ver")) else "release", "source": "changelog",
+                    "flags": flags(body), "published_at": date})
     return out
 
 

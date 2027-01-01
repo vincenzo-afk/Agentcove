@@ -69,8 +69,8 @@ export function MessagesView() {
       {msg}
     </p>
   );
-  if (me === undefined) return note || <Loader text="Opening your messages" />;
-  if (me === null) return <MemberOnly why="Sign in to write to people here.">{<Loader text="Opening your messages" />}</MemberOnly>;
+  if (me === undefined) return note || <Loader sign="chat" text="Opening your messages" />;
+  if (me === null) return <MemberOnly why="Sign in to write to people here.">{<Loader sign="chat" text="Opening your messages" />}</MemberOnly>;
   if (!on)
     return (
       <>
@@ -120,7 +120,7 @@ export function MessagesView() {
         {open ? (
           <Thread key={open.handle} me={me} peer={open} fail={fail} />
         ) : (
-          <div className="s-chat-none">{to && !msg ? <Loader text="Opening" /> : <p>Choose a conversation, or write to someone new.</p>}</div>
+          <div className="s-chat-none">{to && !msg ? <Loader sign="chat" text="Opening" /> : <p>Choose a conversation, or write to someone new.</p>}</div>
         )}
       </div>
       <How />
