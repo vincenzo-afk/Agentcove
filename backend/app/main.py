@@ -50,6 +50,7 @@ from app.core.observability import configure_json_logging, configure_tracing, me
 from app.core.rate_limit import PayloadSizeMiddleware, RateLimitMiddleware, SecurityHeadersMiddleware
 from app.core.workers import start_background_workers
 from app.standby import database_away, database_full
+from app.api.v1.crashes import router as crashes_router
 from app.security.events import request_id as security_request_id
 from app.security.policy import platform_policy
 from app.security.rules import NotAllowed
@@ -130,6 +131,7 @@ app.include_router(workflows_router, prefix=prefix)
 app.include_router(memory_router, prefix=prefix)
 app.include_router(marketplace_router, prefix=prefix)
 app.include_router(privacy_router, prefix=prefix)
+app.include_router(crashes_router, prefix=prefix)
 app.include_router(common_router, prefix=prefix)
 app.include_router(security_open_router, prefix=prefix)
 app.include_router(security_router, prefix=prefix)

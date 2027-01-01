@@ -1,0 +1,42 @@
+name: Watch
+
+# Looks at the live site from outside. When it is down, an issue is opened, which GitHub mails to the owner, and closed when
+# the site is back. GitHub starts scheduled runs when it has room, so this can come some minutes late.
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  look:
+    if: vars.SITE_URL != ''
+    concurrency: watch
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SITE: ${{ vars.SITE_URL }}
+    steps:
+      - shell: bash
+        run: |
+          # Asked with a number of its own, so that a stored copy does not answer for a server that is away.
+          look() {
+            bad=""
+            for one in "/|Fyndagent" "/v1/health?n=$RANDOM$RANDOM|ok" "/v1/catalogue/resources?q=mcp&per_page=1&n=$RANDOM$RANDOM|items"; do
+              path=${one%|*}; code=$(curl -s -L -m 40 -o /tmp/body -w '%{http_code}' "$SITE$path" || true); echo "$code $path"
+              if [ "$code" != 200 ] || ! grep -q "${one##*|}" /tmp/body; then bad="$bad ${path%%\?*} ($code)"; fi
+            done
+          }
+          for i in 1 2 3; do look; [ -z "$bad" ] && break; echo "not right:$bad"; [ $i = 3 ] || sleep 45; done
+          open=$(gh issue list --state open --label outage --json number -q '.[0].number // empty' || true)
+          if [ -n "$bad" ] && [ -z "$open" ]; then
+            gh label create outage --force --color 000000 --description "The live site does not answer"
+            gh issue create --title "The site is down" --label outage --body "These did not answer as they should, three times in a row:$bad"
+          elif [ -z "$bad" ] && [ -n "$open" ]; then
+            gh issue close "$open" --comment "It is back."
+          fi
+          [ -z "$bad" ]

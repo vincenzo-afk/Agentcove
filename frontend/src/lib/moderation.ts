@@ -5,7 +5,7 @@ import { API_BASE_URL } from "@/lib/hub";
 import { authed } from "@/lib/session";
 
 export async function call<T>(path: string, init: RequestInit = {}, as?: "moderator" | "publisher"): Promise<T> {
-  const full = `${/^\/(intel|profiles)\//.test(path) ? "" : "/catalogue"}${path}`;
+  const full = `${/^\/((intel|profiles)\/|crashes)/.test(path) ? "" : "/catalogue"}${path}`;
   let resp: Response;
   try {
     resp = as ? await authed(as, full, init) : await fetch(`${API_BASE_URL}${full}`, { ...init, headers: { "Content-Type": "application/json" } });

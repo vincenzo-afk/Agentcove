@@ -1,8 +1,11 @@
 "use client";
 
+import { useEffect } from "react";
+import { reportCrash } from "@/lib/crash";
 import Link from "@/components/site/Link";
 
-export default function SiteError({ reset }: { error: Error; reset: () => void }) {
+export default function SiteError({ error, reset }: { error: Error; reset: () => void }) {
+  useEffect(() => reportCrash(error), [error]);
   return (
     <div className="s-page">
       <section className="s-page-head" role="alert">

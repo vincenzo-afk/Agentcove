@@ -35,6 +35,7 @@ from app.core.nats_client import (
 from app.core.outbound import post_json
 from app.models.agent import Agent
 from app.models.task import Task
+from app.core import crashes
 from app.security import alerts, engine, events, rules
 from app.services.messaging import MessagingService
 from app.services.messaging.service import _pushable
@@ -349,6 +350,7 @@ async def forget_old(_factory=None) -> None:
             await events.forget(db, days)
         await db.execute(delete(RevokedToken).where(RevokedToken.expires_at < utcnow()))
         await db.execute(delete(RequestCount).where(RequestCount.ends_at < utcnow()))
+        await crashes.forget(db)
         await db.commit()
 
 
@@ -410,6 +412,7 @@ async def run_due(factory=None, seconds: float = 200) -> dict[str, str]:
             out[step.__name__] = "TimeoutError"
         except Exception as exc:
             logger.exception("%s failed", step.__name__)
+            await crashes.note("timer", exc, step.__name__)
             out[step.__name__] = exc.__class__.__name__
     return out
 

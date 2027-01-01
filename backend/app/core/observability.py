@@ -147,8 +147,11 @@ async def observe_http(request: Any, call_next: Callable[..., Any]) -> Any:
         try:
             response = await call_next(request)
             status_code = response.status_code
-        except Exception:
+        except Exception as exc:
             status_code = 500
+            from app.core import crashes
+
+            await crashes.note("server", exc, getattr(request.scope.get("route"), "path", request.url.path))
             raise
         finally:
             route = getattr(request.scope.get("route"), "path", request.url.path)
