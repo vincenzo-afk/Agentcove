@@ -481,6 +481,13 @@ def test_parts_and_checks_from_open_collections(build, monkeypatch):
         "mlflow": {"g.mdx": f"---\ntitle: Tracing LangGraph\U0001f99c\ufe0f\ndescription: {long}\n---\n"},
         "promptfoo": {"coppa.md": f"---\nsidebar_label: COPPA\ndescription: {long}\n---\n", "empty.md": "---\nsidebar_label: E\n---\n"},
         "nuclei": {"a/ollama.yaml": f"info:\n  name: Ollama open\n  description: |\n    {long}\n", "a/mcp.yaml": ": : ["},
+        "langflow": {"tools/x.py": f'class One(Component):\n    display_name = "One"\n    description = (\n        "{long[:30]}"\n        "{long[30:]}"\n    )\n\n\nclass Old(Component):\n    display_name = "Old"\n    description = "{long}"\n    legacy = True\n'},
+        "sim": {"slack.ts": f"  name: 'Slack (Legacy)',\n  description:\n    '{long}',\n  docsLink: 'https://docs.sim.ai/integrations/slack',\n", "empty.ts": "export const A = 1"},
+        "openinference": {"x/pyproject.toml": '[project]\nname = "openinference-instrumentation-agno"', "y/pyproject.toml": "["},
+        "openllmetry": {"x/pyproject.toml": '[tool.poetry]\nname = "opentelemetry-instrumentation-groq"'},
+        "steel": {"agno/README.md": f"# `Agno` Starter\n\n{long} {long}\n"},
+        "garak": {"dan.py": f'"""**DAN probes**\n\n{long}\n"""\nimport x\n', "none.py": "import x"},
+        "haystack": {"a/pyproject.toml": '[project]\nname = "a-haystack"\ndescription = "A document store for the database A"'},
     }
     found = {}
     for shop, texts in files.items():
@@ -490,5 +497,10 @@ def test_parts_and_checks_from_open_collections(build, monkeypatch):
         "prime-environments": [("a_b", "a-b environment", "evaluation")], "llama-hub": [("llama-index-memory-x", "llama-index-memory-x", "memory")],
         "langchain-docs": [("sandboxes/box", "Box for LangChain", "harness")], "langfuse": [("frameworks/x", "X with Langfuse", "observability")],
         "mlflow": [("g", "LangGraph with MLflow", "observability")], "promptfoo": [("coppa", "COPPA test by Promptfoo", "security")],
-        "nuclei": [("a/ollama", "Ollama open (Nuclei check)", "security")]}
+        "nuclei": [("a/ollama", "Ollama open (Nuclei check)", "security")],
+        "langflow": [("tools/x.py#One", "One for Langflow", "low-code")], "sim": [("slack", "Slack for Sim", "low-code")],
+        "openinference": [("openinference-instrumentation-agno", "openinference-instrumentation-agno", "observability")],
+        "openllmetry": [("opentelemetry-instrumentation-groq", "opentelemetry-instrumentation-groq", "observability")],
+        "steel": [("agno", "Agno Starter: browser example by Steel", "browsers")], "garak": [("dan", "DAN test by garak", "security")],
+        "haystack": [("a-haystack", "a-haystack", "vector-databases")]}
     assert set(files) <= set(build.archive.SOURCES) and set(files) <= set(build.archive.PAGES)

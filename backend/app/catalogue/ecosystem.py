@@ -88,7 +88,12 @@ PHRASES = {
         "|ai dashboard builder|chatflow|visual workflow builder|workflow editor ai|node editor llm|botpress|typebot|rasa chatbot|voiceflow"
         "|power automate ai|copilot studio|appsmith|budibase|node-red ai|activepieces|langflow component|flowise chatflow|comfyui workflows"
         "|comfyui node pack|streamlit chatbot|gradio demo|ai no code|vibe coding platform|prompt to website|text to website|ai internal tools"
-        "",
+        ""
+        "|ai workflow automation|workflow builder for ai|drag-and-drop workflow|agent workflow builder|visual programming ai|ai agent builder"
+        "|no-code llm|low-code llm|no-code machine learning|low-code machine learning|ai slide generator|ai presentation generator|ai game maker"
+        "|website builder ai|ai cms|natural language to sql|text-to-sql|text2sql|chat with database|ai bi|ai chatbot builder|ai automation platform"
+        "|automation workflows n8n|n8n integration|n8n ai agent|n8n node for|dify extension|comfyui plugin|comfyui wrapper|comfyui api"
+        "|gradio interface|streamlit app llm|rpa ai|replit agent|base44",
     "harness": "agent harness|coding agent harness|agent loop|ralph loop|agent sandbox|sandbox for ai agents|code execution sandbox|agent runtime|claude code hooks|"
         "autonomous coding|spec-driven development|agent worktrees|parallel agents|llm harness|agent scaffold|context engineering|"
         "agentic coding|codex cli|claude code wrapper|sandboxed agents|agent cli|microvm|autonomous agent loop|coding agent orchestrator"
@@ -115,7 +120,13 @@ PHRASES = {
         "|windows automation mcp|macos automation mcp|gui automation|ui automation agent|android automation ai|ios automation agent|phone agent"
         "|adb mcp|screenshot agent|captcha ai|web navigation agent|browser session agent|cloud browser|browser sandbox|userscript ai"
         "|web clipper ai|tab manager ai|ai page summarizer"
-        "",
+        ""
+        "|web automation agent|browser automation tool|browser automation framework|playwright automation|puppeteer automation|selenium automation"
+        "|playwright scraper|stealth browser|undetected browser|anti-detect browser|browser automation python|browser testing ai|ai test automation"
+        "|ai e2e testing|self-healing tests|web scraper llm|scraper api|scrape websites ai|structured data extraction web|url to markdown"
+        "|web content extraction|readability markdown|chrome extension chatgpt|chrome extension gemini|chrome extension claude|chrome extension ai"
+        "|edge extension ai|ai reading assistant|youtube summarizer|ai translate extension|browser extension llm|browser extension mcp|chrome mcp"
+        "|control chrome|browser tools for agents|browser cli agent|agent browser|remote browser|ai search extension|ai bookmark",
     "compute": "gpu cluster|gpu cloud|gpu scheduler|gpu sharing|serverless gpu|distributed training|llm training cluster|gpu monitoring|model parallelism|"
         "gpu kernels|cuda kernels|ai infrastructure|gpu orchestration|kubernetes gpu|ai accelerator|deep learning cluster|"
         "multi-gpu|gpu passthrough|slurm gpu|gpu benchmark|gpu utilization|model serving kubernetes|gpu operator|gpu rental"
@@ -128,7 +139,13 @@ PHRASES = {
         "|modal gpu|skypilot|slurm cluster|jupyter gpu|gpu dashboard|gpu queue|job scheduler gpu|ai workstation|multi-node training|tpu"
         "|ascend npu|jetson orin|neural processing unit|ai chip|inference accelerator|gpu cost|spot gpu|dgx spark|gpu cluster management"
         "|apple silicon gpu"
-        "",
+        ""
+        "|gpu acceleration|cuda implementation|cuda python|gpu computing|parallel training|distributed deep learning|data parallel training"
+        "|pipeline parallelism|tensor parallel|mixed precision training|gpu allocation|gpu resource management|gpu node|gpu provisioning|gpu instances"
+        "|gpu marketplace|decentralized compute ai|gpu stress test|gpu docker|nvidia container|cuda docker|gpu setup script|gpu drivers deep learning"
+        "|nvidia driver|amd gpu|intel gpu|intel arc|opencl|cuda gpu|hpc ai|hpc machine learning|deep learning compiler|ai compiler"
+        "|neural network accelerator|ai inference chip|systolic array|risc-v ai|llm on kubernetes|kubernetes ai|kubernetes machine learning"
+        "|inference autoscaling|disaggregated inference|kv cache|model serving|gpu memory calculator|homelab ai|ai homelab",
     "observability": "llm observability|agent observability|llm monitoring|ai observability|agent monitoring|llm tracing|agent tracing|token usage tracker|claude code usage|"
         "llm cost|ai cost tracking|llm analytics|model drift|ml monitoring|agent dashboard|agent telemetry|"
         "langfuse|opentelemetry llm|claude usage|codex usage|ai usage tracker|llm logging|agent replay|llm telemetry"
@@ -141,7 +158,13 @@ PHRASES = {
         "|prometheus llm|grafana llm|grafana ai|ai log analysis|log analysis llm|anomaly detection logs|root cause analysis llm|aiops"
         "|incident agent|sre agent|transcript viewer|session replay agent|claude code logs|menu bar usage|quota monitor ai|model drift detection"
         "|data drift monitoring"
-        "",
+        ""
+        "|agent monitor|agent status|claude code status|claude code hud|claude code notifications|claude code history|codex sessions|codex status line"
+        "|ai usage dashboard|ai usage monitor|llm usage|llm usage tracking|token tracking|token cost|token cost calculator|llm pricing"
+        "|ai token counter|api cost tracker|ai quota|usage limits claude|claude quota|copilot metrics|cursor analytics|gemini usage|openrouter usage"
+        "|llm proxy logging|llm request log|agent event log|agent timeline|trace ai agents|debug ai agents|langsmith|phoenix tracing|mlflow tracing"
+        "|monitoring machine learning models|model performance monitoring|ml model monitoring|log analyzer ai|ai log analyzer|ai incident response"
+        "|kubernetes troubleshooting ai|k8s ai agent|ai sre|ai monitoring",
     "ui": "chat ui|llm ui|ai chat interface|chatgpt clone|chatgpt ui|ollama ui|ollama web|generative ui|ai chat app|chat interface for|webui for|llm frontend|ai chat widget|"
         "agent ui",
     "memory": "agent memory|memory for ai agents|llm memory|long-term memory|persistent memory|memory layer|memory mcp|ai second brain|context management|"
@@ -156,7 +179,13 @@ PHRASES = {
         "|memory benchmark|memory retrieval agent|agent knowledge base|code knowledge graph|repository context llm|codebase context"
         "|codebase index mcp|llm wiki|ai wiki|decision log agents|handoff between sessions|chat history search|conversation history ai"
         "|user memory llm|memory compaction|sqlite memory|markdown memory"
-        "",
+        ""
+        "|memory for agents|memory for ai|memory for claude|memory for llms|ai agent memory|persistent context|cross-session memory|memory store ai"
+        "|hierarchical memory|graph memory|memory management llm|long term memory llm|local-first memory|memory engine|memory framework|memory api"
+        "|memory os|memory skill|knowledge graph llm|knowledge graph for ai|knowledge graph rag|second brain|ai note taking|personal knowledge graph"
+        "|personal ai memory|digital brain|ai journal|obsidian plugin ai|obsidian llm|claude obsidian|chat history export|export chatgpt conversations"
+        "|claude conversations|context compaction|context compressor|reduce tokens|save tokens|token optimization|token saver|context retrieval"
+        "|context server|context for coding agents|repo map|code graph mcp|codebase knowledge graph|code indexing",
     "orchestration": "agent orchestration|multi-agent orchestration|multi-agent system|multi-agent framework|agent swarm|agent orchestrator|ai orchestrator|agent team|"
         "agent coordination|crewai agents|langgraph agents|agent workflow|agent mesh"
         "|agents collaborate|agent collaboration|agent fleet|agent council|llm council|agent to agent|a2a protocol|agent hierarchy"
@@ -167,7 +196,10 @@ PHRASES = {
         "|manager agent|hierarchical agents|swarm of agents|swarm intelligence llm|crewai|autogen agents|langgraph multi-agent|a2a server"
         "|a2a agent|agent interoperability|agent workforce|ai company agents|ai employees|virtual company agents|agent society|agent organization"
         "|parallel coding agents|temporal agents"
-        "",
+        ""
+        "|agent orchestration platform|multi-agent|multi-agent ai|multi-agent systems|multi-agent orchestrator|orchestrate agents"
+        "|orchestrates ai agents|agent swarms|claude code agents|claude code teams|codex subagents|team of ai agents|autonomous agents team"
+        "|agent runtime orchestration|agent workflows|agent factory|ai software factory|ai dev team|agent negotiation|agent discovery|agent network",
     "integrations": "chatgpt bot|ai telegram bot|ai discord bot|ai slack bot|ai whatsapp bot|gpt telegram bot|claude telegram|claude slack|claude discord|home assistant ai|"
         "obsidian ai|notion ai|raycast ai|mcp client|openai integration|ai chrome extension|"
         "chatgpt telegram|llm discord|wechat ai|feishu ai|ai email assistant|google sheets ai|jira ai|vscode ai extension",
@@ -193,7 +225,14 @@ PHRASES = {
         "|spring ai agent|langchain agent|langchain4j|langgraph template|langgraph agent|pydantic ai|pydantic-ai agent|openai agents sdk"
         "|google adk|semantic kernel agent|strands agents|mastra|vercel ai sdk|llamaindex agent|haystack pipeline|smolagents|agno agent"
         "|react agent from scratch|tool calling agent|mcp agent framework|type-safe agents|agent building blocks"
-        "",
+        ""
+        "|ai agent sdk|agent framework in rust|agent framework in go|agent framework for python|agent framework for typescript|agent framework java"
+        "|agent framework .net|open-source agent framework|simple agent framework|modular agent framework|production-ready agents"
+        "|building llm applications|building llm apps|llm apps framework|llm agent framework|llm agents|llm abstraction|llm pipeline|llm chains"
+        "|prompt orchestration|agentic workflows|agentic system|ai agent template|ai agent starter kit|ai agent boilerplate|agent starter kit"
+        "|agent scaffolding|langgraph|langchain app|langchain tools|llamaindex|semantic kernel|autogen|crewai project|openai agents|google adk agents"
+        "|microsoft agent framework|pydantic ai agents|dspy|vercel ai sdk agent|ai agents from scratch|build your own agent|function calling agent"
+        "|cognitive architecture",
     "skill-packaging": "cursor rules|claude code commands|slash commands for|prompt library|system prompts|agent instructions|copilot instructions|skill manager|"
         "agents.md|claude.md|prompt templates|skills registry|"
         "cursorrules|ai rules|prompt collection|awesome prompts|subagents for|plugin marketplace|agent config"
