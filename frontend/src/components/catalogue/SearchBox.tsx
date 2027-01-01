@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
+import Link from "@/components/site/Link";
 import { announceMove } from "@/components/site/Loader";
 import { calm } from "@/lib/look";
 import { API_BASE_URL } from "@/lib/hub";
@@ -170,12 +171,9 @@ export function SearchBox({
         <div className="s-usearch-eg">
           <span>For example:</span>
           {EXAMPLES.map((e) => (
-            <button key={e} type="button" onClick={() => {
-                announceMove();
-                router.push(`${action}?q=${encodeURIComponent(e)}`);
-              }}>
+            <Link key={e} href={`${action}?${new URLSearchParams({ q: e })}`} rel="nofollow" onClick={() => setQ(e)}>
               {e}
-            </button>
+            </Link>
           ))}
         </div>
       )}

@@ -173,7 +173,8 @@ async function near(asked, env, ctx, visitor) {
   const { same, name, get } = ask(request, env, visitor);
   if (!same) return get();
   const key = new URL(request.url);
-  key.searchParams.set("kept", env.VERSION || "1"); // copies of an older website name files that may be gone
+  // Copies of pages of an older website name files that may be gone. What the API says names none, so it stays through a launch.
+  key.searchParams.set("kept", pathname.startsWith("/v1/") ? "api" : env.VERSION || "1");
   if (name) key.searchParams.set("part", name);
   if (other?.take) key.searchParams.set("take", other.take);
   let copy = await caches.default.match(key.href);

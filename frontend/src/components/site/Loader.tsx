@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState, type CSSProperties } from "react";
+import { Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { Logo } from "@/components/site/Logo";
 
@@ -59,7 +59,7 @@ function Picture({ sign }: { sign: Exclude<Sign, "mark"> }) {
  * Our own loading signs. Without a name it is the mark, which turns while its three agents light up one after another.
  * CSS only, asleep out of sight, and still when the visitor asked for less motion.
  */
-export function Loader({ text = "Loading", big = false, sign = "mark" }: { text?: string; big?: boolean; sign?: Sign }) {
+export function Loader({ text = "Loading", big = false, sign = "mark" }: { text?: ReactNode; big?: boolean; sign?: Sign }) {
   return (
     <span className={big ? "s-loader is-big" : "s-loader"} role="status">
       {sign === "mark" ? <Logo busy /> : <Picture sign={sign} />}
@@ -155,20 +155,51 @@ const signFor = (path: string) => GOING.find(([where]) => where.test(path))?.[1]
 /** For moves made by code (a search, a form), which leave no link click to notice. */
 export const announceMove = () => window.dispatchEvent(new Event("fyndagent-move"));
 
+/** Words for somebody who waits: after a while they say why. */
+function Patient({ words }: { words: string[] }) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (n + 1 >= words.length) return;
+    const t = setTimeout(() => setN(n + 1), n ? 6000 : 2500);
+    return () => clearTimeout(t);
+  }, [n, words.length]);
+  return (
+    <span className="s-patient">
+      <span key={n}>{words[n]}</span>
+    </span>
+  );
+}
+const SEARCHING = ["Searching", "Still searching", "Nobody asked this lately, so it takes a little longer"];
+const OPENING = ["Opening", "Still opening", "It is on its way"];
+
 function Watch() {
   const path = usePathname();
   const query = useSearchParams().toString();
   const [moving, setMoving] = useState<Sign | null>(null);
-  useEffect(() => setMoving(null), [path, query]);
+  const [searching, setSearching] = useState(false);
+  const [there, setThere] = useState(0);
+  const was = useRef(false);
+  was.current = moving !== null;
   useEffect(() => {
-    const start = () => setMoving("radar"); // what code opens is a search
+    if (was.current) setThere((n) => n + 1); // the line runs to its end
+    setMoving(null);
+    setSearching(false);
+  }, [path, query]);
+  // The page itself shows a search that is running, see the end of site.css.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (moving && searching) root.dataset.going = "search";
+    return () => void delete root.dataset.going;
+  }, [moving, searching]);
+  useEffect(() => {
+    const start = () => (setMoving("radar"), setSearching(true)); // what code opens is a search
     const onClick = (e: MouseEvent) => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element | null)?.closest?.("a");
       if (!a?.href || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
       const to = new URL(a.href, location.href);
       if (to.origin !== location.origin || to.pathname.endsWith(".xml")) return;
-      if (to.pathname + to.search !== location.pathname + location.search) setMoving(signFor(to.pathname));
+      if (to.pathname + to.search !== location.pathname + location.search) setMoving(signFor(to.pathname)), setSearching(to.pathname.startsWith("/explore") && to.searchParams.has("q"));
     };
     document.addEventListener("click", onClick);
     window.addEventListener("fyndagent-move", start);
@@ -183,11 +214,15 @@ function Watch() {
     const t = setTimeout(() => setMoving(null), 20_000);
     return () => clearTimeout(t);
   }, [moving]);
-  return moving ? (
-    <div className="s-moving">
-      <Loader text="Opening" sign={moving} />
-    </div>
-  ) : null;
+  if (!moving) return there ? <i key={there} className="s-topline is-there" aria-hidden /> : null;
+  return (
+    <>
+      <i className="s-topline" aria-hidden />
+      <div className="s-moving">
+        <Loader text={<Patient key={String(searching)} words={searching ? SEARCHING : OPENING} />} sign={moving} />
+      </div>
+    </>
+  );
 }
 
 /** Shows that the next page is on its way. Appears only when it takes longer than a blink. */

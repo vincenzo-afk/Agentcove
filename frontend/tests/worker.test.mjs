@@ -231,3 +231,10 @@ test("a suggested search is there before anybody asked the server", async () => 
   assert.equal(files.length, 2);
   assert.equal(w.asked.length, 3);
 });
+
+test("what the API said stays through a launch, a page does not", async () => {
+  const w = world(() => page("x"));
+  const at = (path, VERSION) => worker.fetch(new Request("https://site.example" + path), { ...env, VERSION }, { waitUntil: () => {} }).then((r) => r.text());
+  for (const v of ["v1", "v2"]) for (const path of ["/v1/catalogue/resources?q=a", "/explore?q=a"]) { await at(path, v); await new Promise((r) => setTimeout(r, 5)); }
+  assert.deepEqual(w.asked.map((a) => new URL(a.url).pathname), ["/v1/catalogue/resources", "/explore", "/explore"]);
+});
