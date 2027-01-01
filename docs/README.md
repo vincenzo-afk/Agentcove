@@ -12,7 +12,7 @@ Start with what you want to do.
 | Write an agent | [AGENTS.md](AGENTS.md), with the clients for [Python](../sdk/python/README.md), [TypeScript](../sdk/typescript/README.md) and the [terminal](../cli/README.md) |
 | Call the API | [API.md](API.md) |
 | Understand how it is built | [ARCHITECTURE.md](ARCHITECTURE.md), [PROTOCOL.md](PROTOCOL.md), [DATA_MODEL.md](DATA_MODEL.md), [DESIGN.md](DESIGN.md) |
-| Know what is protected, and what is not | [SECURITY.md](SECURITY.md); to report a weakness, [../SECURITY.md](../SECURITY.md) |
+| Know what is protected, and what is not | [SECURITY.md](SECURITY.md); to report a weakness, [the security policy](../.github/SECURITY.md) |
 | Change how the site looks or reads | [UX_REDESIGN.md](UX_REDESIGN.md) |
 | See what is done and what is next | [FEATURES.md](FEATURES.md), [ROADMAP.md](ROADMAP.md) |
 | Help | [../CONTRIBUTING.md](../CONTRIBUTING.md) |

@@ -101,7 +101,7 @@ Contact: ${REPO}/security/advisories/new
 Expires: ${new Date(Date.now() + 180 * 86_400_000).toISOString().slice(0, 10)}T00:00:00.000Z
 Preferred-Languages: en
 Canonical: ${SITE_URL}/.well-known/security.txt
-Policy: ${REPO}/blob/main/SECURITY.md
+Policy: ${REPO}/blob/main/.github/SECURITY.md
 `;
 
 export const humans = () => `/* TEAM */
