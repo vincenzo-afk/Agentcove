@@ -215,6 +215,8 @@ export function Count({ of }: { of: number }) {
   );
 }
 
+const AWAKE = 9000; // the dots rest when nobody has moved for this long
+
 /** Interactive constellation of "agents" linking to each other and the cursor. */
 export function AgentField({ density = 1 }: { density?: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -234,6 +236,7 @@ export function AgentField({ density = 1 }: { density?: number }) {
     let raf = 0;
     let visible = true;
     let running = false;
+    let until = performance.now() + AWAKE;
 
     // Struct-of-arrays: far less GC/pointer chasing than an array of objects.
     let count = 0;
@@ -400,6 +403,7 @@ export function AgentField({ density = 1 }: { density?: number }) {
       }
       ctx.stroke();
 
+      if (running && at > until) running = false;
       if (running) raf = requestAnimationFrame(draw);
     };
 
@@ -419,10 +423,15 @@ export function AgentField({ density = 1 }: { density?: number }) {
       else stop();
     });
     io.observe(canvas);
-    const onVisibility = () => (document.hidden ? stop() : start());
+    const wake = () => {
+      until = performance.now() + AWAKE;
+      start();
+    };
+    const onVisibility = () => (document.hidden ? stop() : wake());
 
     const onMove = (e: PointerEvent) => {
-      if (!running) return;
+      if (!visible) return;
+      wake();
       const rect = canvas.getBoundingClientRect();
       mouse.x = e.clientX - rect.left;
       mouse.y = e.clientY - rect.top;
@@ -443,6 +452,8 @@ export function AgentField({ density = 1 }: { density?: number }) {
     start();
     window.addEventListener("resize", onResize);
     window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("scroll", wake, { passive: true });
+    window.addEventListener("keydown", wake);
     document.addEventListener("pointerleave", onLeave);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
@@ -451,6 +462,8 @@ export function AgentField({ density = 1 }: { density?: number }) {
       window.clearTimeout(resizeTimer);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("scroll", wake);
+      window.removeEventListener("keydown", wake);
       document.removeEventListener("pointerleave", onLeave);
       document.removeEventListener("visibilitychange", onVisibility);
     };
