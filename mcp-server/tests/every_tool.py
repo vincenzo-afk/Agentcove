@@ -154,9 +154,14 @@ async def together(ann: Computer, bob: Computer, people: tuple[str, str]) -> Non
         assert {b, c} <= {m["agent_id"] for m in (await ann.use("change_team", team_id=team_id, add=[c]))["members"]}
         shared = (await ann.use("share_work", capability="count", payloads=[{"n": n} for n in range(4)], team_id=team_id))["tasks"]
         assert [x.get("error") for x in shared] == [None] * 4 and {x["agent_id"] for x in shared} == {b, c}
-        for who in (as_b, as_c):
-            for t in (await bob.use("check_inbox", wait_seconds=5, limit=10, **who))["tasks"]:
-                await bob.use("complete_task", task_id=t["task_id"], result={"double": t["input"]["n"] * 2}, **who)
+        for who, mine in ((as_b, b), (as_c, c)):
+            left = sum(x["agent_id"] == mine for x in shared)
+            for _ in range(5):  # a task the network is busy with at that moment comes with the next question
+                for t in (await bob.use("check_inbox", wait_seconds=5, limit=10, **who))["tasks"]:
+                    await bob.use("complete_task", task_id=t["task_id"], result={"double": t["input"]["n"] * 2}, **who)
+                    left -= 1
+                if not left:
+                    break
         back = await ann.use("wait_for_tasks", task_ids=[x["task_id"] for x in shared], wait_seconds=10)
         assert [x["result"] for x in back["finished"]] == [{"double": n * 2} for n in range(4)] and not back["still_running"]
         assert c not in {m["agent_id"] for m in (await ann.use("change_team", team_id=team_id, remove=[c]))["members"]}
