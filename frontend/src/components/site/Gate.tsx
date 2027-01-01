@@ -1,17 +1,19 @@
 "use client";
 
 import Link from "@/components/site/Link";
-import { ReactNode, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type Mood, shapeOf } from "@/lib/door";
 import { calm, ink, useCalm, useTone } from "@/lib/look";
 
 import { createPortal } from "react-dom";
 
-export type Mood = "idle" | "name" | "secret" | "code" | "in" | "out";
 const SAYS: Record<Mood, string> = {
   idle: "Touch the dots. They notice.",
   name: "Hello. Who is it?",
   secret: "We are not looking.",
   code: "Check your mail for the code.",
+  ai: "Your AI gets a key of its own.",
+  wrong: "Not quite. Try again.",
   in: "Connected.",
   out: "Until next time.",
 };
@@ -20,13 +22,14 @@ const REACH = 118;
 
 type Dot = { x: number; y: number; vx: number; vy: number; r: number; glow: number };
 
-/** A small network that follows the pointer, answers every key and joins up when somebody is in.
- *  `beat` counts key presses; what was typed never gets here. */
-function Scene({ mood, beat }: { mood: Mood; beat: number }) {
+/** A small network that follows the pointer, answers every key and joins up when somebody is in. Its dots draw what the form asks for.
+ *  `beat` counts key presses and `filled` the boxes of the code that are full; what was typed never gets here. */
+function Scene({ mood, beat, filled = 0 }: { mood: Mood; beat: number; filled?: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const now = useRef({ mood, beat, seen: beat });
+  const now = useRef({ mood, beat, filled, seen: beat });
   now.current.mood = mood;
   now.current.beat = beat;
+  now.current.filled = filled;
   const motion = useCalm();
   const light = useTone();
 
@@ -38,7 +41,10 @@ function Scene({ mood, beat }: { mood: Mood; beat: number }) {
     let w = 0, h = 0, frame = 0, visible = true;
     let dots: Dot[] = [];
     let gone = 0; // how far everybody has left, from 0 to 1
-    const waves: { x: number; y: number; r: number }[] = [];
+    let was: Mood = "idle";
+    let drawn = 0; // how much of a shape the dots have taken on, from 0 to 1
+    let jolt = 0;
+    const waves: { x: number; y: number; r: number; far?: number }[] = [];
     const hand = { x: -999, y: -999 };
 
     const size = () => {
@@ -67,6 +73,16 @@ function Scene({ mood, beat }: { mood: Mood; beat: number }) {
       }
       g.clearRect(0, 0, w, h);
       const [mx, my, big] = [w / 2, h / 2, Math.min(w, h) * 0.32];
+      const shape = shapeOf(m);
+      if (m !== was) {
+        was = m;
+        drawn = 0;
+        if (m === "in" && !still) for (let i = 0; i < 3; i++) waves.push({ x: mx, y: my, r: -i * 46, far: Math.hypot(w, h) * 0.55 });
+        if (m === "wrong") jolt = 1;
+      }
+      drawn = shape ? Math.min(1, drawn + 0.02) : 0;
+      jolt *= 0.93;
+      const shake = Math.sin(performance.now() / 26) * 9 * jolt;
       gone = m === "out" ? Math.min(1, gone + 0.014) : 0;
       dots.forEach((d, i) => {
         if (m === "out") {
@@ -83,13 +99,20 @@ function Scene({ mood, beat }: { mood: Mood; beat: number }) {
           const far = i < 3 ? big * 0.55 : big * (1 + (i % 3) * 0.14);
           d.x += (mx + Math.cos(a) * far - d.x) * 0.07;
           d.y += (my + Math.sin(a) * far - d.y) * 0.07;
+        } else if (shape) {
+          const [px, py, slot] = shape[i % shape.length];
+          const [tx, ty] = [mx + px * big * 1.15 + shake, my - h * 0.05 + py * big * 1.15 + Math.sin(performance.now() / 900 + i) * 1.6];
+          const pull = 0.03 + drawn * 0.07;
+          d.x += (tx - d.x) * pull;
+          d.y += (ty - d.y) * pull;
+          const [dx, dy] = [d.x - hand.x, d.y - hand.y];
+          const near = Math.hypot(dx, dy) || 1;
+          if (near < 60) (d.x += (dx / near) * (60 - near) * 0.12), (d.y += (dy / near) * (60 - near) * 0.12);
+          if (m === "code" && slot < now.current.filled) d.glow = Math.max(d.glow, 0.85);
         } else {
           const [dx, dy] = [hand.x - d.x, hand.y - d.y];
           const near = Math.hypot(dx, dy);
           if (near < 170 && near > 26) (d.vx += (dx / near) * 0.022), (d.vy += (dy / near) * 0.022);
-          const edge = m === "secret" ? 0.02 : 0; // they turn away while a password is typed
-          d.vx += Math.sign(d.x - mx) * edge;
-          d.vy += Math.sign(d.y - my) * edge;
           const speed = Math.hypot(d.vx, d.vy);
           const most = m === "idle" ? 0.55 : 1.1;
           if (speed > most) (d.vx *= most / speed), (d.vy *= most / speed);
@@ -101,36 +124,39 @@ function Scene({ mood, beat }: { mood: Mood; beat: number }) {
         d.glow *= 0.965;
       });
       const tone = ink();
-      const dim = m === "secret" ? 0.3 : 1 - gone;
+      const dim = 1 - gone;
+      const reach = shape ? REACH + (big * 0.42 - REACH) * drawn : REACH; // in a shape only neighbours hold hands
       g.lineWidth = 1;
       for (let i = 0; i < dots.length; i++) {
         const a = dots[i];
         for (let j = i + 1; j < dots.length; j++) {
           const b = dots[j];
           const far = Math.hypot(a.x - b.x, a.y - b.y);
-          if (far > REACH) continue;
+          if (far > reach || (m === "code" && shape![i % shape!.length][2] !== shape![j % shape!.length][2])) continue;
           const lit = Math.max(a.glow, b.glow, 1 - Math.hypot(hand.x - a.x, hand.y - a.y) / 190, 0);
-          g.strokeStyle = `rgba(${tone},${(1 - far / REACH) * (0.13 + lit * 0.6) * dim})`;
+          g.strokeStyle = `rgba(${tone},${(1 - far / reach) * (0.13 + drawn * 0.22 + lit * 0.6) * dim})`;
           g.beginPath();
           g.moveTo(a.x, a.y);
           g.lineTo(b.x, b.y);
           g.stroke();
         }
       }
+      const fine = shape ? Math.min(1, 0.35 + big / 180) : 1; // smaller dots where the picture is small, as on a phone
       for (const d of dots) {
         g.fillStyle = `rgba(${tone},${Math.min(1, 0.55 + d.glow) * (dim + (1 - dim) * d.glow)})`;
         g.beginPath();
-        g.arc(d.x, d.y, d.r + d.glow * 3, 0, 7);
+        g.arc(d.x, d.y, (d.r + d.glow * 3) * fine, 0, 7);
         g.fill();
       }
       for (const o of waves) {
-        o.r += 2.6;
-        g.strokeStyle = `rgba(${tone},${Math.max(0, 0.5 - o.r / 180)})`;
+        o.r += o.far ? 9 : 2.6;
+        if (o.r < 0) continue;
+        g.strokeStyle = `rgba(${tone},${Math.max(0, 0.5 * (1 - o.r / (o.far ?? 90)))})`;
         g.beginPath();
         g.arc(o.x, o.y, o.r, 0, 7);
         g.stroke();
       }
-      while (waves.length && waves[0].r > 90) waves.shift();
+      while (waves.length && waves[0].r > (waves[0].far ?? 90)) waves.shift();
     };
     const run = () => {
       draw();
@@ -189,10 +215,34 @@ function moodOf(field: EventTarget | null): Mood {
 export function Gate({ why, children }: { why?: string; children: ReactNode }) {
   const [mood, setMood] = useState<Mood>("idle");
   const [beat, setBeat] = useState(0);
+  const [filled, setFilled] = useState(0);
+  const [wrong, setWrong] = useState(false);
   const [who, setWho] = useState<"you" | "ai">("you");
+  const form = useRef<HTMLDivElement>(null);
+  // The form is Clerk's, so a mistake is noticed by the words it puts there.
+  useEffect(() => {
+    let had = false;
+    const look = new MutationObserver(() => {
+      const has = !!form.current?.querySelector(".cl-formFieldErrorText, .cl-alert");
+      if (has !== had) setWrong((had = has));
+    });
+    look.observe(form.current!, { childList: true, subtree: true });
+    return () => look.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!wrong) return;
+    const t = setTimeout(() => setWrong(false), 2200);
+    return () => clearTimeout(t);
+  }, [wrong]);
+  const shown: Mood = who === "ai" ? "ai" : wrong ? "wrong" : mood;
+  const typed = (e: FormEvent) => {
+    setBeat((n) => n + 1);
+    setWrong(false);
+    if (e.target instanceof HTMLInputElement && moodOf(e.target) === "code") setFilled(e.target.value.trim().length);
+  };
   return (
-    <section className="s-door" onFocus={(e) => setMood(moodOf(e.target))} onBlur={() => setMood("idle")} onInput={() => setBeat((n) => n + 1)}>
-      <div className="s-door-form">
+    <section className="s-door" onFocus={(e) => setMood(moodOf(e.target))} onBlur={() => setMood("idle")} onInput={typed}>
+      <div className="s-door-form" ref={form}>
         <div className="s-door-who" role="group" aria-label="Who is signing in">
           <button type="button" aria-pressed={who === "you"} onClick={() => setWho("you")}>
             You
@@ -220,9 +270,9 @@ export function Gate({ why, children }: { why?: string; children: ReactNode }) {
           </ol>
         )}
       </div>
-      <div className="s-door-scene" data-mood={mood} aria-hidden="true">
-        <Scene mood={mood} beat={beat} />
-        <p key={mood}>{SAYS[mood]}</p>
+      <div className="s-door-scene" data-mood={shown} aria-hidden="true">
+        <Scene mood={shown} beat={beat} filled={filled} />
+        <p key={shown}>{SAYS[shown]}</p>
       </div>
     </section>
   );
@@ -247,8 +297,9 @@ export function justCameIn(): boolean {
 
 const OPENING = 700; // as long as s-curtain-open in site.css
 
-/** The whole screen for a moment. It opens like an eye onto the page that is waiting underneath. */
-function Curtain({ mood, line, ready = true, done }: { mood: Mood; line: string; ready?: boolean; done: () => void }) {
+/** The whole screen for a moment. It opens like an eye onto the page that is waiting underneath, or lifts when it was a goodbye (`from`: where
+ *  the button was that it spreads from). */
+function Curtain({ mood, line, ready = true, from, done }: { mood: Mood; line: string; ready?: boolean; from?: [number, number]; done: () => void }) {
   const [opening, setOpening] = useState(false);
   const [seen, setSeen] = useState(false);
   const end = useRef(done);
@@ -265,18 +316,32 @@ function Curtain({ mood, line, ready = true, done }: { mood: Mood; line: string;
   useEffect(() => {
     if (!seen || !ready) return;
     setOpening(true);
+    const page = document.documentElement;
+    if (!calm()) page.dataset.arrive = ""; // the page underneath comes up piece by piece, see site.css
     const t = setTimeout(() => end.current(), calm() ? 0 : OPENING);
-    return () => clearTimeout(t);
+    const rest = setTimeout(() => delete page.dataset.arrive, 1400);
+    return () => {
+      clearTimeout(t);
+      if (calm()) clearTimeout(rest);
+    };
   }, [seen, ready]);
-  const words = line.split(" ");
+  let at = 0; // letters come one after another, over the words
   return createPortal(
-    <div className={`s-curtain is-${mood}${opening ? " is-opening" : ""}`} onClick={() => setSeen(true)}>
+    <div
+      className={`s-curtain${from ? " is-bye" : ""}${opening ? " is-opening" : ""}`}
+      style={from && ({ "--x": `${from[0]}px`, "--y": `${from[1]}px` } as CSSProperties)}
+      onClick={() => setSeen(true)}
+    >
       <Scene mood={mood} beat={0} />
       <p role="status" aria-label={line}>
-        {words.map((w, i) => (
-          <span key={i} aria-hidden style={{ animationDelay: `${0.3 + i * 0.12}s` }}>
-            {w}{" "}
-          </span>
+        {line.split(" ").map((w, i) => (
+          <b key={i} aria-hidden>
+            {[...w, " "].map((c, j) => (
+              <span key={j} style={{ "--i": at++ } as CSSProperties}>
+                {c}
+              </span>
+            ))}
+          </b>
         ))}
       </p>
     </div>,
@@ -290,11 +355,11 @@ export function Welcome({ name, done }: { name: string | null; done: () => void 
 }
 
 /** The network lets go while somebody is signed out. It opens once that is done (`ready`). */
-export function Goodbye({ name, ready, done }: { name: string | null; ready: boolean; done: () => void }) {
+export function Goodbye({ name, ready, from, done }: { name: string | null; ready: boolean; from: [number, number]; done: () => void }) {
   const [mood, setMood] = useState<Mood>("in");
   useEffect(() => {
     const t = setTimeout(() => setMood("out"), 650);
     return () => clearTimeout(t);
   }, []);
-  return <Curtain mood={mood} line={name ? `See you soon, ${name}.` : "See you soon."} ready={ready} done={done} />;
+  return <Curtain mood={mood} line={name ? `See you soon, ${name}.` : "See you soon."} ready={ready} from={from} done={done} />;
 }

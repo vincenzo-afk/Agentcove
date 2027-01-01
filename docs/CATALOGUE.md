@@ -97,7 +97,7 @@ All read endpoints are public and rate-limited (240/min per IP; submissions
 | `GET /v1/catalogue/suggest?q=` | Autocomplete (categories and resources) |
 | `GET /v1/catalogue/interpret?q=` | How a request is turned into filters |
 | `GET /v1/catalogue/verification-checks` | The ten verification dimensions |
-| `GET /v1/catalogue/sitemap` | Slugs and update times for the sitemap |
+| `GET /v1/catalogue/listings` | Slug and day of the last change of the latest 45,000 listings, one a line, for the sitemap |
 | `POST /v1/catalogue/submissions` | Suggest, correct, report a duplicate or claim a listing |
 
 Filters are one query parameter per value, so every filtered view is a plain
