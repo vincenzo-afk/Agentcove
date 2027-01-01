@@ -69,7 +69,7 @@ function TopicLinks({ topics, ...s }: Search & { topics: CategoryDetail["subcate
 /** Topics with nothing behind them are left out; choosing one keeps the search and the filters. */
 async function Topics(s: Search) {
   const n = (await counted(s))?.subcategories;
-  return <TopicLinks {...s} topics={s.cat.subcategories.filter((t) => t.slug === s.query.subcategory || !n || n[t.slug])} />;
+  return <TopicLinks {...s} topics={s.cat.subcategories.filter((t) => t.slug === s.query.subcategory || s.cat.slug === "prompts" || !n || n[t.slug])} />;
 }
 
 async function Filters(s: Search) {

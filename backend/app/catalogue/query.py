@@ -236,6 +236,17 @@ def _read_machine(text: str, parsed: ParsedQuery) -> str:
     return text
 
 
+_PROMPTS = re.compile(r"\bprompts\b|\bprompt(?=\s*$|\s+(?:for|to|that|about|ideas?|examples?|templates?|library|collection)\b)")
+
+
+def _asks_for_prompts(typed: str, category: str | None) -> ParsedQuery | None:
+    """"logo prompt", "prompts for coding": every other word says what the prompt is about, also those which elsewhere are a filter."""
+    if category not in (None, "prompts") or (category is None and not _PROMPTS.search(typed)):
+        return None
+    words = [w for w in WORD.findall(re.sub(r"\bprompts?\b|\bfree\b", " ", typed)) if w not in _STOP]
+    return ParsedQuery(text=" ".join(words), category="prompts", terms=words)
+
+
 def _remove_models_word(text: str) -> str:
     phrase = next((p for p, slug in _CATEGORY_PHRASES if slug == "models" and _has(text, p)), None)
     return _remove(text, phrase) if phrase else text
@@ -243,6 +254,8 @@ def _remove_models_word(text: str) -> str:
 
 def parse_query(raw: str, category: str | None = None) -> ParsedQuery:
     typed = _tidy(fold((raw or "").lower()))
+    if (prompts := _asks_for_prompts(typed, category)) is not None:
+        return prompts
     text = _settle(typed)
     parsed = ParsedQuery(text="", category=category)
     extra_terms: list[str] = []

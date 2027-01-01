@@ -209,6 +209,71 @@ topics and the orders "updated" and "name" use only the database, because the ar
 | [OSSInsight](https://huggingface.co/datasets/ossinsight/github-repos) | ODC-BY | Repositories with 3 stars that are newer than the GitHub metadata, sorted the same way. Adverts for one shop are left out |
 | `own.jsonl.gz` | see each source | What we gathered and the database has no room for |
 
+### Prompts
+
+The section *Prompts* holds the prompts of 47 openly licensed collections, read by `backend/scripts/gather_prompts.py` before the weekly
+build. Every prompt is shown in full with its author when the collection names one, the collection, its licence, and a link to where it
+was published. Texts longer than 6,000 letters are shortened and say so; e-mail addresses are removed; nothing else is changed.
+
+| Collection | Licence |
+| --- | --- |
+| [prompts.chat](https://huggingface.co/datasets/fka/prompts.chat) | CC0-1.0 |
+| [Nano Banana Pro Prompts by Goku-OpenLab](https://huggingface.co/datasets/Goku-OpenLab/nano-banana-pro-prompts-datasets) | CC-BY-4.0 |
+| [GPT Image 2 Prompts by Goku-OpenLab](https://huggingface.co/datasets/Goku-OpenLab/gpt-image-2-prompts-datasets) | CC-BY-4.0 |
+| [Seedance 2 Prompts by GokuScraper](https://huggingface.co/datasets/GokuScraper/seedance-2-prompts-datasets) | CC-BY-4.0 |
+| [AI Image Prompts by YouMind](https://github.com/YouMind-OpenLab/ai-image-prompts-skill) | MIT |
+| [VePrompts by Veduis](https://huggingface.co/datasets/Veduis/prompt-library) | CC-BY-4.0 |
+| [Improved Flux Prompts by K-Mktr](https://huggingface.co/datasets/k-mktr/improved-flux-prompts) | MIT |
+| [Photoreal Portrait Prompts by K-Mktr](https://huggingface.co/datasets/k-mktr/improved-flux-prompts-photoreal-portrait) | MIT |
+| [Coding Prompts by Roman1111111](https://huggingface.co/datasets/Roman1111111/coding-prompts) | MIT |
+| [System Prompt Library by Daniel Rosehill](https://huggingface.co/datasets/danielrosehill/System-Prompt-Library) | CC-BY-4.0 |
+| [Writing System Prompts by Daniel Rosehill](https://huggingface.co/datasets/danielrosehill/Writing-System-Prompts) | CC-BY-4.0 |
+| [Text to Video Prompts by Rapidata](https://huggingface.co/datasets/Rapidata/text-2-video-human-preferences) | Apache-2.0 |
+| [Nano Banana 3 Prompts by Viralio](https://huggingface.co/datasets/viralio/nano-banana-3-prompts) | CC-BY-4.0 |
+| [Nano Banana 3 Production Prompts by BeatAPI](https://huggingface.co/datasets/beatapi/nano-banana-3-production-prompts) | CC-BY-4.0 |
+| [Midjourney V9 Prompts by BeatAPI](https://huggingface.co/datasets/karmen-beatapi/midjourney-v9-prompts) | CC-BY-4.0 |
+| [AIGC Ultra Video Prompts](https://huggingface.co/datasets/aigcultra/aigc-ultra-video-prompts) | MIT |
+| [Magi 2 Prompts by NovaFrame Labs](https://huggingface.co/datasets/NovaFrameLabs/magi-2-audio-video-prompts) | MIT |
+| [AI Coding Prompts by VCL](https://huggingface.co/datasets/kondasviktor/vcl-ai-coding-prompts) | CC-BY-4.0 |
+| [Prompt Templates by AI Monsoon](https://huggingface.co/datasets/aimonsoon/prompt-templates) | CC-BY-4.0 |
+| [Cinematic Video Prompts by Zpic](https://huggingface.co/datasets/zpic-ai/cinematic-video-audio-prompts) | CC-BY-4.0 |
+| [Awesome GPT Image 2](https://github.com/freestylefly/awesome-gpt-image-2) | MIT |
+| [Awesome Seedance by LearnPrompt](https://github.com/LearnPrompt/awesome-seedance) | MIT |
+| [Awesome Muse Prompts](https://github.com/museaigen/awesome-muse-prompts) | MIT |
+| [Muse Video Prompts by apimodels](https://github.com/apimodels/muse-video-prompts) | CC-BY-4.0 |
+| [AI Prompts by Instructa](https://github.com/instructa/ai-prompts) | MIT |
+| [Awesome Web Prompts](https://github.com/DexZane/awesome-web-prompts) | MIT |
+| [Superdesign Prompts](https://github.com/superdesigndev/superdesign-prompts) | MIT |
+| [motionvideo.xyz](https://github.com/motionvideohq/motionvideo.xyz) | MIT |
+| [Awesome 3D Prompts by BeatAPI](https://github.com/BeatAPI/awesome-3d-prompts) | MIT |
+| [Scientific Figure Prompts by Yila AI](https://github.com/Yila-AI/awesome-scientific-figure-prompts) | CC-BY-4.0 |
+| [Fabric](https://github.com/danielmiessler/fabric) | MIT |
+| [Awesome Prompts by songtianlun](https://github.com/songtianlun/awesome-prompts) | MIT |
+| [AiShort by rockbenben](https://github.com/rockbenben/ChatGPT-Shortcut) | MIT |
+| [AI Visual Prompt Cookbook](https://github.com/VigoZhao/AI-Visual-Prompt-Cookbook) | MIT |
+| [Copilot Prompts by Microsoft 365 & Power Platform Community](https://github.com/pnp/copilot-prompts) | MIT |
+| [Copilot Chat Agents by Kesslernity](https://github.com/kesslernity/awesome-copilot-chat-agents) | CC-BY-SA-4.0 |
+| [PromptKit by Microsoft](https://github.com/microsoft/PromptKit) | MIT |
+| [Awesome AI Dev Prompts](https://github.com/piyushrajyadav/awesome-ai-dev-prompts) | MIT |
+| [MATLAB Prompts by MathWorks](https://github.com/matlab/prompts) | CC-BY-4.0 |
+| [Prompt Library by Xixu](https://github.com/xixu-me/prompt-library) | MIT |
+| [ChatGPT System Prompts by mustvlad](https://github.com/mustvlad/ChatGPT-System-Prompts) | MIT |
+| [LLM Prompt Library by abilzerian](https://github.com/abilzerian/LLM-Prompt-Library) | MIT |
+| [AI Product Development Toolkit](https://github.com/TechNomadCode/AI-Product-Development-Toolkit) | MIT |
+| [Claude Code Prompts by Repowise](https://github.com/repowise-dev/claude-code-prompts) | MIT |
+| [Awesome Copilot by GitHub](https://github.com/github/awesome-copilot) | MIT |
+| [Awesome Microsoft Copilot Prompts by Kesslernity](https://github.com/kesslernity/awesome-microsoft-copilot-prompts) | CC-BY-SA-4.0 |
+| [Awesome Suno Prompts](https://github.com/naqashmunir21/awesome-suno-prompts) | CC0-1.0 |
+
+A prompt that several collections have is listed once. Left out of them: prompts for adults, about self-harm, or meant to trick an AI
+("jailbreaks"), prompts that are not in Latin letters, and those with less than 60 letters. What the collections gave is also kept in a private
+dataset on Hugging Face, used only when one of them cannot be read.
+
+Looked at in January 2027 and not used: lukaizj/prompt-gallery, zhengzhoujiao/BoltPrompt, two lists by xianyu110 and RaphaelAI-OpenLab (they say
+that the rights stay with the authors, or forbid reuse), collections of system prompts that leaked from products, jailbreak collections, writing
+prompts from Reddit and Midjourney logs (taken without a licence), karmen-beatapi/muse-video-2 (its texts are "inspired by" the people it
+names), ChrisGoringe's CivitAI prompts (mostly for adults) and metrum-ai's questions (a benchmark, not prompts).
+
 An entry is left out when we list it already, when the same skill was copied into another repository, when it has
 hardly any text, and after 60 servers from one repository. The second skill of a repository ranks at half its stars and so on, so
 that a page shows many makers.

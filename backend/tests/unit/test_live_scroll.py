@@ -41,7 +41,7 @@ def everything_empty(req):
 
 def test_every_category_has_sources():
     for slug in BY_SLUG:
-        assert live.feeds(slug), slug
+        assert bool(live.feeds(slug)) == (slug != "prompts"), slug  # all of those are in the archive
 
 
 @pytest.mark.asyncio

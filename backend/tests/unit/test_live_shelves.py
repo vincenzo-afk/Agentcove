@@ -104,8 +104,8 @@ def test_every_category_is_looked_for_in_many_places():
     from app.catalogue import live, live_registries, live_words
     from app.catalogue.taxonomy import BY_SLUG
 
-    assert set(live_words.MORE) == set(BY_SLUG) - {"models"}  # Hugging Face, Ollama and the others have those
-    assert min(len(live.feeds(c)) for c in BY_SLUG) >= 11
+    assert set(live_words.MORE) == set(BY_SLUG) - {"models", "prompts"}  # Hugging Face, Ollama and the others have those, and the archive all prompts
+    assert min(len(live.feeds(c)) for c in BY_SLUG if c != "prompts") >= 11
     for category, more in live_words.MORE.items():
         have = live.LOOKUPS.get(category, {}) | live_registries.LOOKUPS.get(category, {})
         for key, words in more.items():

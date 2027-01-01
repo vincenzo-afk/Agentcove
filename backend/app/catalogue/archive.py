@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any
 
 from app.catalogue.identity import fold, slugify, without_keys
+from app.catalogue.prompt_books import PAGES as BOOK_PAGES
 from app.catalogue.taxonomy import BY_SLUG
 
 log = logging.getLogger(__name__)
@@ -68,7 +69,13 @@ SOURCES = (OWN, "gitskills", "skills-2m", "mcptoplist", "huggingface-spaces", "h
            "agent-framework", "temporal", "agentcore",
            "token-factory", "ai-apps", "opik",
            "helicone", "openlit", "litellm-logs",
-           "langwatch", "mem0")  # only add at the end: files hold the place in this list
+           "langwatch", "mem0",
+           "prompts-chat", "nano-banana-prompts", "gpt-image-prompts", "seedance-prompts", "youmind-prompts", "veprompts", "flux-prompts", "portrait-prompts",
+           "coding-prompts", "rosehill-prompts", "rosehill-writing", "rapidata-prompts", "viralio-prompts", "beatapi-prompts", "midjourney-v9", "aigcultra-prompts",
+           "magi-prompts", "vcl-prompts", "aimonsoon", "zpic-prompts", "gpt-image-cases", "awesome-seedance", "muse-prompts", "muse-video", "instructa", "web-prompts",
+           "superdesign", "motionvideo", "prompts-3d", "figure-prompts", "fabric", "songtianlun", "aishort", "visual-cookbook", "pnp-prompts", "copilot-chat-agents",
+           "promptkit", "ai-dev-prompts", "matlab-prompts", "xixu-prompts", "mustvlad-prompts", "llm-prompt-library", "product-prompts", "repowise-prompts",
+           "awesome-copilot", "suno-prompts", "office-copilot")  # only add at the end: files hold the place in this list
 # Not read any more, as their terms or robots.txt ask for: ngc, snapcraft, metacpan and chocolatey. They keep their place.
 # Collections with a page for every entry; the entry carries its site, repository, licence and price.
 PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmcp.org/{}", "allagents": "https://allagents.app/agent/{}",
@@ -142,7 +149,10 @@ PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmc
          "token-factory": "https://github.com/nebius/token-factory-cookbook/tree/HEAD/{}", "ai-apps": "https://github.com/Arindam200/awesome-ai-apps/tree/HEAD/{}", "opik": "https://github.com/comet-ml/opik/blob/main/apps/opik-documentation/documentation/fern/docs-v2/integrations/{}.mdx",
          "helicone": "https://github.com/Helicone/helicone/blob/main/docs/{}.mdx", "openlit": "https://github.com/openlit/openlit/blob/main/docs/latest/{}.mdx", "litellm-logs": "https://github.com/BerriAI/litellm-docs/blob/main/docs/observability/{}.md",
          "langwatch": "https://github.com/langwatch/langwatch/blob/main/docs/integration/{}.mdx", "mem0": "https://github.com/mem0ai/mem0/blob/main/docs/{}.mdx"}
-KINDS = tuple(sorted(BY_SLUG))
+PAGES |= BOOK_PAGES
+# Files hold the place in this list as well: a kind that came later goes to the end.
+LATER = ("prompts",)
+KINDS = (*sorted(k for k in BY_SLUG if k not in LATER), *LATER)
 Row = tuple[str, str, int, str, str, str | None, str, tuple[str | None, ...]]  # kind, source, count, name, ref, publisher, summary, more
 SEP = "\x1f"
 # Shared beginnings and endings: short texts hardly shrink without a common vocabulary.
@@ -191,6 +201,11 @@ def _slug(name: str, key: int) -> str:
     return f"{slugify(name)[:60].strip('-') or 'entry'}--{key:012x}"
 
 
+def _topic(kind: str, summary: str) -> str:
+    """"Image prompt. …" is also found by the one word of its topic, which no other text has."""
+    return f" {summary.partition(' ')[0].lower()}prompt" if kind == "prompts" and " prompt." in summary[:16] else ""
+
+
 # ----------------------------------------------------------------- making one --
 def write(target: Path, rows: Iterable[Row], about: dict[str, Any], times: Iterable[str] | None = None, words: Mapping[str, bytes] | None = None) -> dict[str, int]:
     """``rows``: kind, source, count, name, ref, publisher, summary, more. Sorted by kind, own entries first, best first.
@@ -228,7 +243,7 @@ def write(target: Path, rows: Iterable[Row], about: dict[str, Any], times: Itera
         counts[kind] = counts.get(kind, 0) + 1
         if clock:
             added[KINDS.index(kind), at] = (n, added.get((KINDS.index(kind), at), (0, 0))[1] + 1)
-        batch.append((n, code, SOURCES.index(source), count, pack(name, ref, publisher, summary, *more, words=words.get(kind, VOCABULARY)), fold(f"{name} {publisher or ''} {summary}").replace("_", " ")))
+        batch.append((n, code, SOURCES.index(source), count, pack(name, ref, publisher, summary, *more, words=words.get(kind, VOCABULARY)), fold(f"{name} {publisher or ''} {summary}{_topic(kind, summary)}").replace("_", " ")))
         if len(batch) >= 5000:
             flush()
     flush()
@@ -499,6 +514,8 @@ def _record(row: tuple[int, int, int, int, bytes], kind: str, words: bytes = VOC
         site, repo, licence, price = (x or None for x in (*more, *[""] * 4)[:4])
         rec |= {"website_url": site or (None if source == "arxiv" else repo) or PAGES[source].format(ref), "repo_url": repo, "license": licence, "source_url": PAGES[source].format(ref),
                 "pricing": price or ("free" if licence else "unknown"), "attributes": {"github_stars": count} if count and repo and source not in ("arxiv", "pi-plugins", "pypi-packages") else {}}
+        if kind == "prompts":  # the prompt itself, and the collection it was found in
+            rec |= {"prompt": more[4] if len(more) > 4 else None, "source_url": PAGES[source]}
         return rec
     elif source == "plugins-atlas":  # "owner/marketplace#plugin", and the plugin's own repository when it is another one
         shelf = f"https://github.com/{ref.partition('#')[0]}"
@@ -582,6 +599,8 @@ def go_on(result: dict[str, Any], subcategory: str | None, sort: str, typed: str
     """``extend`` for the answer of a search, as it was understood."""
     keep_fresh()
     asked = result["query"]
+    if asked["category"] == "prompts":  # all of them are here, so their topics are words, and nothing came in lately
+        return extend(result, "prompts", f"{subcategory}prompt {asked['text'] or ''}".strip() if subcategory else asked["text"] or "", sort="relevance", narrowed=False, typed=typed)
     narrowed = bool(subcategory or any(asked["filters"].values()) or asked["ranges"])
     return extend(result, asked["category"], asked["text"] or "", sort=sort, narrowed=narrowed, typed=typed)
 
@@ -598,7 +617,7 @@ def detail(slug: str) -> dict[str, Any] | None:
         return None
     _, alike = page(found["resource_type"], found["name"].replace("-", " "), 0, 7)
     said = Entry(source=found["source"], source_id=found["source_id"], source_url=found["source_url"], fields={})
-    return {**service.detail(found, [], [said]), "id": found["slug"], "versions": [], "releases": [], "works_with": [],
+    return {**service.detail(found, [], [said]), "id": found["slug"], **({"prompt": found["prompt"]} if found.get("prompt") else {}), "versions": [], "releases": [], "works_with": [],
             "alternatives": [service.card(e) for e in entries(alike) if e["slug"] != slug][:6]}
 
 

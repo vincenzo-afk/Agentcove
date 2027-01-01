@@ -3,7 +3,7 @@ import { DOTS, type Picture } from "@/lib/dots";
 /** What stands for a kind of listing on its card. */
 const OF: Record<string, Picture> = {
   agents: "agent", tools: "star", workflows: "letter", plugins: "piece", "mcp-servers": "joined", skills: "book",
-  models: "chart", voice: "microphone", browsers: "window", "coding-agents": "code", "low-code": "blocks", "local-inference": "laptop",
+  models: "chart", prompts: "chat", voice: "microphone", browsers: "window", "coding-agents": "code", "low-code": "blocks", "local-inference": "laptop",
 };
 const WAVES = 6;
 

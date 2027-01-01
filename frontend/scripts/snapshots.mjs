@@ -39,7 +39,7 @@ async function page(path, part = false) {
 
 const home = await page("/");
 if (!home) throw new Error("the first page did not answer");
-const sections = [...new Set([...home.text.matchAll(/href="(\/explore\/[a-z0-9-]+)"/g)].map((m) => m[1]))].slice(0, 30);
+const sections = [...new Set([...home.text.matchAll(/href="(\/explore\/[a-z0-9-]+)"/g)].map((m) => m[1]))].slice(0, 40);
 const searches = JSON.parse(await readFile(new URL("../src/lib/examples.json", import.meta.url), "utf8")).map((q) => `/explore/q/${q.toLowerCase().replaceAll(" ", "-")}`);
 const todo = [...PAGES, ...sections, ...searches].slice(0, Number(most) || undefined);
 const save = async (name, text) => {
