@@ -67,7 +67,7 @@ from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Iterator
 from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
-from functools import lru_cache
+from functools import lru_cache, partial
 from http.client import HTTPException
 from pathlib import Path
 
@@ -1919,7 +1919,7 @@ def _first(text: str) -> str:
     for part in re.split(r"\n\s*\n", re.sub(r"(?s)^---.*?\n---|```.*?```|<!--.*?-->", "", text)):
         plain = re.sub(r"\s+", " ", re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", part)).strip()
         plain = re.sub(r"^(Abstract|Description|Overview)\s*:?\s*", "", re.sub(r"[`*_>]", "", plain))
-        if len(plain) >= 60 and not re.match(r"#|\||!|<|- |Title\b|Homepage\b|Paper\b|https?:|@|import ", plain):
+        if len(plain) >= 60 and not re.match(r"#|\||!|<|- |Title\b|Homepage\b|Paper\b|https?:|@|import |To (authenticate|run|install|get started|successfully)|The result will|Note\b|Recommended workflow|By default|Follow ", plain):
             return plain
     return ""
 
@@ -2114,6 +2114,66 @@ def _haystack() -> Iterator[dict]:
                    "kind": "vector-databases" if re.search(r"(?i)document store|vector", about) else "memory" if re.search(r"(?i)\bmemory\b", about) else "observability" if re.search(r"(?i)trac(e|ing)|monitor", about) else "rag"}
 
 
+GUIDES = {  # repository, folder, its pages, what they are, shelf, by, licence, what has to be in the text
+    "pipecat": ("pipecat-ai/pipecat-examples", "", r"[^/]+/README\.md", "voice example by Pipecat", "voice", "Pipecat", "BSD-2-Clause", ""),
+    "cloudflare-agents": ("cloudflare/agents", "examples", r"[^/]+/README\.md", "agent example by Cloudflare", "orchestration", "Cloudflare", "MIT", ""),
+    "trigger-dev": ("triggerdotdev/examples", "", r"[^/]+/README\.md", "example by Trigger.dev", "orchestration", "Trigger.dev", "Apache-2.0", r"\bAI\b|\b[Aa]gents?\b|LLM|GPT|Claude|OpenAI|Gemini|Whisper|Replicate"),
+    "adk-samples": ("google/adk-samples", "", r"(?:core|contrib)/[^/]+/[^/]+/README\.md", "sample for Google ADK", "frameworks", "Google", "Apache-2.0", ""),
+    "strands": ("strands-agents/samples", "", r"(?:python|typescript|rust)/(?:0[2-9][^/]*/)(?:[^/]+/){1,2}README\.md", "sample for Strands Agents", "frameworks", "Strands Agents", "Apache-2.0", r"(?i)agent"),
+    "truss": ("basetenlabs/truss-examples", "", r"(?!11-)(?:[^/]+/){1,2}README\.md", "deployment example by Baseten", "compute", "Baseten", "MIT", ""),
+    "crewai-tools": ("crewAIInc/crewAI", "lib/crewai-tools/src/crewai_tools/tools", r"[^/]+/README\.md", "for CrewAI", "frameworks", "CrewAI", "MIT", ""),
+}
+
+
+def _guides(shop: str) -> Iterator[dict]:
+    """Worked examples, each with a page of its own."""
+    repo, folder, wanted, what, kind, by, licence, has = GUIDES[shop]
+    for path, text in _tree(repo, folder, wanted, "HEAD"):
+        title, about, page = re.search(r"(?m)^# +(.+)$", re.sub(r"(?s)```.*?```", "", text)), _first(text), path.rpartition("/")[0]
+        name = re.sub(r"(?i)\s+(documentation|example|sample)$", "", re.sub(r"\[([^\]]*)\]\([^)]*\)|<[^>]*>|[*`]", r"\1", title[1]).strip()) if title else ""
+        name = re.sub(r"^[^\w(]+|[^\w)!?.]+$", "", name)
+        if re.search(r"\w{2}", name) and about and re.search(has, f"{name} {about}"):
+            yield {"id": page, "name": f"{name}: {what}" if not what.startswith("for ") else f"{name} {what}", "about": about, "kind": kind, "by": by, "licence": licence,
+                   "site": f"https://github.com/{repo}/tree/HEAD/{f'{folder}/' if folder else ''}{page}", "rank": 4}
+
+
+def _modal() -> Iterator[dict]:
+    """Worked examples of running AI on rented GPUs (MIT). The text stands in the comments of the program."""
+    for path, text in _tree("modal-labs/modal-examples", "", r"\d\d_[^/]+/(?:[^/]+/)*[^_/][^/]*\.py"):
+        page = re.sub(r"(?m)^# ?", "", re.sub(r"(?s)^# ---\n.*?\n# ---\n", "", text).split("\nimport ")[0].split("\nfrom ")[0])
+        title, about = re.search(r"(?m)^# +(.+)$", page), _first(page)
+        if title and about:
+            yield {"id": path, "name": f"{re.sub(r'[*`]', '', title[1]).strip()}: example by Modal", "about": about, "kind": "compute", "by": "Modal", "licence": "MIT",
+                   "site": f"https://github.com/modal-labs/modal-examples/blob/main/{path}", "rank": 4}
+
+
+def _vllm() -> Iterator[dict]:
+    """How to serve one model with vLLM, and the graphics memory it needs (Apache 2.0)."""
+    import yaml
+
+    for path, text in _tree("vllm-project/recipes", "models", r"[^/]+/[^/]+\.yaml"):
+        try:
+            x = yaml.safe_load(text)
+            meta, model = x["meta"], x["model"]["model_id"]
+            least = min((v["vram_minimum_gb"] for v in (x.get("variants") or {}).values() if v.get("vram_minimum_gb")), default=None)
+        except (yaml.YAMLError, KeyError, TypeError, AttributeError):
+            continue
+        about = str(meta.get("description") or "").strip()
+        if len(about) >= 25:
+            yield {"id": path.removesuffix(".yaml"), "name": f"{meta.get('title') or model}: how to run it with vLLM", "about": about.rstrip(".") + "." + (f" Needs {least} GB of graphics memory or more." if least else ""),
+                   "kind": "local-inference", "by": "vLLM", "licence": "Apache-2.0", "site": f"https://github.com/vllm-project/recipes/blob/main/models/{path}", "rank": 4}
+
+
+def _huginn() -> Iterator[dict]:
+    """The building blocks of Huginn, which watches the web and acts for you on your own computer (MIT)."""
+    for path, text in _tree("huginn/huginn", "app/models/agents", r"(?!hipchat)[^/]+_agent\.rb", "HEAD"):
+        name, said = re.search(r"(?m)^  class (\w+)Agent\b", text), re.search(r"(?s)\n    description (?:do\n)?\s*<<[-~]['\"]?(\w+)['\"]?\n(.*?)\n\s*\1\n", text)
+        about = _first(re.sub(r"(?m)^ +", "", said[2])) if said else ""
+        if name and about and "#{" not in about:
+            yield {"id": path.removesuffix(".rb"), "name": f"{re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', name[1])} block for Huginn", "about": about, "kind": "low-code", "by": "Huginn", "licence": "MIT",
+                   "site": f"https://github.com/huginn/huginn/blob/master/app/models/agents/{path}", "rank": 3}
+
+
 SHOPS = {"nuget": _nuget, "packagist": _packagist, "open-vsx": _editors, "wordpress": _wordpress, "aur": _arch,
          "homebrew": _brew, "conda-forge": _conda, "hex": _hex, "jetbrains": _jetbrains, "artifact-hub": _charts,
          "node-red": _node_red, "hacs": _home_assistant, "grafana": _grafana, "f-droid": _f_droid, "nextcloud": _nextcloud,
@@ -2123,7 +2183,8 @@ SHOPS = {"nuget": _nuget, "packagist": _packagist, "open-vsx": _editors, "wordpr
          "power-platform": _power_platform, "datadog": _datadog, "new-relic": _new_relic,
          "prime-environments": _prime,
          "llama-hub": _llama_hub, "langchain-docs": _langchain, "langfuse": _langfuse, "mlflow": _mlflow, "promptfoo": _promptfoo, "nuclei": _nuclei,
-         "langflow": _langflow, "sim": _sim, "openinference": _openinference, "openllmetry": _openllmetry, "signoz": _signoz, "steel": _steel, "garak": _garak, "haystack": _haystack}
+         "langflow": _langflow, "sim": _sim, "openinference": _openinference, "openllmetry": _openllmetry, "signoz": _signoz, "steel": _steel, "garak": _garak, "haystack": _haystack,
+         "modal": _modal, "vllm-recipes": _vllm, "huginn": _huginn, **{x: partial(_guides, x) for x in GUIDES}}
 LIBRARIES = {"nuget": "nuget", "packagist": "packagist", "conda-forge": "conda", "hex": "hex", "r-universe": "cran", "clojars": "clojars", "vcpkg": "vcpkg", "llama-hub": "pypi", "haystack": "pypi"}  # what ecosyste.ms calls the shops of things to build with
 
 

@@ -488,6 +488,12 @@ def test_parts_and_checks_from_open_collections(build, monkeypatch):
         "steel": {"agno/README.md": f"# `Agno` Starter\n\n{long} {long}\n"},
         "garak": {"dan.py": f'"""**DAN probes**\n\n{long}\n"""\nimport x\n', "none.py": "import x"},
         "haystack": {"a/pyproject.toml": '[project]\nname = "a-haystack"\ndescription = "A document store for the database A"'},
+        "modal": {"02_gpus/x.py": f"# ---\n# cmd: [x]\n# ---\n\n# # Use `two` GPUs\n#\n# {long}\n# {long}\n\nimport modal\n", "02_gpus/none.py": "import modal\n"},
+        "vllm-recipes": {"Q/q.yaml": f"meta:\n  title: Q\n  description: {long}\nmodel:\n  model_id: Q/q\nvariants:\n  a: {{vram_minimum_gb: 9}}\n  b: {{vram_minimum_gb: 4}}\n", "Q/bad.yaml": "["},
+        "huginn": {"rss_feed_agent.rb": f"module Agents\n  class RssFeedAgent < Agent\n    description do\n      <<~MD\n        {long} {long}\n\n        More.\n      MD\n    end\n", "none_agent.rb": "module Agents"},
+        "pipecat": {"sip/README.md": f"# \U0001f4de Phone `bot` example\n\nTo run it you need a key for the service, which is free to get.\n\n{long} {long}\n", "none/README.md": "text"},
+        "trigger-dev": {"a/README.md": f"# Agent\n\n{long} {long}\n", "b/README.md": f"# Resize pictures\n\n{long} {long}\n"},
+        "crewai-tools": {"x_tool/README.md": f"# XTool Documentation\n\n{long} {long}\n"},
     }
     found = {}
     for shop, texts in files.items():
@@ -502,5 +508,8 @@ def test_parts_and_checks_from_open_collections(build, monkeypatch):
         "openinference": [("openinference-instrumentation-agno", "openinference-instrumentation-agno", "observability")],
         "openllmetry": [("opentelemetry-instrumentation-groq", "opentelemetry-instrumentation-groq", "observability")],
         "steel": [("agno", "Agno Starter: browser example by Steel", "browsers")], "garak": [("dan", "DAN test by garak", "security")],
-        "haystack": [("a-haystack", "a-haystack", "vector-databases")]}
-    assert set(files) <= set(build.archive.SOURCES) and set(files) <= set(build.archive.PAGES)
+        "haystack": [("a-haystack", "a-haystack", "vector-databases")],
+        "modal": [("02_gpus/x.py", "Use two GPUs: example by Modal", "compute")], "vllm-recipes": [("Q/q", "Q: how to run it with vLLM", "local-inference")],
+        "huginn": [("rss_feed_agent", "Rss Feed block for Huginn", "low-code")], "pipecat": [("sip", "Phone bot: voice example by Pipecat", "voice")],
+        "trigger-dev": [("a", "Agent: example by Trigger.dev", "orchestration")], "crewai-tools": [("x_tool", "XTool for CrewAI", "frameworks")]}
+    assert set(files) | set(build.GUIDES) <= set(build.archive.SOURCES) and set(files) | set(build.GUIDES) <= set(build.archive.PAGES)
