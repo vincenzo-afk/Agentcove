@@ -33,13 +33,32 @@ def site(monkeypatch):
     return site
 
 
-def test_a_full_database_counts_as_away():
+def test_a_full_database_counts_as_away_and_a_full_server_does_not():
     from asyncpg.exceptions import TooManyConnectionsError
     from sqlalchemy.exc import TimeoutError as NoneFree
 
     from app.main import app
 
-    assert all(app.exception_handlers.get(e) is standby.database_away for e in (NoneFree, TooManyConnectionsError))
+    assert app.exception_handlers[TooManyConnectionsError] is standby.database_away and app.exception_handlers[NoneFree] is standby.database_full
+
+
+def test_no_free_connection_is_answered_from_the_file_and_forgotten(monkeypatch):
+    from sqlalchemy.exc import TimeoutError as NoneFree
+
+    monkeypatch.setitem(standby._away, "until", 0.0)
+    real, other, asked = FastAPI(), FastAPI(), []
+    real.add_exception_handler(NoneFree, standby.database_full)
+
+    @real.get("/{rest:path}")
+    async def ask(rest: str):
+        asked.append(rest)
+        raise NoneFree("QueuePool limit")
+
+    other.get("/v1/catalogue/resources")(lambda: {"from": "file"})
+    monkeypatch.setattr(standby, "_look_only", lambda: other)
+    client = TestClient(standby.Standby(real))
+    assert [client.get("/v1/catalogue/resources").json() for _ in range(2)] == [{"from": "file"}] * 2 and len(asked) == 2
+    assert client.get("/v1/profiles/x").headers["x-full"] == "1"
 
 
 def test_listings_come_from_the_file(site):

@@ -181,3 +181,24 @@ test("a full server asks to come back, one that is away is waking up", async () 
   const own = world(() => new Response('{"detail":"no mail"}', { status: 503 }));
   assert.equal((await own.visit("/v1/x")).text, '{"detail":"no mail"}');
 });
+
+test("when many ask at once for what nobody has yet, the server hears it once", async () => {
+  let n = 0;
+  const slow = (make) => async () => (await new Promise((r) => setTimeout(r, 250)), make(++n));
+  const w = world(slow(() => page("made")));
+  const all = await Promise.all(Array.from({ length: 200 }, () => w.visit("/explore?q=crowd")));
+  assert.equal(w.asked.length, 1);
+  assert.ok(all.every(({ text, r }) => text === "made" && r.status === 200));
+
+  n = 0; // the first try fails: one of the others asks again
+  const again = world(slow((i) => (i === 1 ? new Response("", { status: 500 }) : page("made"))));
+  const got = await Promise.all(Array.from({ length: 50 }, () => again.visit("/explore?q=twice")));
+  assert.equal(again.asked.length, 2);
+  assert.equal(got.filter(({ text }) => text === "made").length, 49);
+
+  const body = (id) => JSON.stringify({ jsonrpc: "2.0", id, method: "tools/list" });
+  const ai = world(async (_, init) => (await new Promise((r) => setTimeout(r, 250)), new Response(`{"jsonrpc":"2.0","id":${JSON.parse(await new Response(init.body).text()).id},"result":{}}`, { headers: { "X-Fyndagent-Same": "1" } })));
+  const said = await Promise.all(Array.from({ length: 60 }, (_, i) => ai.visit("/mcp", { "content-type": "application/json" }, { method: "POST", body: body(i) })));
+  assert.equal(ai.asked.length, 1);
+  said.forEach(({ text }, i) => assert.equal(JSON.parse(text).id, i));
+});

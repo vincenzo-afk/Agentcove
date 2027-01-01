@@ -35,7 +35,7 @@ Visitors only ever talk to Cloudflare. The server answers nobody who does not kn
 - **MCP**: an answer that the server marks with `X-Fyndagent-Same: 1` (public, read-only, no key) is kept for everybody who asks the same.
 - `/_page/<page>` is a main page as the server makes it now, for the script that stores them.
 
-Every pull request is tried with 10,000 simulated visitors who arrive within two minutes (`frontend/scripts/crowd.mjs`), against a server with a
+Every pull request is tried with 10,000 simulated visitors who arrive within three minutes (`frontend/scripts/crowd.mjs`), against a server with a
 tenth of a CPU and 512 MB. The script refuses `https://` addresses: trying it on the live site would use up the day's requests.
 
 What code cannot lift:
@@ -70,7 +70,7 @@ From then on every merge into main that changes the site is deployed on both, an
 
 ## What a launch does
 
-Build the website → run it with a tenth of a CPU and 512 MB → visit it through the Worker, 10,000 visitors in two minutes → keep the website in the release
+Build the website → run it with a tenth of a CPU and 512 MB → visit it through the Worker, 10,000 visitors in three minutes → keep the website in the release
 `site` → start the server on Render and wait until it is live → put the Worker online → look at three pages. It takes about fifteen minutes. If
 a step fails, the site that is online stays.
 

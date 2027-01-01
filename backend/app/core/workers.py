@@ -388,8 +388,9 @@ async def read_some_sources(factory) -> None:
 
 async def run_due(factory=None, seconds: float = 200) -> dict[str, str]:
     """Everything the loops do, once each: for hosts where nothing runs between requests."""
-    from app.core.database import get_session_factory
+    from app.core.database import BEHIND, get_session_factory
 
+    BEHIND.set(True)
     factory, out = factory or get_session_factory(), {}
     for step in (*(s for _, s in STEPS), run_workflows, read_some_sources):
         try:

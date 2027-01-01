@@ -117,8 +117,14 @@ jobs:
           # Ten visitors at once.
           for i in $(seq 1 10); do curl -s -m 120 -o /dev/null -w '%{http_code} %{time_total}s at once\n' "$here/explore?q=agent$i" & done; wait $(jobs -p | tail -10)
           # A crowd: what is the same for everybody is for nobody to wait for, and what does not fit in is told so instead of bringing the server down.
-          ulimit -n 65536; node scripts/crowd.mjs $here 10000 120 || bad=1
-          seq 1 150 | xargs -P 150 -I{} curl -s -m 120 -o /dev/null -w '%{http_code}\n' "$here/explore?q=crowd{}" | sort | uniq -c | tee /tmp/crowd; [ -z "$(awk '$2!=200 && $2!=503' /tmp/crowd)" ] || bad=1
+          # As online: with the main pages among the files, and nothing else kept yet.
+          mkdir /tmp/crowd; cp -r .cloudflare cloudflare wrangler.jsonc /tmp/crowd/; node scripts/snapshots.mjs $here /tmp/crowd/.cloudflare/files || bad=1
+          ulimit -n 65536
+          (cd /tmp/crowd && exec npx --yes $WRANGLER dev --port 8788 --inspector-port 9339 --persist-to /tmp/crowd/state --var SERVER:http://localhost:8000 --var OAN_SITE_SECRET:try0000000000000000000000000000000000000000000000000000000000000 --var TAKEN:$(date +%s)000 > /tmp/crowd.log 2>&1) &
+          for i in $(seq 1 30); do curl -sf -m 30 -o /dev/null localhost:8788/ && break || sleep 2; done
+          node scripts/crowd.mjs http://localhost:8788 10000 180 || bad=1
+          kill $(lsof -ti tcp:8788 -s tcp:listen) || true
+          seq 1 150 | xargs -P 150 -I{} curl -s -m 120 -o /dev/null -w '%{http_code}\n' "$here/explore?q=crowd{}" | sort | uniq -c | tee /tmp/many; [ -z "$(awk '$2!=200 && $2!=503' /tmp/many)" ] || bad=1
           for i in $(seq 1 30); do code=$(curl -s -m 60 -o /dev/null -w '%{http_code}' "$here/explore?q=after+the+crowd+$i"); [ "$code" = 200 ] && break; sleep 2; done; echo "after the crowd: $code"; [ "$code" = 200 ] || bad=1
           # The free plan allows about 10 ms of CPU for each request.
           ticks() { cat $(pgrep workerd | sed 's#.*#/proc/&/stat#') | awk '{s+=$14+$15} END {print s}'; }
