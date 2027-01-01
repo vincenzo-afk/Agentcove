@@ -72,7 +72,7 @@ class ResourceRelease(Base):
     notes: Mapped[str | None] = mapped_column(Text)  # release notes as published, truncated
     url: Mapped[str | None] = mapped_column(Text)
     kind: Mapped[str] = mapped_column(Text, nullable=False, default="release")  # release | prerelease
-    source: Mapped[str] = mapped_column(Text, nullable=False)  # github | pypi | npm
+    source: Mapped[str] = mapped_column(Text, nullable=False)  # github | pypi | npm | changelog
     # Signals read from the notes' own wording, never inferred from code changes.
     flags: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False, default=list)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
