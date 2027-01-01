@@ -41,7 +41,7 @@ export function UpdatesView() {
   const [mounted, setMounted] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => setMounted(true), []);
-  if (!mounted) return <Loader text="Opening your updates" />;
+  if (!mounted) return <Loader sign="news" text="Opening your updates" />;
   const following = followCount(t);
   return (
     <>

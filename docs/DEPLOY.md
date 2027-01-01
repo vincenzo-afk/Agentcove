@@ -69,6 +69,10 @@ What search engines and AI apps ask for is made from `NEXT_PUBLIC_SITE_URL`, so 
 | `/robots.txt` | Everything may be read except the operator pages and the API behind the pages |
 | `/sitemap.xml`, `/listings/sitemap.xml` | All pages, and single listings apart from them: a file may name 50,000 addresses at most |
 | `/llms.txt` | What the site is and where to start, for AI apps |
+| `/llms-full.txt` | The same with every section and tool explained |
+| `/explore.md`, `/explore/<section>.md`, `/r/<listing>.md` | Search results, a section or a listing as plain text. `/explore.md?q=…` searches. `Accept: text/markdown` at the address without `.md` does the same |
+| `/openapi.json` | The public, read-only part of the API |
+| `/.well-known/mcp/server-card.json` | How to connect to the MCP server |
 | `/mcp/server-card`, `/.well-known/mcp.json` | What our MCP server is and how to reach it |
 | `/.well-known/ai-catalog.json`, `/.well-known/ard.json` | What the site offers to agents |
 | `/.well-known/security.txt`, `/humans.txt` | Where to report a weakness, and who makes this |

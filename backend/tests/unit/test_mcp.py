@@ -153,3 +153,15 @@ async def test_an_id_never_leads_to_another_address(site):
     for step in ("..", ".", "../me", "%2e%2e", ""):
         assert (await use(site, "remove_published", {"entry_id": step}, "ada"))[0]
     assert (await use(site, "my_profile", handle="ada"))[1]["handle"] == "ada"
+
+
+async def test_only_answers_that_are_the_same_for_everybody_may_be_kept(site):
+    async def kept(method, params=None, headers=None):
+        return (await ask(site, method, params, headers)).headers.get("x-fyndagent-same") == "1"
+
+    search = {"name": "search_catalogue", "arguments": {"query": "x"}}
+    assert await kept("tools/list") and await kept("initialize", {"protocolVersion": "2025-06-18"}) and await kept("tools/call", search)
+    assert not await kept("tools/call", search, as_their_ai("ann"))  # a key came with it
+    for name, given in (("check_text", {"text": "x"}), ("my_profile", {}), ("browse_published", {}), ("search_catalogue", {"query": 7})):
+        assert not await kept("tools/call", {"name": name, "arguments": given}), name
+    assert not await kept("no/such")

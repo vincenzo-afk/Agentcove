@@ -55,7 +55,13 @@ const nextConfig = {
     { source: "/people", destination: "/published", permanent: true },
   ],
   // Pages opened before the project was renamed still ask here.
-  rewrites: async () => [{ source: "/api/agentcove/:path*", destination: "/api/fyndagent/:path*" }],
+  rewrites: async () => [
+    { source: "/api/agentcove/:path*", destination: "/api/fyndagent/:path*" },
+    // Pages as plain text for AI agents.
+    { source: "/r/:slug([^/]+)\\.md", destination: "/md/r/:slug" },
+    { source: "/explore.md", destination: "/md/explore" },
+    { source: "/explore/:section([a-z0-9-]+)\\.md", destination: "/md/explore/:section" },
+  ],
   headers: async () => [
     { source: "/:path*", headers: securityHeaders },
     // Pages are the same for everybody (signing in happens in the browser), so a copy near the visitor answers at once

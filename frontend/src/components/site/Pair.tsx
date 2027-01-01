@@ -30,7 +30,7 @@ function asking(): Asking | null {
 export function Pair() {
   const [who, setWho] = useState<Asking | null | undefined>(undefined);
   useEffect(() => setWho(asking()), []);
-  if (who === undefined) return <Loader text="Opening" />;
+  if (who === undefined) return <Loader sign="link" text="Opening" />;
   if (!who)
     return (
       <div className="s-empty">
@@ -101,7 +101,7 @@ function Yes({ who }: { who: Asking }) {
     }
   }
 
-  if (page === undefined && !error) return <Loader text="Opening" />;
+  if (page === undefined && !error) return <Loader sign="link" text="Opening" />;
   return (
     <form className="s-empty" onSubmit={yes}>
       <h3>Connect {who.name}?</h3>

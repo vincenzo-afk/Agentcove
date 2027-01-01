@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import gzip
 import json
 from types import SimpleNamespace
@@ -87,6 +88,23 @@ def test_pages_of_the_site_do_not_share_one_limit(monkeypatch, own, method, expe
     assert rate_limit.RateLimitMiddleware._get_client_id(None, asked) == expected
 
 
+async def test_work_behind_the_scenes_does_not_take_the_connections_of_visitors(monkeypatch):
+    monkeypatch.setattr(database, "get_settings", lambda: SimpleNamespace(serverless=True, database_url="postgresql+asyncpg://u@db/x"))
+    for name in ("_engine", "_session_factory", "_engine_behind", "_factory_behind"):
+        monkeypatch.setattr(database, name, None)
+    monkeypatch.setattr(workers, "STEPS", ())
+    seen = []
+
+    async def look(_):
+        seen.append(database.get_session_factory())
+
+    monkeypatch.setattr(workers, "run_workflows", look)
+    monkeypatch.setattr(workers, "read_some_sources", look)
+    await asyncio.create_task(workers.run_due())
+    visitors = database.get_session_factory()
+    assert seen[0] is seen[1] is not visitors and visitors.kw["bind"].pool.size() == 4 and seen[0].kw["bind"].pool.size() == 1
+
+
 async def test_one_failing_step_does_not_stop_the_others(monkeypatch):
     seen = []
 
@@ -163,6 +181,12 @@ async def test_copies_of_the_server_count_what_matters_together(monkeypatch):
 
     monkeypatch.setattr(rate_limit, "_count_together", broken)
     assert (await rate_limit._count("c", "b", 5, 60, True))[0] == 1
+
+    async def full(*_):
+        raise rate_limit.NoneFree("no free connection")
+
+    monkeypatch.setattr(rate_limit, "_count_together", full)
+    assert (await rate_limit._count("e", "b", 5, 60, True))[0] == 1  # a busy moment: counted here, nobody is turned away
     monkeypatch.setattr(rate_limit, "get_settings", lambda: SimpleNamespace(serverless=False))
     monkeypatch.setattr(rate_limit, "_count_together", together)
     assert (await rate_limit._count("d", "b", 5, 60, True))[0] == 1

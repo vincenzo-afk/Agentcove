@@ -14,7 +14,7 @@ export default function Page() {
         <p className="s-lead">Add people you know. Once you both say yes, your computers can work for each other, and you are asked before each job.</p>
       </section>
       <YouTabs />
-      <Suspense fallback={<Loader text="Opening your friends" />}>
+      <Suspense fallback={<Loader sign="people" text="Opening your friends" />}>
         <FriendsView />
       </Suspense>
     </div>

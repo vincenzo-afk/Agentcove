@@ -169,13 +169,13 @@ export function ForYouView() {
 
   const followed = (Object.keys(NAMES) as FollowKind[]).filter((k) => t.follows[k].length);
   const empty = feed && !feed.failed && !feed.people.length && !feed.topics.length && !feed.releases.length && !feed.news.length && !feed.papers.length;
-  if (!mounted) return <Loader text="Opening your page" />;
+  if (!mounted) return <Loader sign="stack" text="Opening your page" />;
   return (
     <>
       <Part title={t.follows.category.length ? "Your topics" : "What are you interested in?"}>
         <TopicPicker />
       </Part>
-      {!feed && <Loader big text="Collecting what is new for you" />}
+      {!feed && <Loader big sign="stack" text="Collecting what is new for you" />}
       {feed?.failed && <p className="s-error">Some updates could not be loaded. Reload the page to try again.</p>}
       {feed && feed.people.length > 0 && (
         <Part title="From people you follow">

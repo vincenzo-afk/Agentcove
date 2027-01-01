@@ -274,6 +274,9 @@ async def remove_published(api: Api, a: dict[str, Any]) -> Any:
     return {"removed": a["entry_id"]}
 
 
+OWN = {"check_text", "browse_published", "my_profile"}  # a text of somebody, what somebody has just changed, and a person's own
+
+
 class Wrong(Exception):
     """A request that does not follow the protocol."""
 
@@ -297,6 +300,7 @@ async def _call(request: Request, params: dict[str, Any]) -> dict[str, Any]:
     except Exception:  # noqa: BLE001 - one tool that breaks must not take the connection with it, nor show how it broke
         log.exception("The MCP tool %s failed", chosen.name)
         said, bad = "Fyndagent could not answer this. Try it again, or with other words.", True
+    request.state.same = not bad and chosen.hints is READS and chosen.name not in OWN
     return {"content": [{"type": "text", "text": UNSEEN.sub("", said)}], "isError": bad}
 
 
@@ -384,7 +388,10 @@ async def serve(request: Request) -> Response:
             return JSONResponse({"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": f"Send 1 to {MOST_AT_ONCE} messages"}}, 400)
         answers = [reply for _, reply in [await _answer(request, m) for m in said] if reply]
         return JSONResponse(answers) if answers else Response(status_code=202)
+    request.state.same = True
     status, reply = await _answer(request, said)
+    if reply and status == 200 and "result" in reply and request.state.same and not request.headers.get("authorization"):
+        return JSONResponse(reply, headers={"X-Fyndagent-Same": "1"})  # the Worker in front may give it to others who ask the same
     return JSONResponse(reply, status) if reply else Response(status_code=status)
 
 
