@@ -4,6 +4,7 @@ import Link from "@/components/site/Link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { call, parseAttributes } from "@/lib/moderation";
 import { moveOldSignIns, signedIn, signIn, signOut } from "@/lib/session";
+import { Crashes } from "@/components/moderation/Crashes";
 import { IntelQueue } from "@/components/moderation/IntelQueue";
 import { ProfileQueue } from "@/components/moderation/ProfileQueue";
 
@@ -29,7 +30,7 @@ const CHECKS = [
   ["execution_tested", "Execution tested"],
   ["compatibility_tested", "Compatibility tested"],
 ];
-const TABS = ["Queue", "Edit listing", "Verification", "Relations", "Prompts & events", "Profiles"] as const;
+const TABS = ["Queue", "Edit listing", "Verification", "Relations", "Prompts & events", "Profiles", "Crashes"] as const;
 type Tab = (typeof TABS)[number];
 
 function Flash({ msg }: { msg: { ok?: string; error?: string } }) {
@@ -447,6 +448,7 @@ export function ModerationConsole() {
         {tab === "Relations" && <Relations />}
         {tab === "Prompts & events" && <IntelQueue />}
         {tab === "Profiles" && <ProfileQueue />}
+        {tab === "Crashes" && <Crashes />}
       </div>
     </div>
   );

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { calm, useLook } from "@/lib/look";
 import { FOOTER, type Item, LINKS, MORE, REPO, YOU } from "@/lib/places";
+import { watchForCrashes } from "@/lib/crash";
 import { askForWholePages } from "@/lib/parts";
 import { moveOldSignIns } from "@/lib/session";
 import { Board } from "@/components/site/Board";
@@ -15,7 +16,10 @@ import { Logo } from "@/components/site/Logo";
 import { Signs } from "@/components/site/Live";
 import { RouteProgress } from "@/components/site/Loader";
 
-if (typeof window !== "undefined" && process.env.NODE_ENV === "production") askForWholePages();
+if (typeof window !== "undefined" && process.env.NODE_ENV === "production") {
+  askForWholePages();
+  watchForCrashes();
+}
 
 const LookPanel = dynamic(() => import("@/components/site/Look"), { ssr: false });
 const Still = dynamic(() => import("@/components/site/Still"), { ssr: false });
@@ -238,7 +242,8 @@ export default function SiteChrome({ children, stars }: { children: ReactNode; s
             Every listing links to its official source ·{" "}
             <a href={REPO} target="_blank" rel="noreferrer">
               Open source, star it on GitHub
-            </a>
+            </a>{" "}
+            · <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link>
           </span>
         </div>
       </footer>

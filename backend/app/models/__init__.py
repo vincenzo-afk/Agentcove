@@ -33,6 +33,7 @@ from app.models.security import (
 )
 from app.models.task import Task
 from app.models.task_contract import TaskContract
+from app.models.crash import Crash
 from app.models.task_stream import TaskStreamChunk
 from app.models.task_proof import TaskPrivacyProof
 from app.models.team import Team, TeamMember
@@ -68,6 +69,7 @@ __all__ = [
     "CatalogueRelation",
     "CatalogueSourceRecord",
     "CatalogueSubmission",
+    "Crash",
     "FederatedRegistry",
     "Profile",
     "Friend",

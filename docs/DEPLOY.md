@@ -99,3 +99,12 @@ Pages are the same for everybody, because signing in happens in the browser. `fr
 keep a page for a minute and show the older copy for up to six hours while it fetches the next one. Pages that show what
 somebody has just published or taken down (`/u/`, `/p/`, `/published`) are never kept. Public reads of the API are kept for
 five minutes, see `backend/app/api/shared.py`; anything asked with a sign-in or a key is not. A new deployment starts empty.
+
+## Watching a running site
+
+| What | Where |
+|---|---|
+| Visits and loading speed | Cloudflare, Analytics → Web Analytics |
+| Crashes, in browsers and on the server | `/moderate`, tab "Crashes". The same fault is one row with a count; addresses, keys and numbers are taken out, rows go after 30 days (`app/core/crashes.py`) |
+| The site is down | `watch.yml` looks every quarter of an hour and opens an issue, which GitHub mails to the owner |
+| Security | `security.yml`: CodeQL, Bandit and known holes in packages at every change; once a week also ZAP against the live site (only looking) and Trivy for the system the server runs on |

@@ -7,6 +7,7 @@ on:
     branches: [main]
   schedule:
     - cron: '0 0 * * 0' # Weekly on Sunday
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -60,3 +61,20 @@ jobs:
       - uses: github/codeql-action/analyze@v3
         with:
           category: /language:${{ matrix.language }}
+
+  # Once a week: the running site as a stranger sees it (it only looks, it attacks nothing), and the system it runs on.
+  live:
+    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && vars.SITE_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - run: docker run --rm ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t "${{ vars.SITE_URL }}" -m 1 -T 12 -I
+
+  image:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -q -t fyndagent -f infra/render/Dockerfile .
+      - run: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock ghcr.io/aquasecurity/trivy:latest image --severity HIGH,CRITICAL --ignore-unfixed --scanners vuln --exit-code 1 --timeout 15m fyndagent
