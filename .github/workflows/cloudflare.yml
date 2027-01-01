@@ -133,7 +133,7 @@ jobs:
           docker stats --no-stream --format 'memory {{.MemUsage}}' server
           docker inspect server --format 'running {{.State.Running}}, out of memory {{.State.OOMKilled}}' | tee /dev/stderr | grep -q 'running true, out of memory false' || bad=1
           docker logs server 2>&1 | grep -v 'Connection refused' | tail -30
-          if docker logs server 2>&1 | grep -q '⨯\|Traceback'; then echo 'a page or the API failed'; bad=1; fi
+          if docker logs server 2>&1 | grep '⨯\|Traceback' > /tmp/failed; then echo "a page or the API failed, $(wc -l < /tmp/failed) times:"; docker logs server 2>&1 | grep -m 3 -A 25 '⨯\|Traceback' | cut -c1-3000 | tail -90; bad=1; fi
           tail -15 /tmp/dev.log
           exit $bad
       - name: Keep the website for Render
