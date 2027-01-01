@@ -535,7 +535,7 @@ function TryIt({
           ) : task.error_message ? (
             <p className="s-hint">It could not do this. It said: {task.error_message}</p>
           ) : (
-            <Loader text="Waiting for the answer" />
+            <Loader sign="chat" text="Waiting for the answer" />
           )}
         </div>
       )}

@@ -208,7 +208,7 @@ export function Endless({
       {phase === "done" && items.length === 0 && empty}
       <div ref={sentinel} className="s-endless-foot" role="status">
         {(phase === "ready" || phase === "loading") && (
-          <Loader text={at.current.page < at.current.pages ? "Loading more" : "Looking for more across the web"} />
+          <Loader sign={at.current.page < at.current.pages ? "stack" : "radar"} text={at.current.page < at.current.pages ? "Loading more" : "Looking for more across the web"} />
         )}
         {phase === "waiting" && <span>Taking a short pause. More in {wait} seconds.</span>}
         {phase === "paused" && (
