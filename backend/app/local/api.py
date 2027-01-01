@@ -17,7 +17,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
 
 from app.api.mcp import router as mcp_router
 from app.api.v1.catalogue import parse_facet_params
@@ -612,12 +612,10 @@ async def checks() -> dict[str, Any]:
     return {"checks": [{"key": k, "label": label} for k, label in VERIFICATION_CHECKS]}
 
 
-@app.get("/v1/catalogue/sitemap")
-@_brief
-async def sitemap() -> dict[str, Any]:
+@app.get("/v1/catalogue/listings")
+async def listings() -> PlainTextResponse:
     latest = heapq.nlargest(45_000, store.resources.values(), key=lambda r: r["updated_at"])  # a sitemap may hold 50,000
-    return {"resources": [{"slug": r.slug, "updated_at": r.updated_at.isoformat()} for r in latest],
-            "categories": [c.slug for c in CATEGORIES]}
+    return PlainTextResponse("\n".join(f"{r.slug} {r.updated_at:%Y-%m-%d}" for r in latest))
 
 
 @app.post("/v1/catalogue/events/click", status_code=204)

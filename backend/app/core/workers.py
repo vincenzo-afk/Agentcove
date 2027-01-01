@@ -395,6 +395,9 @@ async def run_due(factory=None, seconds: float = 200) -> dict[str, str]:
         try:
             await asyncio.wait_for(step(factory), seconds)
             out[step.__name__] = "ok"
+        except TimeoutError:
+            logger.warning("%s was not done after %.0f seconds; the next turn goes on", step.__name__, seconds)
+            out[step.__name__] = "TimeoutError"
         except Exception as exc:
             logger.exception("%s failed", step.__name__)
             out[step.__name__] = exc.__class__.__name__

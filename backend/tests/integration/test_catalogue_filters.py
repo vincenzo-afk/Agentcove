@@ -57,6 +57,21 @@ async def test_a_memory_limit_lists_the_largest_model_that_fits_first(db: AsyncS
     assert found["facets"]["parameters_b"] == {"stated": 3}
 
 
+async def test_the_list_for_the_sitemap_has_one_listing_a_line(db: AsyncSession):
+    from fastapi import Response
+
+    from app.api.shared import shared
+    from app.api.v1.catalogue import listings
+
+    await _models(db)
+    await shared(answer := Response())
+    said = await listings(db, answer)
+    lines = said.body.decode().split("\n")
+    mine = [x for x in lines if x.startswith("filtertest-")]
+    assert len(mine) == 4 and all(len(x.split(" ")) == 2 and len(x.split(" ")[1]) == 10 for x in lines)
+    assert "s-maxage=300" in said.headers["cache-control"]
+
+
 async def test_a_job_finds_what_does_it_and_other_alphabets_are_searched(db: AsyncSession):
     base = {"source": "huggingface", "categories": ["models"], "publisher": "filtertest", "subcategories": [], "tags": [], "popularity": 10**12}
     for name, more in (("Painter", {"attributes": {"tasks": ["image-generation"]}}), ("Hearer", {"attributes": {"tasks": ["stt"]}, "categories": ["models", "voice"]}),
