@@ -39,6 +39,28 @@ const NEW = 300_000; // for so long a copy is shown without asking
 const KEPT = 86_400; // and for so long in seconds while a newer one is fetched, or while the server is away
 const asking = new Set();
 const WEEK = 604_800_000;
+const making = new Map(); // what is being made, and since when
+const LONGEST = 30_000;
+const FULL = () => new Response(null, { status: 503, headers: { "X-Full": "1" } });
+
+/**
+ * Many ask at once for something nobody has a copy of: one of them asks the server, the others wait here for that copy. Gives the copy,
+ * or null to the one who has to ask, who says made() afterwards. Who leaves early never says it, so it is forgotten after a while.
+ */
+async function waited(key) {
+  const busy = () => Date.now() - (making.get(key) ?? 0) < LONGEST;
+  for (let wait = 200, spent = 0; spent < 25_000; spent += wait, wait = Math.min(wait * 1.5, 2_500)) {
+    if (!busy()) { // nobody makes it, or it was an answer that is not kept
+      making.set(key, Date.now());
+      return null;
+    }
+    await new Promise((r) => setTimeout(r, wait));
+    const copy = await caches.default.match(key);
+    if (copy) return copy;
+  }
+  return FULL();
+}
+const made = (key) => making.delete(key);
 /** Written by a page that could not reach the API, and by one that broke halfway. Such an answer is not kept. */
 const BROKEN = /data-away|data-dgst="(?!BAILOUT|NEXT_)/;
 
@@ -109,11 +131,16 @@ async function talk(request, env, ctx, visitor) {
     const answer = await pass(body);
     if (answer.status !== 200 || answer.headers.get("x-fyndagent-same") !== "1") return answer;
     const text = await answer.text();
-    if (text.startsWith(start)) ctx.waitUntil(caches.default.put(key, new Response(text.slice(start.length), { headers: { "Cache-Control": `public, max-age=${SOON}`, "X-Kept-At": String(Date.now()) } })).catch(() => {}));
+    if (text.startsWith(start)) await caches.default.put(key, new Response(text.slice(start.length), { headers: { "Cache-Control": `public, max-age=${SOON}`, "X-Kept-At": String(Date.now()) } })).catch(() => {});
     return new Response(text, { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
   };
-  const copy = await caches.default.match(key);
-  if (!copy) return fresh();
+  const copy = (await caches.default.match(key)) ?? (await waited(key));
+  if (!copy) {
+    const answer = fresh().finally(() => made(key));
+    ctx.waitUntil(answer.catch(() => {})); // also when the one who asked has left: others wait for it
+    return answer;
+  }
+  if (copy.status !== 200) return copy;
   if (Date.now() - Number(copy.headers.get("x-kept-at")) > NEW && !asking.has(key)) {
     asking.add(key);
     ctx.waitUntil(fresh().then((r) => r.body?.cancel()).catch(() => {}).finally(() => asking.delete(key)));
@@ -133,13 +160,16 @@ async function near(asked, env, ctx, visitor) {
   key.searchParams.set("kept", env.VERSION || "1"); // copies of an older website name files that may be gone
   if (name) key.searchParams.set("part", name);
   if (other?.take) key.searchParams.set("take", other.take);
-  const copy = await caches.default.match(key.href);
+  let copy = await caches.default.match(key.href);
   const renew = async (shown) => {
     const answer = await get();
-    if (answer.status !== 200 || answer.headers.has("set-cookie") || (!common(answer) && /no-store|private/.test(answer.headers.get("cache-control") || ""))) return answer;
+    if (answer.status !== 200 || answer.headers.has("set-cookie") || (!common(answer) && /no-store|private/.test(answer.headers.get("cache-control") || ""))) {
+      if (shown) made(key.href);
+      return answer;
+    }
     const put = keep(shown ? answer.clone() : answer).catch((e) => console.error("not kept:", String(e)));
     if (!shown) return put;
-    ctx.waitUntil(put);
+    ctx.waitUntil(put.finally(() => made(key.href)));
     const out = new Response(answer.body, answer);
     out.headers.set("Cache-Control", forBrowser(answer.headers.get("cache-control")));
     return out;
@@ -165,9 +195,17 @@ async function near(asked, env, ctx, visitor) {
   };
   if (!copy) {
     const first = other ? null : await ready(request, env, name);
-    if (!first) return renew(true);
-    behind();
-    return first;
+    if (first) {
+      behind();
+      return first;
+    }
+    copy = await waited(key.href);
+    if (!copy) {
+      const answer = renew(true).catch((e) => (made(key.href), Promise.reject(e)));
+      ctx.waitUntil(answer.catch(() => {})); // also when the one who asked has left: others wait for it
+      return answer;
+    }
+    if (copy.status !== 200) return copy;
   }
   if (Date.now() - Number(copy.headers.get("x-kept-at")) > NEW) behind();
   const out = new Response(copy.body, copy);
