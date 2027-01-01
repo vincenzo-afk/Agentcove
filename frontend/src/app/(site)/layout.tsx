@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import SiteChrome from "@/components/site/SiteChrome";
+import { GATHER } from "@/lib/gather";
 import { EARLY } from "@/lib/look-early";
 import { SITE_URL } from "@/lib/catalogue";
 import "./site.css";
@@ -31,6 +32,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
     <>
       {/* The visitor's own colours and sizes, before anything is painted. */}
       <script dangerouslySetInnerHTML={{ __html: EARLY }} />
+      <script dangerouslySetInnerHTML={{ __html: GATHER }} />
       {/* Parts that arrive later are put in place by a script; without scripts they simply show below. */}
       <noscript>
         <style>{'div[hidden][id^="S:"]{display:block!important}.s-bones,.s-filter-bones{display:none!important}'}</style>
