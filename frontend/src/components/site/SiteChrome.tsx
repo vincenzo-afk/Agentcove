@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { calm, useLook } from "@/lib/look";
 import { FOOTER, type Item, LINKS, MORE, REPO, YOU } from "@/lib/places";
+import { askForWholePages } from "@/lib/parts";
 import { moveOldSignIns } from "@/lib/session";
 import { Board } from "@/components/site/Board";
 import { ScrollEffects } from "@/components/site/Effects";
@@ -13,6 +14,8 @@ import { Farewell, InLight } from "@/components/site/Farewell";
 import { Logo } from "@/components/site/Logo";
 import { Signs } from "@/components/site/Live";
 import { RouteProgress } from "@/components/site/Loader";
+
+if (typeof window !== "undefined" && process.env.NODE_ENV === "production") askForWholePages();
 
 const LookPanel = dynamic(() => import("@/components/site/Look"), { ssr: false });
 const Still = dynamic(() => import("@/components/site/Still"), { ssr: false });

@@ -134,3 +134,50 @@ test("the first visitor gets the page of the launch at once, and the real one is
   w.store.clear();
   assert.equal((await go("/", { ...now, TAKEN: "1" })).text, "new"); // too old
 });
+
+test("the two other names of a page", async () => {
+  const w = world((url, init) => page(new URL(url).pathname + new URL(url).search + (new Headers(init.headers).get("rsc") ?? "-")));
+  assert.equal((await w.visit("/_part/explore/voice.rsc")).text, "/explore/voice?_rsc=11");
+  assert.equal((await w.visit("/_part/home.rsc", { "next-router-state-tree": "mine" })).text, "/?_rsc=11");
+  assert.equal((await w.visit("/_page/home?take=a")).text, "/-");
+  const asked = w.asked.length;
+  await w.visit("/_page/home?take=b"); // asked anew, whatever was kept before
+  assert.equal(w.asked.length, asked + 1);
+  await w.visit("/_part/explore/voice.rsc");
+  assert.equal(w.asked.length, asked + 1);
+  for (const path of ["/_part/v1/arena.rsc", "/_page/api/session", "/_part/_part/x.rsc"]) assert.equal(new URL((await w.visit(path), w.asked.at(-1).url)).pathname, path);
+});
+
+test("an agent that asks for plain text gets it, a browser does not", async () => {
+  const w = world((url) => page(new URL(url).pathname));
+  assert.equal((await w.visit("/r/mem0", { accept: "text/markdown, text/html;q=0.9" })).text, "/r/mem0.md");
+  assert.equal((await w.visit("/r/mem0", { accept: "text/html,*/*" })).text, "/r/mem0");
+  assert.equal((await w.visit("/r/mem0.md")).text, "/r/mem0.md");
+});
+
+test("a question of an AI that the server calls the same for everybody is asked once", async () => {
+  let same = true;
+  const w = world(async (_, init) => {
+    const { id } = JSON.parse(init.body instanceof ReadableStream ? await new Response(init.body).text() : init.body);
+    return new Response(JSON.stringify({ jsonrpc: "2.0", id, result: { n: w.asked.length } }), { headers: { "Content-Type": "application/json", ...(same ? { "X-Fyndagent-Same": "1" } : {}) } });
+  });
+  const say = async (id, params, headers = {}) => JSON.parse((await w.visit("/mcp", { "content-type": "application/json", ...headers }, { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params }) })).text);
+  const find = (query) => ({ name: "search_catalogue", arguments: { query } });
+  assert.deepEqual(await say(1, find("a")), { jsonrpc: "2.0", id: 1, result: { n: 1 } });
+  assert.deepEqual(await say("two", { ...find("a"), _meta: { progressToken: 2 } }), { jsonrpc: "2.0", id: "two", result: { n: 1 } });
+  assert.equal((await say(3, find("b"))).result.n, 2);
+  assert.equal((await say(4, find("a"), { authorization: "Bearer k" })).result.n, 3); // with a key it is somebody's own
+  assert.equal((await say(5, find("a"), { origin: "https://evil.example" })).result.n, 4);
+  same = false;
+  await say(6, { name: "check_text", arguments: { text: "x" } });
+  assert.equal((await say(7, { name: "check_text", arguments: { text: "x" } })).result.n, 6);
+  assert.equal((await say('a"b', find("a"))).id, 'a"b'); // an id that would have to be written differently goes to the server
+  assert.equal(w.asked.length, 7);
+});
+
+test("a full server asks to come back, one that is away is waking up", async () => {
+  const full = world(() => new Response("", { status: 503, headers: { "X-Full": "1" } }));
+  assert.match((await full.visit("/r/x", { accept: "text/html" })).text, /Many people/);
+  const own = world(() => new Response('{"detail":"no mail"}', { status: 503 }));
+  assert.equal((await own.visit("/v1/x")).text, '{"detail":"no mail"}');
+});

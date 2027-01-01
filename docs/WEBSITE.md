@@ -40,6 +40,7 @@ To add a search, add a line to `SCENES` in `lib/demo.ts`. `tests/demo.test.mjs` 
 | From a card to its page | Name and picture travel along | `Living.tsx` |
 | While scrolling | Sections arrive once; the header steps aside and comes back | `Effects.tsx` |
 | Dark and light | The new colours spread from the button | `lib/look.ts` |
+| Save, copy, press, point | A saved thing flies to **For you**, a copied one sparks, cards around a pressed one rise like water, buttons lean to the pointer, a light follows it through the menu, and one runs round the search box | `Play.tsx` |
 | Sign in and out | A scene of its own | `Gate.tsx`, `Farewell.tsx` |
 
 Rules: things arrive fast and settle slowly, nothing stops dead or jumps, nothing bounces, and nothing draws while it is out of sight. Whoever asks

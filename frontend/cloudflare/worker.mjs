@@ -60,13 +60,79 @@ async function ready(request, env, part) {
   return out;
 }
 
+/**
+ * Two more names for a page: /_part/explore.rsc is what the browser needs to go there, whole and so the same for everybody
+ * (src/lib/parts.ts), and /_page/explore is the page as the server makes it now. The launch stores the answers of both as files,
+ * which reach visitors without this code; what has no file comes here.
+ */
+function named(request) {
+  const url = new URL(request.url);
+  const [, kind, name] = /^\/_(part|page)\/([\w./-]+)$/.exec(url.pathname) || [];
+  if (!kind || request.method !== "GET" || (kind === "part") !== name.endsWith(".rsc")) return null;
+  const path = `/${name.replace(/\.rsc$/, "")}`.replace(/^\/home$/, "/");
+  if (/^\/(api|v1|mcp|_\w+)(\/|$)/.test(path)) return null;
+  const real = new URL(path, url.origin);
+  if (kind === "part") real.searchParams.set("_rsc", "1");
+  return { request: new Request(real, { headers: kind === "part" ? { rsc: "1" } : {} }), take: url.searchParams.get("take") || "" };
+}
+
+/** An agent that prefers plain text gets it at the same address. */
+function wording(request) {
+  const url = new URL(request.url);
+  const wants = request.headers.get("accept") || "";
+  if (request.method !== "GET" || !/^\/(r\/[^/.]+|explore(\/[a-z0-9-]+)?)$/.test(url.pathname) || !/text\/markdown/.test(wants)) return request;
+  const html = wants.indexOf("text/html");
+  if (html >= 0 && html < wants.indexOf("text/markdown")) return request;
+  url.pathname += ".md";
+  return new Request(url, request);
+}
+
+const SOON = 1_800; // in seconds: for so long an answer to an AI is kept at all
+
+/**
+ * AI apps all ask the MCP server the same first questions, and often the same later ones. The server marks an answer that is the
+ * same for everybody, and then it is kept near whoever asks. Nothing with a key in it, or from a web page, comes this way.
+ */
+async function talk(request, env, ctx, visitor) {
+  const pass = (body) => ask(new Request(request.url, { method: "POST", headers: request.headers, body }), env, visitor).get();
+  const body = await request.text();
+  let m;
+  try { m = body.length < 20_000 && JSON.parse(body); } catch { /* the server says what is wrong with it */ }
+  const id = JSON.stringify(m?.id);
+  if (!m || Array.isArray(m) || m.jsonrpc !== "2.0" || typeof m.method !== "string" || !/^("[\w.:-]{1,200}"|-?\d{1,15})$/.test(id ?? "") || (m.params !== undefined && (m.params === null || typeof m.params !== "object" || Array.isArray(m.params)))) return pass(body);
+  const { _meta, clientInfo, capabilities, ...params } = m.params || {};
+  const said = JSON.stringify([m.method, params, _meta?.["io.modelcontextprotocol/protocolVersion"] ?? null, ...["mcp-protocol-version", "mcp-method", "mcp-name", "accept"].map((h) => request.headers.get(h))]);
+  const sum = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(said)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const key = new URL(`/mcp?said=${sum}&kept=${env.VERSION || "1"}`, request.url).href;
+  const start = `{"jsonrpc":"2.0","id":${id}`;
+  const fresh = async () => {
+    const answer = await pass(body);
+    if (answer.status !== 200 || answer.headers.get("x-fyndagent-same") !== "1") return answer;
+    const text = await answer.text();
+    if (text.startsWith(start)) ctx.waitUntil(caches.default.put(key, new Response(text.slice(start.length), { headers: { "Cache-Control": `public, max-age=${SOON}`, "X-Kept-At": String(Date.now()) } })).catch(() => {}));
+    return new Response(text, { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+  };
+  const copy = await caches.default.match(key);
+  if (!copy) return fresh();
+  if (Date.now() - Number(copy.headers.get("x-kept-at")) > NEW && !asking.has(key)) {
+    asking.add(key);
+    ctx.waitUntil(fresh().then((r) => r.body?.cancel()).catch(() => {}).finally(() => asking.delete(key)));
+  }
+  return new Response(start + (await copy.text()), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Copy": "1" } });
+}
+
 /** What is the same for everybody comes from a copy near the visitor, which is renewed behind their back. */
-async function near(request, env, ctx, visitor) {
+async function near(asked, env, ctx, visitor) {
+  const { pathname } = new URL(asked.url);
+  if (pathname === "/mcp" && asked.method === "POST" && /^application\/json\b/.test(asked.headers.get("content-type") || "") && !["authorization", "origin", "x-clerk-token"].some((h) => asked.headers.has(h))) return talk(asked, env, ctx, visitor);
+  const other = named(asked);
+  const request = other ? other.request : wording(asked);
   const { same, name, get } = ask(request, env, visitor);
   if (!same) return get();
   const key = new URL(request.url);
   key.searchParams.set("kept", env.VERSION || "1"); // copies of an older website name files that may be gone
   if (name) key.searchParams.set("part", name);
+  if (other?.take) key.searchParams.set("take", other.take);
   const copy = await caches.default.match(key.href);
   const renew = async (shown) => {
     const answer = await get();
@@ -98,7 +164,7 @@ async function near(request, env, ctx, visitor) {
     ctx.waitUntil(renew(false).catch(() => {}).finally(() => asking.delete(key.href)));
   };
   if (!copy) {
-    const first = await ready(request, env, name);
+    const first = other ? null : await ready(request, env, name);
     if (!first) return renew(true);
     behind();
     return first;
@@ -111,21 +177,23 @@ async function near(request, env, ctx, visitor) {
   return out;
 }
 
-const waking = (request) =>
+const waking = (request, busy = false) =>
   (request.headers.get("accept") || "").includes("text/html")
     ? new Response(
         '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="8"><title>Fyndagent</title>' +
           "<style>body{display:grid;place-content:center;min-height:100vh;margin:0;font:18px system-ui;background:#fff;color:#000;text-align:center}@media(prefers-color-scheme:dark){body{background:#000;color:#fff}}</style>" +
-          "<p><strong>Fyndagent is waking up.</strong><p>This page opens by itself in a moment.</html>",
+          `<p><strong>${busy ? "Many people are here right now." : "Fyndagent is waking up."}</strong><p>This page opens by itself in a moment.</html>`,
         { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Retry-After": "30", "Cache-Control": "no-store" } },
       )
-    : Response.json({ detail: "Fyndagent is waking up. Try again in a minute." }, { status: 503, headers: { "Retry-After": "30", "Cache-Control": "no-store" } });
+    : Response.json({ detail: busy ? "Many people are here right now. Try again in half a minute." : "Fyndagent is waking up. Try again in a minute." }, { status: 503, headers: { "Retry-After": "30", "Cache-Control": "no-store" } });
 
 export default {
   async fetch(request, env, ctx) {
     try {
       const answer = await near(request, env, ctx, request.headers.get("CF-Connecting-IP") || "unknown");
-      return answer.status === 502 || answer.status === 504 ? waking(request) : answer;
+      if (answer.status === 502 || answer.status === 504) return waking(request);
+      // The door of the server lets in only as many at once as it can serve (infra/render/nginx.conf).
+      return answer.status === 503 && answer.headers.has("x-full") ? waking(request, true) : answer;
     } catch (error) {
       console.error("the server did not answer:", String(error));
       return waking(request);

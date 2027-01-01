@@ -37,6 +37,33 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
       - run: gh release upload fresh state/fresh.db.gz state/fresh.jsonl.gz state/places.json --clobber
 
+  # Every three hours the main pages, which Cloudflare gives out as files, are taken from the site anew.
+  pages:
+    needs: gather
+    if: always() && github.ref == 'refs/heads/main' && vars.RENDER_SERVICE_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Take the pages and put them online
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          [ $(( $(date -d "$(gh run view ${{ github.run_id }} --json startedAt -q .startedAt)" +%s) / 1800 % 6 )) = 0 ] || { echo "Not yet"; exit 0; }
+          launching() { [ "$(gh run list --workflow cloudflare.yml --branch main -L 10 --json status -q '[.[] | select(.status != "completed")] | length')" != 0 ]; }
+          if launching; then echo "A launch is under way and does it"; exit 0; fi
+          gh release download site -p worker.tar.gz -D /tmp && mkdir /tmp/worker && tar -xzf /tmp/worker.tar.gz -C /tmp/worker && cd /tmp/worker || exit 0
+          node scripts/snapshots.mjs "${{ vars.SITE_URL }}" .cloudflare/files
+          if launching; then echo "A launch has begun and does it"; exit 0; fi
+          npx --yes wrangler@4.177.0 deploy --var "SERVER:${{ vars.SERVER_URL }}" --var "VERSION:$(cat .cloudflare/version)" --var "TAKEN:$(date +%s)000"
+
   next:
     needs: gather
     if: always() && !cancelled() && github.ref == 'refs/heads/main'
