@@ -2020,7 +2020,7 @@ def _langflow() -> Iterator[dict]:
     for path, text in _tree("langflow-ai/langflow", "src/lfx/src/lfx/components", r"(?:[^/]+/)+(?!_)[^/]+\.py"):
         for part in re.split(r"(?m)^class ", text)[1:]:
             name = re.search(r"(?m)^    display_name(?:: str)? = \(?\s*f?[\"'](.+?)[\"']\)?$", part)
-            about = re.search(r"(?m)^    description(?:: str)? = \(?\s*((?:[\"'].*[\"']\s*)+)\)?$", part)
+            about = re.search(r"(?m)^    description(?:: str)? = \(?\s*([\"'].*[\"'](?:[ \t]*\n\s*[\"'].*[\"'])*)\s*\)?$", part)
             said = "".join(re.findall(r"[\"'](.*?)[\"']\s*(?:\n|$)", about[1])) if about else ""
             if name and len(said) >= 25 and not re.search(r"(?m)^    legacy(?:: bool)? = True", part):
                 yield {"id": f"{path}#{part.split('(')[0].split(':')[0]}", "name": f"{name[1]} for Langflow", "about": said, "kind": "low-code", "by": "Langflow", "licence": "MIT",
