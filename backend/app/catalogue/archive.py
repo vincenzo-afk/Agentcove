@@ -58,7 +58,8 @@ SOURCES = (OWN, "gitskills", "skills-2m", "mcptoplist", "huggingface-spaces", "h
            "debian", "alpine", "arduino", "guix", "vcpkg", "raycast", "chocolatey", "google-cloud", "upcloud", "thunder-compute",
            "power-platform", "datadog", "new-relic", "coreweave", "crusoe", "nebius", "digitalocean", "lambda", "hyperstack", "alibaba-cloud",
            "prime-environments", "llama-hub", "langchain-docs", "langfuse", "mlflow", "promptfoo", "nuclei", "tencent-cloud", "huawei-cloud", "baseten", "hf-endpoints", "hundredthrun", "eurocomputeindex",
-           "langflow", "sim", "openinference", "openllmetry", "signoz", "steel", "garak", "haystack")  # only add at the end: files hold the place in this list
+           "langflow", "sim", "openinference", "openllmetry", "signoz", "steel", "garak", "haystack",
+           "modal", "vllm-recipes", "huginn", "pipecat", "cloudflare-agents", "trigger-dev", "adk-samples", "strands", "truss", "crewai-tools")  # only add at the end: files hold the place in this list
 # Not read any more, as their terms or robots.txt ask for: ngc, snapcraft, metacpan and chocolatey. They keep their place.
 # Collections with a page for every entry; the entry carries its site, repository, licence and price.
 PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmcp.org/{}", "allagents": "https://allagents.app/agent/{}",
@@ -117,7 +118,12 @@ PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmc
          "openinference": "https://pypi.org/project/{}/", "openllmetry": "https://pypi.org/project/{}/", "haystack": "https://pypi.org/project/{}/",
          "signoz": "https://github.com/SigNoz/dashboards/blob/main/{}",
          "steel": "https://github.com/steel-dev/steel-cookbook/tree/main/examples/{}",
-         "garak": "https://github.com/NVIDIA/garak/blob/main/garak/probes/{}.py"}
+         "garak": "https://github.com/NVIDIA/garak/blob/main/garak/probes/{}.py",
+         "modal": "https://github.com/modal-labs/modal-examples/blob/main/{}", "vllm-recipes": "https://github.com/vllm-project/recipes/blob/main/models/{}.yaml",
+         "huginn": "https://github.com/huginn/huginn/blob/master/app/models/agents/{}.rb", "pipecat": "https://github.com/pipecat-ai/pipecat-examples/tree/HEAD/{}",
+         "cloudflare-agents": "https://github.com/cloudflare/agents/tree/HEAD/examples/{}", "trigger-dev": "https://github.com/triggerdotdev/examples/tree/HEAD/{}",
+         "adk-samples": "https://github.com/google/adk-samples/tree/HEAD/{}", "strands": "https://github.com/strands-agents/samples/tree/HEAD/{}",
+         "truss": "https://github.com/basetenlabs/truss-examples/tree/HEAD/{}", "crewai-tools": "https://github.com/crewAIInc/crewAI/tree/HEAD/lib/crewai-tools/src/crewai_tools/tools/{}"}
 KINDS = tuple(sorted(BY_SLUG))
 Row = tuple[str, str, int, str, str, str | None, str, tuple[str | None, ...]]  # kind, source, count, name, ref, publisher, summary, more
 SEP = "\x1f"
