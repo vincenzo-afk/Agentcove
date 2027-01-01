@@ -137,8 +137,15 @@ export const getCategories = () =>
   get<{ categories: CategorySummary[]; total_resources: number; news?: News | null }>("/catalogue/categories");
 export const getCategory = (slug: string) => get<CategoryDetail>(`/catalogue/categories/${encodeURIComponent(slug)}`);
 export const getResource = (slug: string) => get<ResourceDetail>(`/catalogue/resources/${encodeURIComponent(slug)}`);
-export const getSitemap = () =>
-  get<{ resources: { slug: string; updated_at: string | null }[]; categories: string[] }>("/catalogue/sitemap", 3600);
+/** Every listing as a line "address day". It is long, so it is not kept here: the cache in front of the site keeps the page made of it. */
+export async function getListings(): Promise<string[]> {
+  try {
+    const resp = await fetch(`${CATALOGUE_API}/catalogue/listings`, { cache: "no-store" });
+    return resp.ok ? (await resp.text()).split("\n").filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+}
 
 export type Params = Record<string, string | string[] | undefined>;
 

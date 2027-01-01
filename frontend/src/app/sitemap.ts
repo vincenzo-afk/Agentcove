@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getCollections, getPublishers, getSitemap, SITE_URL } from "@/lib/catalogue";
+import { getCategories, getCollections, getPublishers, SITE_URL } from "@/lib/catalogue";
 import { getArenaSlugs } from "@/lib/arena";
 import { FREE_BASE, getEvents, getFreeSlugs, getPapers, getPrompts } from "@/lib/intel";
 import { orKeepLast } from "@/lib/lastGood";
@@ -12,12 +12,12 @@ const STATIC = ["", "/explore", "/hub", "/published", "/share", "/collaborate", 
 /** Every page but the listings, which have a file of their own: search engines refuse one with more than 50,000 addresses. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [data, cols, pubs, papers, prompts, events, free, arena] = await orKeepLast(
-    getSitemap(), getCollections(), getPublishers(), getPapers("?since_days=90"), getPrompts(""), getEvents(""), getFreeSlugs(), getArenaSlugs(),
+    getCategories(), getCollections(), getPublishers(), getPapers("?since_days=90"), getPrompts(""), getEvents(""), getFreeSlugs(), getArenaSlugs(),
   );
   const now = new Date();
   return [
     ...STATIC.map((path) => ({ url: `${SITE_URL}${path}`, lastModified: now })),
-    ...(data?.categories || []).map((slug) => ({ url: `${SITE_URL}/explore/${slug}`, lastModified: now })),
+    ...(data?.categories || []).map(({ slug }) => ({ url: `${SITE_URL}/explore/${slug}`, lastModified: now })),
     // Publishers with a single listing are noindex, so they stay out of the sitemap too.
     ...(pubs?.publishers || [])
       .filter((p) => p.count >= 2)

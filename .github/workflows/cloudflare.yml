@@ -86,7 +86,7 @@ jobs:
           here=http://localhost:8787
           for i in $(seq 1 60); do curl -sf -m 30 -o /dev/null $here/connect.sh && break || sleep 2; done
           bad=0
-          for p in / /explore/compute /explore/memory "/explore?q=voice+agent" /connect /published /llms.txt /robots.txt /manifest.webmanifest /sitemap.xml "/v1/catalogue/resources?q=mcp" "/v1/catalogue/resources?q=google+cloud+a100"; do
+          for p in / /explore/compute /explore/memory "/explore?q=voice+agent" /connect /published /llms.txt /robots.txt /manifest.webmanifest /sitemap.xml /listings/sitemap.xml "/v1/catalogue/resources?q=mcp" "/v1/catalogue/resources?q=google+cloud+a100"; do
             for turn in 1 2; do said=$(curl -s --compressed -m 120 -o /tmp/page -w '%{http_code} %{time_total}s %{size_download}' "$here$p"); echo "$said $p"; done
             case "$said" in 200*) ;; *) bad=1; head -c 400 /tmp/page;; esac
           done
