@@ -15,3 +15,9 @@ test("a page that is given as a file does not read its address on the server", (
     assert.doesNotMatch(readFileSync(file, "utf8"), /searchParams|headers\(\)|cookies\(\)/, path);
   }
 });
+
+test("no movement is defined twice: the later one would silently take the place of the first", async () => {
+  const css = await (await import("node:fs/promises")).readFile(new URL("../src/app/(site)/site.css", import.meta.url), "utf8");
+  const names = [...css.matchAll(/@keyframes ([\w-]+)/g)].map((m) => m[1]);
+  assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), []);
+});
