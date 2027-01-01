@@ -138,7 +138,7 @@ async def search_resources(
     )
     result = await run_in_threadpool(archive.go_on, result, subcategory, sort, q)
     await shared(response)
-    if q.strip() and page == 1:
+    if q.strip() and page == 1 and not facets:  # the numbers beside a search are asked for apart, and are no search of their own
         from app.catalogue import insights
 
         await insights.log_search(db, q.strip(), category, result["total"])

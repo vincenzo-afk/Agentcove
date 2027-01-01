@@ -4,8 +4,9 @@
 //   <page>.html           a page whose address takes nothing behind a "?" that the server would have to read
 //   _part/<page>.rsc      what the browser needs to go to a page from another one (src/lib/parts.ts)
 //   _kept/<page>.html     the other pages, for the Worker, which gives them to the first visitor anywhere (cloudflare/worker.mjs)
+// The searches which the search box suggests are among them, as /explore/q/<words>.
 // Run at every launch, and again every few hours by .github/workflows/fresh.yml.
-import { appendFile, mkdir, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 
 const [site, files, most] = process.argv.slice(2);
@@ -39,7 +40,8 @@ async function page(path, part = false) {
 const home = await page("/");
 if (!home) throw new Error("the first page did not answer");
 const sections = [...new Set([...home.text.matchAll(/href="(\/explore\/[a-z0-9-]+)"/g)].map((m) => m[1]))].slice(0, 30);
-const todo = [...PAGES, ...sections].slice(0, Number(most) || undefined);
+const searches = JSON.parse(await readFile(new URL("../src/lib/examples.json", import.meta.url), "utf8")).map((q) => `/explore/q/${q.toLowerCase().replaceAll(" ", "-")}`);
+const todo = [...PAGES, ...sections, ...searches].slice(0, Number(most) || undefined);
 const save = async (name, text) => {
   await mkdir(dirname(`${files}/${name}`), { recursive: true });
   await writeFile(`${files}/${name}`, text);
@@ -52,7 +54,7 @@ await Promise.all(
       const got = await page(path);
       if (!got) { console.log("not kept", path); continue; }
       const name = path.slice(1) || "index";
-      await save(PLAIN.has(path) ? `${name}.html` : `_kept/${name.replace("/", "~")}.html`, got.text);
+      await save(PLAIN.has(path) ? `${name}.html` : `_kept/${name.replaceAll("/", "~")}.html`, got.text);
       kept++;
       const part = NO_PART.has(path) ? null : await page(path, true);
       if (part) { await save(`_part/${path.slice(1) || "home"}.rsc`, part.text); parts++; }
