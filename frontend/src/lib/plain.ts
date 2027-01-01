@@ -20,6 +20,7 @@ export const TOPICS: Record<string, Topic> = {
   plugins: { name: "Add-ons", tech: "Plugins & extensions", body: "Add AI to the browser, editor or app you already use." },
   "mcp-servers": { name: "Connectors", tech: "MCP servers", body: "Let an AI assistant use your other apps, files and services." },
   skills: { name: "Skills", tech: "Agent skills", body: "Extra know-how you can give to an AI assistant." },
+  prompts: { name: "Prompts", body: "Ready-made instructions to copy: for pictures, video, music, writing, work and code." },
   models: { name: "Models", body: "The engines behind AI apps: for writing, pictures, sound and more." },
   voice: { name: "Voice", tech: "Speech & voice", body: "Turn speech into text, read text aloud or talk to an AI." },
   browsers: { name: "Browsers", tech: "AI browsers", body: "Browsers and helpers that search, click and fill in pages for you." },
@@ -60,6 +61,7 @@ const ONE: Record<string, string> = {
   "mcp-servers": "Connector",
   skills: "Skill",
   models: "Model",
+  prompts: "Prompt",
   voice: "Voice",
   browsers: "Browser",
   "coding-agents": "Coding",
@@ -95,6 +97,7 @@ export const GUIDE: Record<string, { uses: [string, string, string]; choose: str
   plugins: { uses: ["Ask questions about the page you are reading", "Fix your spelling in any text box", "Get suggestions while you write in your editor"], choose: "Install add-ons from the official store of your browser or editor, and read which pages and files they want to see." },
   "mcp-servers": { uses: ["Let your assistant read your calendar", "Search your notes and files by asking", "Have it update a spreadsheet or a task list"], choose: "Prefer the one made by the service itself. Check that it works with your AI app, and begin with reading only." },
   skills: { uses: ["Teach an assistant your company's writing style", "Make tidy slides or spreadsheets every time", "Follow a checklist without forgetting a step"], choose: "Open the skill and read it: it is ordinary text. Use only skills you understand, from makers you trust." },
+  prompts: { uses: ["Make a picture in a style you like", "Plan a video shot by shot", "Get a better letter, plan or program"], choose: "Copy one, paste it into your AI app and replace what stands in brackets. Change one thing at a time until the result fits." },
   models: { uses: ["Chat, write and translate", "Create pictures, speech or video", "Understand photos, sound and long documents"], choose: "Bigger is usually smarter, but slower and more expensive. If you only want to chat, an app is easier: a model needs a program around it." },
   voice: { uses: ["Write down what was said in a meeting", "Listen to an article instead of reading it", "Talk to an assistant hands-free"], choose: "Listen to a sample in your own language first. Ask people before you record or copy their voice." },
   browsers: { uses: ["Fill in a long form for you", "Compare prices in several shops", "Collect information from many pages"], choose: "Watch the first few runs. Do not let it near your bank or passwords, and pick one that stops and asks before it buys or sends." },
@@ -123,6 +126,7 @@ export const GUIDE: Record<string, { uses: [string, string, string]; choose: str
 
 /** Pages that help with what a category holds: word, what it does, address. */
 export const HELPERS: Record<string, [string, string, string][]> = {
+  prompts: [["Shared", "Prompts people added here", "/prompts"], ["Add", "Share one of yours", "/prompts/submit"]],
   providers: [["Hosts", "Who runs a model, and for how much", "/hosts"], ["Prices", "How prices changed", "/pricing"], ["Free", "Services that cost nothing", "/free-apis"]],
   compute: [["Rent", "What a GPU costs by the hour", "/rent"], ["Free", "Computers that cost nothing", "/free-compute"], ["Hardware", "What your own computer can run", "/hardware"]],
   "local-inference": [["Hardware", "What your own computer can run", "/hardware"], ["Rent", "A larger GPU by the hour", "/rent"]],
@@ -136,7 +140,7 @@ export const HELPERS: Record<string, [string, string, string][]> = {
   harness: [["Mesh", "Computers that work for each other", "/mesh"], ["Teamwork", "Many agents, one task", "/collaborate"]],
   frameworks: [["Planner", "One pick for every part", "/stack"], ["Releases", "New versions, as they come out", "/releases"]],
   sdks: [["Hosts", "Who runs a model, and for how much", "/hosts"], ["Releases", "New versions, as they come out", "/releases"]],
-  "skill-packaging": [["Prompts", "Instructions you can copy", "/prompts"]],
+  "skill-packaging": [["Prompts", "Instructions you can copy", "/explore/prompts"]],
   "low-code": [["Planner", "One pick for every part", "/stack"], ["Free", "Services that cost nothing", "/free-apis"]],
   browsers: [["Agents", "Send one a task and see", "/hub"], ["Planner", "One pick for every part", "/stack"]],
   ui: [["Hosts", "Who runs the model behind it", "/hosts"], ["Hardware", "What your own computer can run", "/hardware"]],

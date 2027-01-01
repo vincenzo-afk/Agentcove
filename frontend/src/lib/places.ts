@@ -32,7 +32,7 @@ export const MORE: { title: string; links: [string, string, string][] }[] = [
       ["/compare", "Compare", "Up to four, side by side"],
       ["/hosts", "Hosts", "Who runs a model, and for how much"],
       ["/rent", "Rent", "What a GPU costs by the hour"],
-      ["/prompts", "Prompts", "Instructions you can copy"],
+      ["/explore/prompts", "Prompts", "Instructions you can copy"],
       ["/hackathons", "Hackathons", "Events to build something at"],
       ["/map", "Map", "Everything here at a glance"],
       ["/lucky", "Lucky", "Three finds by chance"],
@@ -132,7 +132,7 @@ export const FOOTER: { title: string; links: [string, string][] }[] = [
   {
     title: "Data",
     links: [
-      ["/prompts", "Prompts"],
+      ["/explore/prompts", "Prompts"],
       ["/datasets", "Datasets"],
       ["/model-history", "Families"],
       ["/pricing", "Prices"],

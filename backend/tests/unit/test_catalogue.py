@@ -28,8 +28,8 @@ from app.catalogue.taxonomy import CATEGORIES, AttributeError_, validate_attribu
 
 
 def test_taxonomy_covers_all_thirty_categories_with_unique_facets():
-    assert len(CATEGORIES) == 30
-    assert len({c.slug for c in CATEGORIES}) == 30
+    assert len(CATEGORIES) == 31
+    assert len({c.slug for c in CATEGORIES}) == 31
     for c in CATEGORIES:
         keys = [f.key for f in c.all_facets]
         assert len(keys) == len(set(keys)), c.slug

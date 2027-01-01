@@ -285,3 +285,25 @@ def test_every_entry_says_something_about_its_price():
     for number, source in enumerate(SOURCES):
         ref = "owner/market#plugin" if source == "plugins-atlas" else "owner/name/folder"
         assert _record((0, 1, number, 3, pack("A name", ref, "maker", "What it does")), "skills")["pricing"], source
+
+
+def test_a_prompt_comes_whole_with_its_author_and_its_topic(tmp_path, monkeypatch):
+    text = "Draw a fox.\n\nKeep it {{STYLE}}."
+    rows = [("prompts", "gpt-image-cases", 0, "Fox", "7", "@maker", "Image prompt. A fox in any style.", ("https://x.com/maker/status/1", None, "MIT", "free", text)),
+            ("prompts", "instructa", 0, "Image upload", "8", "Kevin", "Coding prompt. Upload an image with React.", ("https://a.b/", None, "MIT", "free", "Write it."))]
+    archive.write(tmp_path / "a.db", rows, {"built": "today"}, words={"prompts": archive.vocabulary(rows)})
+    monkeypatch.setenv("FYNDAGENT_ARCHIVE", str(tmp_path / "a.db"))
+    archive.reset()
+    asked = {"category": "prompts", "text": "", "filters": {}, "ranges": {}}
+    ask = lambda text="", sub=None: [x["name"] for x in archive.go_on({"page": 1, "per_page": 10, "total": 0, "pages": 1, "items": [], "query": {**asked, "text": text}}, sub, "newest")["items"]]  # noqa: E731
+    assert ask() == ["Fox", "Image upload"] == ask("image") and ask(sub="image") == ["Fox"] and ask("react", "coding") == ["Image upload"] and ask("react", "image") == []
+    _, (found, _) = archive.page("prompts", "", 0, 2)
+    said = archive.detail(found["slug"])
+    assert said["prompt"] == text and (said["publisher"], said["license"], said["website_url"]) == ("@maker", "MIT", "https://x.com/maker/status/1")
+    assert said["source_url"] == "https://github.com/freestylefly/awesome-gpt-image-2" and "prompt" not in archive.page("prompts", "fox", 0, 1)[1][0].get("summary", "")[20:]
+    archive.reset()
+
+
+def test_a_kind_that_came_later_does_not_move_the_others():
+    """Files hold the place in this list, and there are files from before."""
+    assert archive.KINDS[:30] == tuple(sorted(archive.KINDS[:30])) and archive.KINDS[30:] == ("prompts",)

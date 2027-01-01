@@ -67,6 +67,8 @@ export interface VerificationCheck {
 
 export interface ResourceDetail extends ResourceCard {
   id: string;
+  /** The text itself, when the listing is a prompt. */
+  prompt?: string;
   description: string | null;
   docs_url: string | null;
   api_url: string | null;

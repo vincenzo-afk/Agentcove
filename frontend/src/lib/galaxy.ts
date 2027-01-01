@@ -47,7 +47,7 @@ export function pack(counts: number[], width: number): { stars: Star[]; height: 
 
 /** The picture the dots of a topic form when somebody looks at it. */
 export const PICTURE: Record<string, Picture> = {
-  agents: "agent", tools: "star", workflows: "joined", plugins: "piece", "mcp-servers": "joined", skills: "star", models: "blocks", voice: "microphone",
+  agents: "agent", tools: "star", workflows: "joined", plugins: "piece", "mcp-servers": "joined", skills: "star", models: "blocks", prompts: "chat", voice: "microphone",
   browsers: "window", "coding-agents": "code", "low-code": "blocks", "local-inference": "laptop", frameworks: "blocks", sdks: "book", orchestration: "joined",
   integrations: "piece", ui: "window", rag: "book", memory: "book", "vector-databases": "search", datasets: "photo", research: "book", evaluation: "chart",
   observability: "chart", security: "search", providers: "chat", compute: "laptop", tooling: "code", "skill-packaging": "letter", harness: "window",

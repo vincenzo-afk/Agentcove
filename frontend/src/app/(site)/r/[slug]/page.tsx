@@ -12,6 +12,7 @@ import { FollowButton, SaveButton } from "@/components/intel/Tracking";
 import { Opened } from "@/components/site/Yours";
 import { Unavailable } from "@/components/catalogue/Unavailable";
 import { plainValue, topicName } from "@/lib/plain";
+import { sourceName } from "@/lib/sources";
 import { getCategory, getResource, label, publisherSlug, SITE_URL, type ResourceDetail } from "@/lib/catalogue";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -62,7 +63,7 @@ function formatValue(v: unknown): string {
 function OfficialLinks({ r }: { r: ResourceDetail }) {
   const code = safe(r.repo_url);
   const links: [string, string | null][] = [
-    ["Open the official website", safe(r.website_url)],
+    [r.prompt ? "See the original" : "Open the official website", safe(r.website_url)],
     ["Download", safe(r.download_url)],
     [/^https?:\/\/(www\.)?github\.com\//.test(code ?? "") ? "Code on GitHub" : "Source code", code],
     ["Instructions", safe(r.docs_url)],
@@ -101,6 +102,35 @@ const REUSE: Record<string, string> = {
   "source-available": "With limits. The code is public, but the licence restricts its use.",
   proprietary: "No. It belongs to a company, and their terms apply.",
 };
+/** What the licences of the prompt collections ask for. */
+const reusePrompt = (licence: string | null) =>
+  !licence ? null
+  : /^CC0/.test(licence) ? "Yes, for anything. Its author gave up all rights."
+  : /^CC-BY-SA/.test(licence) ? "Yes. Name the author, and share what you make of it under the same licence."
+  : /^CC-BY/.test(licence) ? "Yes. Name the author when you share it."
+  : "Yes. Keep the author's name and the licence with it when you share it.";
+
+/** The prompt to copy, and whose it is. */
+function Prompt({ r, text }: { r: ResourceDetail; text: string }) {
+  const book = sourceName(r.source);
+  const [original, collection] = [safe(r.website_url), safe(r.source_url)];
+  return (
+    <section className="s-res-section">
+      <h2>The prompt</h2>
+      <div className="s-code s-code-prompt">
+        <CopyButton value={text} />
+        <pre>{text}</pre>
+      </div>
+      {text.endsWith("…") && <p className="s-hint">This one is longer. The rest is at its source.</p>}
+      <p className="s-hint">
+        {r.publisher && r.publisher !== book && <>Written or published by {original ? <a className="s-link" href={original} target="_blank" rel="noopener noreferrer">{r.publisher}</a> : r.publisher}. </>}
+        From {collection ? <a className="s-link" href={collection} target="_blank" rel="noopener noreferrer">{book}</a> : book}
+        {r.license && <>, under the licence {r.license}</>}.
+      </p>
+    </section>
+  );
+}
+
 const UPKEEP: Record<string, string> = {
   active: "Yes, it is updated regularly.",
   maintained: "Yes, it is still looked after.",
@@ -130,9 +160,14 @@ export default async function ResourcePage({ params }: Props) {
   const measured = Boolean(trend && Object.values(trend.series).some((x) => x.length > 1));
   const deep = Boolean(r.install || board || tested?.slug || hosted?.models.length || benchmarks || measured || lineage || specs.length || r.relations.length);
 
+  // The summary of a prompt without a description is its own beginning, which stands below in full.
+  const [, what, about] = (r.prompt && /^([\w ]{2,12} prompt\.) (.*)$/.exec(r.summary)) || [];
+  const letters = (t: string) => t.replace(/[^\p{L}\p{N}]+/gu, "").toLowerCase();
+  const lead = what && letters(r.prompt!).startsWith(letters(about).slice(0, 40)) ? what : r.summary;
+
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": r.resource_type === "models" || r.resource_type === "datasets" ? "CreativeWork" : "SoftwareApplication",
+    "@type": r.prompt || r.resource_type === "models" || r.resource_type === "datasets" ? "CreativeWork" : "SoftwareApplication",
     name: r.name,
     description: r.summary,
     url: `${SITE_URL}/r/${r.slug}`,
@@ -140,7 +175,7 @@ export default async function ResourcePage({ params }: Props) {
     ...(r.license ? { license: r.license } : {}),
     ...(r.version ? { softwareVersion: r.version } : {}),
     ...(safe(r.repo_url) ? { codeRepository: r.repo_url } : {}),
-    ...(r.resource_type !== "models" ? { applicationCategory: cat?.name } : {}),
+    ...(r.resource_type !== "models" && !r.prompt ? { applicationCategory: cat?.name } : {}),
   };
 
   return (
@@ -165,7 +200,7 @@ export default async function ResourcePage({ params }: Props) {
         {r.publisher && (
           <p className="s-res-pub">
             by{" "}
-            {publisherSlug(r.publisher) ? (
+            {!r.prompt && publisherSlug(r.publisher) ? (
               <Link href={`/publishers/${publisherSlug(r.publisher)}`} className="s-link">
                 {r.publisher}
               </Link>
@@ -174,7 +209,7 @@ export default async function ResourcePage({ params }: Props) {
             )}
           </p>
         )}
-        <p className="s-lead">{r.summary}</p>
+        <p className="s-lead">{lead}</p>
         <OfficialLinks r={r} />
         <p className="s-toolbar">
           <FollowButton kind="resource" value={r.slug} label="Tell me about updates" />
@@ -191,6 +226,7 @@ export default async function ResourcePage({ params }: Props) {
 
       <div className="s-res-body">
         <div>
+          {r.prompt && <Prompt r={r} text={r.prompt} />}
           {r.description && (
             <section className="s-res-section">
               <h2>What it is</h2>
@@ -454,17 +490,19 @@ export default async function ResourcePage({ params }: Props) {
               <div>
                 <dt>May I reuse it?</dt>
                 <dd>
-                  {REUSE[r.license_class] ?? "We could not tell. Check the licence on the official page."}
+                  {(r.prompt && reusePrompt(r.license)) ?? REUSE[r.license_class] ?? "We could not tell. Check the licence on the official page."}
                   {r.license && <small>Licence: {r.license}</small>}
                 </dd>
               </div>
-              <div>
-                <dt>Is it kept up to date?</dt>
-                <dd>
-                  {UPKEEP[r.maintenance_status] ?? "We do not know."}
-                  {r.version && <small>Latest version we saw: {r.version}</small>}
-                </dd>
-              </div>
+              {!r.prompt && (
+                <div>
+                  <dt>Is it kept up to date?</dt>
+                  <dd>
+                    {UPKEEP[r.maintenance_status] ?? "We do not know."}
+                    {r.version && <small>Latest version we saw: {r.version}</small>}
+                  </dd>
+                </div>
+              )}
             </dl>
             {(r.versions?.length ?? 0) > 1 && (
               <details className="s-more-filters">
@@ -508,7 +546,7 @@ export default async function ResourcePage({ params }: Props) {
                   <li key={`${s.source}-${s.source_id}`}>
                     {safe(s.source_url) ? (
                       <a href={s.source_url!} target="_blank" rel="noopener noreferrer">
-                        {s.source} ↗
+                        {sourceName(s.source)} ↗
                       </a>
                     ) : (
                       s.source

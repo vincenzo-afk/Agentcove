@@ -44,6 +44,7 @@ Read here, each named with its listings and in docs/CATALOGUE.md:
   AwesomeCUA (MIT), by TIGER-Lab   projects where an AI uses a browser or a computer, found by their scans and sorted by us
   bestneoclouds, Kingy, hundredthrun, European Compute Index (CC BY 4.0)  which cloud rents out which GPU
   DataCite (CC0)                   research software about AI that Zenodo and others keep
+  prompts.jsonl.gz                 prompts of the collections in app/catalogue/prompt_books.py, read by gather_prompts.py
 """
 
 from __future__ import annotations
@@ -78,6 +79,7 @@ from app.catalogue import archive, ecosystem, shelving  # noqa: E402
 from app.catalogue.archive import tidy  # noqa: E402
 from app.catalogue.live_addons import stem  # noqa: E402
 from app.catalogue.live_registries import image_belongs  # noqa: E402
+from app.catalogue.prompt_books import BOOKS  # noqa: E402
 from app.intel import market  # noqa: E402
 
 HUB = "hf://datasets/cfahlgren1/hub-stats/"
@@ -2385,6 +2387,20 @@ def remember(known: Known, row: Out) -> None:
     known.mark(kind, "mcp-registry" if source == "mcptoplist" else source, ref, name, f"https://github.com/{repo}" if repo else None)
 
 
+NAMELESS = ("flux-prompts", "portrait-prompts", "coding-prompts")  # large, and without authors or titles
+
+
+def prompts(file: Path) -> Iterator[tuple[float, Out]]:
+    """What gather_prompts.py read: one of each collection in turn, and the three large ones without names after all others."""
+    if not file.exists():
+        return
+    place: Counter[str] = Counter()
+    with gzip.open(file, "rt", encoding="utf-8") as lines:
+        for x in map(json.loads, lines):
+            place[x["book"]] += 1
+            yield -place[x["book"]] - 10**6 * (x["book"] in NAMELESS), ("prompts", x["book"], 0, x["name"], x["id"], x["by"], archive.tidy(x["about"]), (x["site"], None, BOOKS[x["book"]][2], "free", x["text"]))
+
+
 def main(export: Path, target: Path) -> None:
     known = Known()
     mine = own(export, known)
@@ -2397,6 +2413,8 @@ def main(export: Path, target: Path) -> None:
         if row[1] != archive.OWN:
             found[row[0]].append((rank, row))
     log("found lately", len(late), folded)
+    found["prompts"] += prompts(export.with_name("prompts.jsonl.gz"))
+    log("prompts", len(found["prompts"]))
     aside, missing = ThreadPoolExecutor(4), set()
     RUNNING.update({work.__name__: aside.submit(work) for work in (ask_github, ask_elsewhere, ask_shops, ask_clouds)})
     for part in (hosted, plugin_index, servers, answering, hub, plugins, lists, projects, github, newer, packages, tanod, verified, graded, phrased, blocks, elsewhere, shops, screens, software, pi, directories, companies, intelloro, buzz, offers, more_offers, rented, small_clouds, machines, hosting, papers, articles, reviewed, venues, skills):
