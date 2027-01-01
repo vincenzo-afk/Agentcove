@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import logging
@@ -7,6 +8,7 @@ import time
 from collections.abc import Callable
 
 from fastapi import Request, Response
+from sqlalchemy.exc import TimeoutError as NoneFree
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -182,7 +184,10 @@ async def _count(who: str, bucket: str, limit: int, window: int, strict: bool) -
     if not strict or here[0] > limit or not get_settings().serverless:
         return here
     try:
-        together = await _count_together(who, bucket, window)
+        together = await asyncio.wait_for(_count_together(who, bucket, window), 3)  # in a crowd nobody waits long only to be counted
+    except (TimeoutError, NoneFree):
+        logger.warning("Requests could not be counted together: no free connection")
+        return here
     except Exception:
         logger.warning("Requests could not be counted together", exc_info=True)
         return here

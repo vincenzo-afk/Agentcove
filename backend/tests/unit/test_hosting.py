@@ -181,6 +181,12 @@ async def test_copies_of_the_server_count_what_matters_together(monkeypatch):
 
     monkeypatch.setattr(rate_limit, "_count_together", broken)
     assert (await rate_limit._count("c", "b", 5, 60, True))[0] == 1
+
+    async def full(*_):
+        raise rate_limit.NoneFree("no free connection")
+
+    monkeypatch.setattr(rate_limit, "_count_together", full)
+    assert (await rate_limit._count("e", "b", 5, 60, True))[0] == 1  # a busy moment: counted here, nobody is turned away
     monkeypatch.setattr(rate_limit, "get_settings", lambda: SimpleNamespace(serverless=False))
     monkeypatch.setattr(rate_limit, "_count_together", together)
     assert (await rate_limit._count("d", "b", 5, 60, True))[0] == 1
