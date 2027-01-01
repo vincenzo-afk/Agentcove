@@ -59,7 +59,16 @@ SOURCES = (OWN, "gitskills", "skills-2m", "mcptoplist", "huggingface-spaces", "h
            "power-platform", "datadog", "new-relic", "coreweave", "crusoe", "nebius", "digitalocean", "lambda", "hyperstack", "alibaba-cloud",
            "prime-environments", "llama-hub", "langchain-docs", "langfuse", "mlflow", "promptfoo", "nuclei", "tencent-cloud", "huawei-cloud", "baseten", "hf-endpoints", "hundredthrun", "eurocomputeindex",
            "langflow", "sim", "openinference", "openllmetry", "signoz", "steel", "garak", "haystack",
-           "modal", "vllm-recipes", "huginn", "pipecat", "cloudflare-agents", "trigger-dev", "adk-samples", "strands", "truss", "crewai-tools")  # only add at the end: files hold the place in this list
+           "modal", "vllm-recipes", "huginn", "pipecat", "cloudflare-agents", "trigger-dev", "adk-samples", "strands", "truss", "crewai-tools",
+           "botpress", "browserbase", "hyperbrowser",
+           "tinyfish", "dynatrace", "cognee",
+           "zep", "copilot-studio", "copilot-pro-dev",
+           "dgx-spark", "dynamo", "llm-d",
+           "sky-recipes", "aws-training", "gpu-recipes",
+           "agent-framework", "temporal", "agentcore",
+           "token-factory", "ai-apps", "opik",
+           "helicone", "openlit", "litellm-logs",
+           "langwatch", "mem0")  # only add at the end: files hold the place in this list
 # Not read any more, as their terms or robots.txt ask for: ngc, snapcraft, metacpan and chocolatey. They keep their place.
 # Collections with a page for every entry; the entry carries its site, repository, licence and price.
 PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmcp.org/{}", "allagents": "https://allagents.app/agent/{}",
@@ -123,7 +132,16 @@ PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmc
          "huginn": "https://github.com/huginn/huginn/blob/master/app/models/agents/{}.rb", "pipecat": "https://github.com/pipecat-ai/pipecat-examples/tree/HEAD/{}",
          "cloudflare-agents": "https://github.com/cloudflare/agents/tree/HEAD/examples/{}", "trigger-dev": "https://github.com/triggerdotdev/examples/tree/HEAD/{}",
          "adk-samples": "https://github.com/google/adk-samples/tree/HEAD/{}", "strands": "https://github.com/strands-agents/samples/tree/HEAD/{}",
-         "truss": "https://github.com/basetenlabs/truss-examples/tree/HEAD/{}", "crewai-tools": "https://github.com/crewAIInc/crewAI/tree/HEAD/lib/crewai-tools/src/crewai_tools/tools/{}"}
+         "truss": "https://github.com/basetenlabs/truss-examples/tree/HEAD/{}", "crewai-tools": "https://github.com/crewAIInc/crewAI/tree/HEAD/lib/crewai-tools/src/crewai_tools/tools/{}",
+         "botpress": "https://github.com/botpress/botpress/tree/master/integrations/{}", "browserbase": "https://github.com/browserbase/cookbook/tree/HEAD/{}", "hyperbrowser": "https://github.com/hyperbrowserai/examples/tree/HEAD/{}",
+         "tinyfish": "https://github.com/tinyfish-io/tinyfish-cookbook/tree/HEAD/{}", "dynatrace": "https://github.com/dynatrace-oss/dynatrace-ai-agent-instrumentation-examples/tree/HEAD/{}", "cognee": "https://github.com/topoteretes/cognee-community/tree/HEAD/packages/{}",
+         "zep": "https://github.com/getzep/zep/tree/HEAD/{}", "copilot-studio": "https://github.com/microsoft/CopilotStudioSamples/tree/HEAD/{}", "copilot-pro-dev": "https://github.com/pnp/copilot-pro-dev-samples/tree/HEAD/samples/{}",
+         "dgx-spark": "https://github.com/NVIDIA/dgx-spark-playbooks/tree/HEAD/nvidia/{}", "dynamo": "https://github.com/ai-dynamo/dynamo/tree/HEAD/recipes/{}", "llm-d": "https://github.com/llm-d/llm-d/tree/HEAD/guides/{}",
+         "sky-recipes": "https://github.com/skypilot-org/skypilot/tree/HEAD/llm/{}", "aws-training": "https://github.com/aws-samples/awsome-distributed-training/tree/HEAD/{}", "gpu-recipes": "https://github.com/AI-Hypercomputer/gpu-recipes/tree/HEAD/{}",
+         "agent-framework": "https://github.com/microsoft/agent-framework/tree/HEAD/{}", "temporal": "https://github.com/temporalio/samples-python/tree/HEAD/{}", "agentcore": "https://github.com/awslabs/agentcore-samples/tree/HEAD/{}",
+         "token-factory": "https://github.com/nebius/token-factory-cookbook/tree/HEAD/{}", "ai-apps": "https://github.com/Arindam200/awesome-ai-apps/tree/HEAD/{}", "opik": "https://github.com/comet-ml/opik/blob/main/apps/opik-documentation/documentation/fern/docs-v2/integrations/{}.mdx",
+         "helicone": "https://github.com/Helicone/helicone/blob/main/docs/{}.mdx", "openlit": "https://github.com/openlit/openlit/blob/main/docs/latest/{}.mdx", "litellm-logs": "https://github.com/BerriAI/litellm-docs/blob/main/docs/observability/{}.md",
+         "langwatch": "https://github.com/langwatch/langwatch/blob/main/docs/integration/{}.mdx", "mem0": "https://github.com/mem0ai/mem0/blob/main/docs/{}.mdx"}
 KINDS = tuple(sorted(BY_SLUG))
 Row = tuple[str, str, int, str, str, str | None, str, tuple[str | None, ...]]  # kind, source, count, name, ref, publisher, summary, more
 SEP = "\x1f"
