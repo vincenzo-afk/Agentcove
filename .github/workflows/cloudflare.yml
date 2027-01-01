@@ -89,7 +89,7 @@ jobs:
           here=http://localhost:8787
           for i in $(seq 1 60); do curl -sf -m 30 -o /dev/null $here/connect.sh && break || sleep 2; done
           bad=0
-          for p in / /explore/compute /explore/memory "/explore?q=voice+agent" /connect /published /llms.txt /robots.txt /manifest.webmanifest /sitemap.xml /listings/sitemap.xml "/v1/catalogue/resources?q=mcp" "/v1/catalogue/resources?q=google+cloud+a100"; do
+          for p in / /explore/compute /explore/memory "/explore?q=voice+agent" /connect /published /llms.txt /robots.txt /manifest.webmanifest /sitemap.xml "/v1/catalogue/resources?q=mcp" "/v1/catalogue/resources?q=google+cloud+a100"; do
             for turn in 1 2; do said=$(curl -s --compressed -m 120 -o /tmp/page -w '%{http_code} %{time_total}s %{size_download}' "$here$p"); echo "$said $p"; done
             case "$said" in 200*) ;; *) bad=1; head -c 400 /tmp/page;; esac
           done
@@ -97,6 +97,12 @@ jobs:
           echo "links to listings on a list: $n"; [ "$n" -ge 10 ] || bad=1
           node scripts/snapshots.mjs $here /tmp/kept 14 || bad=1
           said=$(curl -s -o /dev/null -D - $here/explore/memory | tr -d "\r" | grep -i "^x-copy"); echo "a list, asked again: $said"; [ -n "$said" ] || bad=1
+          # As many listings as the sitemap takes, which once ran the server out of memory.
+          docker exec db psql -qU fyndagent -c "INSERT INTO catalogue_resources (id, slug, name, resource_type, categories, subcategories, summary, package, license_class, pricing, maintenance_status, tags, attributes, information_status, source, verification, popularity, created_at, updated_at, hidden, search_text)
+            SELECT gen_random_uuid(), 'a-listing-with-a-name-of-usual-length-' || n, 'x', 'tools', '{tools}', '{}', '', '{}', 'unknown', 'unknown', 'unknown', '{}', '{}', 'unverified', 'trial', '{}', 0, now(), now(), false, '' FROM generate_series(1, 50000) n"
+          for turn in 1 2; do curl -s --compressed -m 120 -o /tmp/page -w "%{http_code} %{time_total}s /listings/sitemap.xml\n" $here/listings/sitemap.xml; done
+          n=$(grep -o '<loc>' /tmp/page | wc -l); echo "listings in the sitemap: $n"; [ "$n" = 45000 ] || { bad=1; head -c 400 /tmp/page; }
+          docker exec db psql -qU fyndagent -c "DELETE FROM catalogue_resources WHERE source = 'trial'"
           css=$(curl -s --compressed $here/ | grep -o '/_next/static/[^"]*\.css' | head -1)
           curl -sI "$here$css" | tee /dev/stderr | grep -qi 'immutable' || bad=1
           curl -sI $here/ | grep -i "content-security-policy" | cut -c1-80 || bad=1
