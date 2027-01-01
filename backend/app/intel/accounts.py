@@ -15,6 +15,7 @@ from email.message import EmailMessage
 from typing import Any
 
 from sqlalchemy import func, or_, select
+from sqlalchemy import update as update_rows
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -75,7 +76,7 @@ def _send_sync(to: str, subject: str, body: str) -> None:
     msg["From"], msg["To"], msg["Subject"] = s.smtp_from, to, subject
     msg.set_content(body)
     secure = ssl.create_default_context()  # checks who the mail server is before the password goes out
-    direct = s.smtp_port == 465  # encrypted from the first byte, where 587 starts in the clear and switches
+    direct = s.smtp_port in (465, 2465)  # encrypted from the first byte, where 587 starts in the clear and switches
     with (smtplib.SMTP_SSL(s.smtp_host, s.smtp_port, timeout=30, context=secure) if direct
           else smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=30)) as smtp:
         if s.smtp_starttls and not direct:
@@ -275,14 +276,20 @@ async def send_digests(db: AsyncSession, limit: int = 500) -> dict[str, int]:
     now = _now()
     pushed = 0
     rows = (await db.execute(select(Subscriber).where(
-        Subscriber.frequency != "off").limit(limit))).scalars().all()
-    sent = empty = skipped = left = 0
+        Subscriber.frequency != "off").order_by(Subscriber.last_sent_at.asc().nulls_first()).limit(limit))).scalars().all()
+    sent = empty = skipped = left = failed = 0
     for row in rows:
         period = PERIOD[row.frequency]
         if row.last_sent_at and now - row.last_sent_at < period - timedelta(hours=1):
             skipped += 1
             continue
-        since = row.last_sent_at or (now - period)
+        if not clean_follows(row.follows):  # nobody gets mail who follows nothing
+            skipped += 1
+            continue
+        if failed >= 3:  # the mail server is out of order or its day's share is used up
+            break
+        before = row.last_sent_at
+        since = before or (now - period)
         site = get_settings().site_url.rstrip("/")
         ahead = timedelta(days=2) if row.frequency == "daily" else timedelta(days=8)
         body = render(await digest(db, row.follows or {}, since, notify=clean_notify(row.notify), ahead=ahead),
@@ -301,13 +308,26 @@ async def send_digests(db: AsyncSession, limit: int = 500) -> dict[str, int]:
             log.warning("A digest waits: Clerk did not answer")
             skipped += 1
             continue
+        # Taken before it is sent: two rounds at the same time never write twice.
+        taken = await db.execute(update_rows(Subscriber).where(Subscriber.id == row.id, Subscriber.last_sent_at.is_not_distinct_from(before)).values(last_sent_at=now))
+        row.last_sent_at = now
+        await db.commit()
+        if not taken.rowcount:
+            skipped += 1
+            continue
         if to:
-            await send_email(to, "Fyndagent: what changed", body)
+            try:
+                await send_email(to, "Fyndagent: what changed", body)
+            except Exception as exc:  # the next round tries again; the address stays out of the log
+                log.warning("A digest could not be sent: %s", exc.__class__.__name__)
+                row.last_sent_at = before
+                await db.commit()
+                failed += 1
+                continue
         n = sum(1 for ln in body.splitlines() if ln.startswith("- "))
         pushed += (await push.notify(db, row, "Fyndagent", f"{n} update{'s' if n != 1 else ''} in what you follow",
                                      f"{site}/account"))["sent"]
-        row.last_sent_at = now
         sent += 1
         await db.commit()
     await db.commit()
-    return {"sent": sent, "nothing_new": empty, "not_due": skipped, "accounts_gone": left, "browser_notifications": pushed}
+    return {"sent": sent, "nothing_new": empty, "not_due": skipped, "accounts_gone": left, "failed": failed, "browser_notifications": pushed}

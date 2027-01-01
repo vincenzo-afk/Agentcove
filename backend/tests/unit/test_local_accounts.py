@@ -85,9 +85,9 @@ def test_the_password_goes_only_to_a_checked_mail_server(monkeypatch):
 
     monkeypatch.setattr(smtplib, "SMTP", Fake)
     monkeypatch.setattr(smtplib, "SMTP_SSL", Direct)
-    for port in (587, 465):
+    for port in (587, 465, 2465):
         monkeypatch.setattr(accounts, "get_settings", lambda port=port: SimpleNamespace(
             smtp_host="mail", smtp_port=port, smtp_from="a@b.co", smtp_user="u", smtp_password="p", smtp_starttls=True))
         accounts._send_sync("c@d.co", "s", "b")
     assert calls[1][0] == "starttls" and calls[1][1].verify_mode == ssl.CERT_REQUIRED and calls[2:4] == ["login", "sent"]
-    assert calls[4][:2] == ("Direct", 465) and calls[4][2].check_hostname and calls[5:] == ["login", "sent"]
+    assert calls[4][:2] == ("Direct", 465) and calls[4][2].check_hostname and calls[5:7] == ["login", "sent"] and calls[7][:2] == ("Direct", 2465)
