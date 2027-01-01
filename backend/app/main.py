@@ -49,7 +49,7 @@ from app.core.nats_client import disconnect_nats
 from app.core.observability import configure_json_logging, configure_tracing, metrics, observe_http
 from app.core.rate_limit import PayloadSizeMiddleware, RateLimitMiddleware, SecurityHeadersMiddleware
 from app.core.workers import start_background_workers
-from app.standby import database_away
+from app.standby import database_away, database_full
 from app.security.events import request_id as security_request_id
 from app.security.policy import platform_policy
 from app.security.rules import NotAllowed
@@ -135,8 +135,9 @@ app.include_router(security_open_router, prefix=prefix)
 app.include_router(security_router, prefix=prefix)
 app.add_exception_handler(StatementError, unreadable)
 app.add_exception_handler(ValueError, unreadable)
-for away in (OperationalError, InterfaceError, ConnectionRefusedError, gaierror, NoneFree, CannotConnectNowError, TooManyConnectionsError):
+for away in (OperationalError, InterfaceError, ConnectionRefusedError, gaierror, CannotConnectNowError, TooManyConnectionsError):
     app.add_exception_handler(away, database_away)
+app.add_exception_handler(NoneFree, database_full)
 app.add_exception_handler(NotAllowed, security_answer)
 app.add_exception_handler(NotFound, security_answer)
 app.include_router(public_router, prefix=prefix)

@@ -25,6 +25,15 @@ WITHOUT = re.compile(r"/v1/(catalogue/(categories|resources|live)(/[^/]+)?|intel
 _away = {"until": 0.0}
 
 
+FULL = {"detail": "Many people are here right now. Try again in a moment."}
+
+
+async def database_full(request: Request, exc: Exception) -> JSONResponse:
+    """All connections were in use for too long. That says nothing about the next request, so the database still counts as there."""
+    log.warning("no free connection to the database for %s", request.url.path)
+    return JSONResponse(FULL, 503, headers={MARK.decode(): "1", "X-Full": "1", "Retry-After": "30", "Cache-Control": "no-store"})
+
+
 async def database_away(request: Request, exc: Exception) -> JSONResponse:
     if time.monotonic() >= _away["until"]:
         log.error("the database is away: %s", str(getattr(exc, "orig", None) or exc)[:200])

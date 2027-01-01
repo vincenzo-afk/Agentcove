@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import AsyncGenerator
+from contextvars import ContextVar
 from typing import Any
 from urllib.parse import unquote, urlparse
 
@@ -26,11 +27,16 @@ def engine_options(url: str, serverless: bool) -> dict[str, Any]:
     # Every copy of the server takes from the few connections the database has (20 on Aiven's free plan). A copy that was put
     # to sleep cannot give its own back, so the database takes them.
     connect["server_settings"] = {"idle_session_timeout": "60000"}
-    return {"pool_size": 2, "max_overflow": 1, "pool_timeout": 10, "pool_pre_ping": True, "pool_recycle": 50, "connect_args": connect}
+    return {"pool_size": 4, "max_overflow": 1, "pool_timeout": 15, "pool_pre_ping": True, "pool_recycle": 50, "connect_args": connect}
 
 
 _engine = None
 _session_factory = None
+_engine_behind = None
+_factory_behind = None
+# Set for work that nobody waits for. It may hold a connection for minutes while it reads the web, so it has its own two
+# and can never take the last one from a visitor.
+BEHIND: ContextVar[bool] = ContextVar("behind", default=False)
 _redis_client: Redis | RedisCluster | None = None
 
 
@@ -47,7 +53,14 @@ def get_engine():
 
 
 def get_session_factory():
-    global _session_factory
+    global _session_factory, _engine_behind, _factory_behind
+    settings = get_settings()
+    if BEHIND.get() and settings.serverless:
+        if _factory_behind is None:
+            few = {**engine_options(settings.database_url, True), "pool_size": 1, "max_overflow": 1, "pool_timeout": 120}
+            _engine_behind = create_async_engine(settings.database_url, echo=False, **few)
+            _factory_behind = async_sessionmaker(_engine_behind, class_=AsyncSession, expire_on_commit=False)
+        return _factory_behind
     if _session_factory is None:
         _session_factory = async_sessionmaker(
             get_engine(),
@@ -101,7 +114,10 @@ async def get_redis() -> Redis | RedisCluster:
 
 
 async def close_connections():
-    global _engine, _session_factory, _redis_client
+    global _engine, _session_factory, _engine_behind, _factory_behind, _redis_client
+    if _engine_behind:
+        await _engine_behind.dispose()
+        _engine_behind = _factory_behind = None
     if _engine:
         await _engine.dispose()
         _engine = _session_factory = None  # the factory holds on to its engine
