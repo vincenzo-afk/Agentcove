@@ -29,6 +29,9 @@ Visitors only ever talk to Cloudflare. The server answers nobody who does not kn
 - **Files** are free and unlimited, and reach visitors without the Worker. They are: the main pages that read nothing behind a `?`
   (`/`, `/start`, `/connect` …), and under `/_part/` what a browser needs to go from one page to another (`src/lib/parts.ts`).
   The other main pages are under `/_kept/` and are given out by the Worker until a place has its own copy.
+- **Searches**: however it is typed (`Voice  Agent`, `voice agent`) and whichever page it is typed on, it is one search with one copy. A search of plain
+  words has an address of its own, `/_part/explore/q/voice-agent.rsc`. The searches which the search box suggests (`src/lib/examples.json`) are
+  stored at every launch like the main pages, so they never wait for the server.
 - **The Worker** counts: lists, searches, pages of single listings, the API and `/mcp`. 100,000 a day.
 - **The server** makes only what nobody has asked for lately. `infra/render/nginx.conf` lets in 30 pages and 60 answers at once; whoever
   does not fit in is told "Many people are here right now" and the page opens by itself a little later.

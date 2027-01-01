@@ -49,14 +49,17 @@ const FULL = () => new Response(null, { status: 503, headers: { "X-Full": "1" } 
  */
 async function waited(key) {
   const busy = () => Date.now() - (making.get(key) ?? 0) < LONGEST;
-  for (let wait = 200, spent = 0; spent < 25_000; spent += wait, wait = Math.min(wait * 1.5, 2_500)) {
-    if (!busy()) { // nobody makes it, or it was an answer that is not kept
-      making.set(key, Date.now());
-      return null;
+  for (let turn = 0; turn < 125; turn++) { // 25 seconds
+    // Whether it is made is known here and costs nothing to ask, so nobody waits longer than needed. Elsewhere it may be ready sooner.
+    if (!busy() || turn % 10 === 9) {
+      const copy = await caches.default.match(key);
+      if (copy) return copy;
+      if (!busy()) { // nobody makes it, or it was an answer that is not kept
+        making.set(key, Date.now());
+        return null;
+      }
     }
-    await new Promise((r) => setTimeout(r, wait));
-    const copy = await caches.default.match(key);
-    if (copy) return copy;
+    await new Promise((r) => setTimeout(r, 200));
   }
   return FULL();
 }
@@ -72,8 +75,9 @@ const forBrowser = (rule) => (/no-store/.test(rule) ? "private, no-cache" : rule
 /** The page as it was when this version was put online, for the first visitor anywhere. See scripts/snapshots.mjs. */
 async function ready(request, env, part) {
   const { pathname, search, origin } = new URL(request.url);
-  if (part || search || !env.ASSETS || !(Date.now() - Number(env.TAKEN) < WEEK) || !/^\/[a-z0-9-]*(\/[a-z0-9-]+)?$/.test(pathname) || /^\/(r|v1)\//.test(pathname)) return null;
-  const file = await env.ASSETS.fetch(new URL(`/_kept/${pathname.slice(1).replace("/", "~") || "home"}`, origin)).catch(() => null);
+  const asked = search && /^\?q=([a-z0-9]+(?:\+[a-z0-9]+)*)$/.exec(search)?.[1]; // the searches the site itself suggests are there too
+  if (part || (search && !(asked && pathname === "/explore")) || !env.ASSETS || !(Date.now() - Number(env.TAKEN) < WEEK) || !/^\/[a-z0-9-]*(\/[a-z0-9-]+)?$/.test(pathname) || /^\/(r|v1)\//.test(pathname)) return null;
+  const file = await env.ASSETS.fetch(new URL(`/_kept/${asked ? `explore~q~${asked.replaceAll("+", "-")}` : pathname.slice(1).replace("/", "~") || "home"}`, origin)).catch(() => null);
   if (file?.status !== 200) return null;
   const out = new Response(file.body, file);
   for (const h of ["etag", "x-robots-tag"]) out.headers.delete(h);
@@ -85,7 +89,7 @@ async function ready(request, env, part) {
 /**
  * Two more names for a page: /_part/explore.rsc is what the browser needs to go there, whole and so the same for everybody
  * (src/lib/parts.ts), and /_page/explore is the page as the server makes it now. The launch stores the answers of both as files,
- * which reach visitors without this code; what has no file comes here.
+ * which reach visitors without this code; what has no file comes here. /explore/q/voice-agent is the search for these words.
  */
 function named(request) {
   const url = new URL(request.url);
@@ -93,9 +97,21 @@ function named(request) {
   if (!kind || request.method !== "GET" || (kind === "part") !== name.endsWith(".rsc")) return null;
   const path = `/${name.replace(/\.rsc$/, "")}`.replace(/^\/home$/, "/");
   if (/^\/(api|v1|mcp|_\w+)(\/|$)/.test(path)) return null;
-  const real = new URL(path, url.origin);
+  const [, where, words] = /^(\/explore(?:\/[a-z0-9-]+)?)\/q\/([a-z0-9-]+)$/.exec(path) || [];
+  const real = new URL(where || path, url.origin);
+  if (words) real.searchParams.set("q", words.replaceAll("-", " "));
   if (kind === "part") real.searchParams.set("_rsc", "1");
   return { request: new Request(real, { headers: kind === "part" ? { rsc: "1" } : {} }), take: url.searchParams.get("take") || "" };
+}
+
+/** The same search typed in another way, or reached from an advertisement, is the same page: one copy does for all of them. */
+function plainly(request) {
+  const url = new URL(request.url);
+  if (request.method !== "GET" || !url.search) return request;
+  for (const k of [...url.searchParams.keys()]) if (/^(utm_\w+|fbclid|gclid|msclkid)$/.test(k)) url.searchParams.delete(k);
+  const q = url.searchParams.get("q");
+  if (q !== null && /^\/(explore(\/[a-z0-9-]+)?|v1\/catalogue\/(resources|suggest))$/.test(url.pathname)) url.searchParams.set("q", q.trim().replace(/\s+/g, " ").toLowerCase());
+  return url.href === request.url ? request : new Request(url, request);
 }
 
 /** An agent that prefers plain text gets it at the same address. */
@@ -153,7 +169,7 @@ async function near(asked, env, ctx, visitor) {
   const { pathname } = new URL(asked.url);
   if (pathname === "/mcp" && asked.method === "POST" && /^application\/json\b/.test(asked.headers.get("content-type") || "") && !["authorization", "origin", "x-clerk-token"].some((h) => asked.headers.has(h))) return talk(asked, env, ctx, visitor);
   const other = named(asked);
-  const request = other ? other.request : wording(asked);
+  const request = other ? other.request : plainly(wording(asked));
   const { same, name, get } = ask(request, env, visitor);
   if (!same) return get();
   const key = new URL(request.url);

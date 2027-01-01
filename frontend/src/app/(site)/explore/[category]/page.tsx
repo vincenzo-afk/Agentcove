@@ -48,7 +48,7 @@ const pathTo = ({ cat, query }: Search, change: Params) => {
   return qs ? `/explore/${cat.slug}?${qs}` : `/explore/${cat.slug}`;
 };
 /** Results with their counts for every filter: slower to work out, so the results themselves do not wait for it. */
-const counted = ({ cat, query }: Search) => searchResources({ ...query, page: undefined }, { category: cat.slug, facets: "true" });
+const counted = ({ cat, query }: Search) => searchResources({ ...query, page: undefined }, { category: cat.slug, facets: "true", per_page: "2" });
 
 function TopicLinks({ topics, ...s }: Search & { topics: CategoryDetail["subcategories"] }) {
   const sub = word(s.query.subcategory);

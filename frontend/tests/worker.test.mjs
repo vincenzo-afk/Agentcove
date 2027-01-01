@@ -129,7 +129,7 @@ test("the first visitor gets the page of the launch at once, and the real one is
   assert.deepEqual(files, ["/_kept/home", "/_kept/explore~voice"]);
   assert.equal((await go("/models")).text, "new"); // not among them
   const n = files.length;
-  for (const path of ["/explore?q=x", "/r/thing", "/a/b/c"]) assert.equal((await go(path)).text, "new");
+  for (const path of ["/explore?q=x&page=2", "/r/thing", "/a/b/c"]) assert.equal((await go(path)).text, "new");
   assert.equal(files.length, n);
   w.store.clear();
   assert.equal((await go("/", { ...now, TAKEN: "1" })).text, "new"); // too old
@@ -201,4 +201,33 @@ test("when many ask at once for what nobody has yet, the server hears it once", 
   const said = await Promise.all(Array.from({ length: 60 }, (_, i) => ai.visit("/mcp", { "content-type": "application/json" }, { method: "POST", body: body(i) })));
   assert.equal(ai.asked.length, 1);
   said.forEach(({ text }, i) => assert.equal(JSON.parse(text).id, i));
+});
+
+test("one search is asked of the server once, however it is typed and wherever it comes from", async () => {
+  const w = world(() => page("results"));
+  for (const path of ["/explore?q=voice+agent", "/explore?q=Voice%20Agent", "/explore?q=+voice++agent+&utm_source=x", "/_page/explore/q/voice-agent"]) assert.equal((await w.visit(path)).text, "results", path);
+  assert.deepEqual(w.asked.map((a) => a.url), ["https://server.example/explore?q=voice+agent"]);
+  await w.visit("/_part/explore/q/voice-agent.rsc", { rsc: "1" });
+  await w.visit("/_part/explore/q/voice-agent.rsc", { rsc: "1" });
+  const part = new URL(w.asked[1].url);
+  assert.equal(part.searchParams.get("q"), "voice agent");
+  assert.equal(part.pathname, "/explore");
+  assert.equal(new Headers(w.asked[1].headers).get("rsc"), "1");
+  await w.visit("/_part/explore/memory/q/local.rsc", { rsc: "1" });
+  assert.match(w.asked[2].url, /\/explore\/memory\?.*q=local/);
+  assert.equal(w.asked.length, 3);
+  await w.visit("/explore?q=voice-agent"); // not the same words
+  await w.visit("/explore?q=voice+agent&f.pricing=free");
+  assert.equal(w.asked.length, 5);
+});
+
+test("a suggested search is there before anybody asked the server", async () => {
+  const w = world(() => page("new")), files = [];
+  const own = { ...env, TAKEN: String(Date.now()), ASSETS: { fetch: async (u) => (files.push(new URL(u).pathname), new URL(u).pathname === "/_kept/explore~q~make-a-logo" ? page("stored") : new Response("", { status: 404 })) } };
+  const go = async (path) => { const later = [], r = await worker.fetch(new Request("https://site.example" + path), own, { waitUntil: (p) => later.push(p) }); const t = await r.text(); await Promise.all(later); return t; };
+  assert.equal(await go("/explore?q=Make+a+Logo"), "stored");
+  assert.equal(await go("/explore?q=something+else"), "new");
+  assert.equal(await go("/explore?q=make+a+logo&page=2"), "new");
+  assert.equal(files.length, 2);
+  assert.equal(w.asked.length, 3);
 });

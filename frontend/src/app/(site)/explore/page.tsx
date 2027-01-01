@@ -35,7 +35,7 @@ const word = (v: Params[string]) => (typeof v === "string" ? v : "");
 
 /** The filters: counting them takes longer than finding the results, so they come after them. */
 async function Filters({ params }: { params: Params }) {
-  const r = await searchResources({ ...params, page: undefined }, { facets: "true" });
+  const r = await searchResources({ ...params, page: undefined }, { facets: "true", per_page: "2" });
   // Words such as "coding models" already say which kind is meant; then its own filters fit.
   const read = r?.query.category;
   const readAs = read ? await getCategory(read) : null;
