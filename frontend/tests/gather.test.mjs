@@ -11,7 +11,7 @@ function page() {
   let n = 0;
   const self = {}, document = { readyState: "loading", addEventListener: (name, f) => (heard[name] = f) };
   vm.runInNewContext(GATHER, { self, document, setTimeout: (f) => (timers.set(++n, f), n), clearTimeout: (i) => timers.delete(i) });
-  return { self, document, timers, done: () => ((document.readyState = "interactive"), heard.DOMContentLoaded()) };
+  return { self, document, timers, done: () => ((document.readyState = "interactive"), heard.readystatechange()) };
 }
 
 test("pieces are handed over together and in order once the page is complete", () => {
@@ -37,4 +37,13 @@ test("a slow list does not hold up the rest, and nothing is lost when Next.js st
   p.self.__next_f.push([2]);
   p.done();
   assert.deepEqual(got, [2]);
+});
+
+test("Next.js gets everything at once when it starts after the page is complete, before it can close the page", () => {
+  const p = page(), got = [];
+  p.self.__next_f.push([0]);
+  p.document.readyState = "interactive";
+  p.self.__next_f.forEach((x) => got.push(x[0]));
+  p.self.__next_f.push = (x) => got.push(x[0]);
+  assert.deepEqual(got, [0]);
 });
