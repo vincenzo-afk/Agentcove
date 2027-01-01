@@ -57,7 +57,8 @@ SOURCES = (OWN, "gitskills", "skills-2m", "mcptoplist", "huggingface-spaces", "h
            "spack", "scoop", "nixpkgs", "opentelemetry", "elastic", "macports", "metacpan", "clojars",
            "debian", "alpine", "arduino", "guix", "vcpkg", "raycast", "chocolatey", "google-cloud", "upcloud", "thunder-compute",
            "power-platform", "datadog", "new-relic", "coreweave", "crusoe", "nebius", "digitalocean", "lambda", "hyperstack", "alibaba-cloud",
-           "prime-environments", "llama-hub", "langchain-docs", "langfuse", "mlflow", "promptfoo", "nuclei", "tencent-cloud", "huawei-cloud", "baseten", "hf-endpoints", "hundredthrun", "eurocomputeindex")  # only add at the end: files hold the place in this list
+           "prime-environments", "llama-hub", "langchain-docs", "langfuse", "mlflow", "promptfoo", "nuclei", "tencent-cloud", "huawei-cloud", "baseten", "hf-endpoints", "hundredthrun", "eurocomputeindex",
+           "langflow", "sim", "openinference", "openllmetry", "signoz", "steel", "garak", "haystack")  # only add at the end: files hold the place in this list
 # Not read any more, as their terms or robots.txt ask for: ngc, snapcraft, metacpan and chocolatey. They keep their place.
 # Collections with a page for every entry; the entry carries its site, repository, licence and price.
 PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmcp.org/{}", "allagents": "https://allagents.app/agent/{}",
@@ -110,7 +111,13 @@ PAGES = {"github-index": "https://github.com/{}", "hostedmcp": "https://hostedmc
          "tencent-cloud": "https://www.tencentcloud.com/document/product/560/19701",
          "huawei-cloud": "https://support.huaweicloud.com/intl/en-us/productdesc-ecs/ecs_01_0045.html",
          "baseten": "https://docs.baseten.co/deployment/resources",
-         "hf-endpoints": "https://huggingface.co/docs/inference-endpoints/pricing"}
+         "hf-endpoints": "https://huggingface.co/docs/inference-endpoints/pricing",
+         "langflow": "https://github.com/langflow-ai/langflow/blob/main/src/lfx/src/lfx/components/{}",
+         "sim": "https://github.com/simstudioai/sim/blob/main/apps/sim/blocks/blocks/{}.ts",
+         "openinference": "https://pypi.org/project/{}/", "openllmetry": "https://pypi.org/project/{}/", "haystack": "https://pypi.org/project/{}/",
+         "signoz": "https://github.com/SigNoz/dashboards/blob/main/{}",
+         "steel": "https://github.com/steel-dev/steel-cookbook/tree/main/examples/{}",
+         "garak": "https://github.com/NVIDIA/garak/blob/main/garak/probes/{}.py"}
 KINDS = tuple(sorted(BY_SLUG))
 Row = tuple[str, str, int, str, str, str | None, str, tuple[str | None, ...]]  # kind, source, count, name, ref, publisher, summary, more
 SEP = "\x1f"

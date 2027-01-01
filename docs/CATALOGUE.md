@@ -184,6 +184,9 @@ topics and the orders "updated" and "name" use only the database, because the ar
 | [LlamaIndex](https://github.com/run-llama/llama_index), [LangChain's handbook](https://github.com/langchain-ai/docs) | MIT | What the two work with: vector databases, memory, readers, tools, sandboxes. Packages that repeat PyPI are left out |
 | [Langfuse](https://github.com/langfuse/langfuse-docs) (MIT), [MLflow](https://github.com/mlflow/mlflow) (Apache-2.0) | Their handbooks | What they can trace |
 | [Promptfoo](https://github.com/promptfoo/promptfoo), [Nuclei templates](https://github.com/projectdiscovery/nuclei-templates) | MIT | Tests for weak spots of AI apps, and checks whether an AI server of one's own is open to strangers |
+| [Langflow](https://github.com/langflow-ai/langflow), [Sim](https://github.com/simstudioai/sim) | MIT, Apache-2.0 | Blocks of two visual agent builders, without those they call old |
+| [OpenInference](https://github.com/Arize-ai/openinference), [OpenLLMetry](https://github.com/traceloop/openllmetry), [SigNoz dashboards](https://github.com/SigNoz/dashboards) | Apache-2.0 | Packages that record what AI libraries do, and dashboards about AI |
+| [Steel cookbook](https://github.com/steel-dev/steel-cookbook), [garak](https://github.com/NVIDIA/garak), [Haystack integrations](https://github.com/deepset-ai/haystack-core-integrations) | MIT, Apache-2.0, Apache-2.0 | Examples of agents that use a browser, attacks to test a model with, and what Haystack works with |
 | [OpenTelemetry Registry](https://opentelemetry.io/ecosystem/registry/) (CC BY 4.0), [Elastic Integrations](https://www.elastic.co/docs/reference/integrations) | Their registries | What measures models, agents and GPUs |
 | [bestneoclouds](https://bestneoclouds.com), [Kingy](https://kingy.ai), [hundredthrun](https://huggingface.co/datasets/hundredthrun/gpu-cloud-prices), [European Compute Index](https://huggingface.co/datasets/eurocomputeindex/european-gpu-cloud-benchmark) | CC BY 4.0 | GPUs at clouds the other price lists do not have, the last one for clouds from Europe. A list that is gone does not stop the others |
 | [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) | CC0 | 16,000 plugins for DeepSeek Harness, each with a line about it |
@@ -284,7 +287,7 @@ public APIs and saves what is new:
 | Plugins | Open VSX, JetBrains Marketplace, WordPress, Firefox Add-ons, Obsidian, Anthropic's Claude plugins, Gemini CLI extensions, claude-plugins.dev, Cursor, Awesome Copilot, Stable Diffusion web UI, Joplin, Logseq, MELPA (Emacs), napari, Thunderbird, GNOME, Nextcloud, Moodle, QGIS, Zotero, Ulauncher, Jenkins, Grafana, Sublime Text |
 | Apps | Hugging Face Spaces (by topic, and by what their description says they do), ModelScope studios (running, with two or more likes) |
 
-Looked at in January 2027 and left out: qpid1011's GPU prices (taken from Shadeform, whose terms forbid it), Vast.ai's own prices, ComputeTicks
+Looked at in January 2027 and left out: Flowise's blocks (archived, mixed licence), Browserbase's templates and gpu-info-api (no licence), Pipedream's components (own licence), qpid1011's GPU prices (taken from Shadeform, whose terms forbid it), Vast.ai's own prices, ComputeTicks
 (old, and machines of private people), everyinfra (it does not say where its entries come from), and lists that hold only papers or prompts.
 
 Left out on purpose: Codeberg and Harvard Dataverse refuse automated traffic, Glama needs a

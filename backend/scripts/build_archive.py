@@ -188,7 +188,14 @@ LISTS = {"awesome-dsh-plugin/awesome-dsh-plugin": "plugins", "kyrolabs/awesome-a
          "Amz34/awesome-agent-infrastructure": "", "Epistates/awesome-mcp-devtools": "", "one2nc/awesome-inference-engineering": "",  # MIT
          "taskade/awesome-vibe-coding": "",  # CC BY 4.0
          "enguard-ai/awesome-ai-guardrails": "security", "goabiaryan/awesome-observability": "observability", "meirwah/awesome-workflow-engines": "",
-         "akuity/awesome-argo": "", "leenkcool/Blue-Whale-Harness": ""}  # Apache-2.0
+         "akuity/awesome-argo": "", "leenkcool/Blue-Whale-Harness": "",  # Apache-2.0
+         "Wellux/awesome-agent-memory": "memory", "Wellux/awesome-mcp-connectors": "", "tornikebolokadze1-cyber/awesome-ai-pulse-georgia": "",
+         "bradlishman/awesome-inference-engines": "local-inference", "shinpr/awesome-codex-workflows": "", "ithiria894/awesome-claude-code-workflows": "",
+         "chaosync-org/awesome-ai-agent-testing": "evaluation", "lucianosb/awesome-comfyui": "low-code", "KennethanCeyer/awesome-llmops": "",
+         "h4ckf0r0day/awesome-ai-web-scraping": "browsers", "rust-unofficial/awesome-rust": "", "jaywcjlove/awesome-mac": "",  # CC0-1.0
+         "isekOS/awesome-a2a-agents": "", "sickn33/agentic-awesome-skills": "", "academic/awesome-datascience": "", "avelino/awesome-go": "", "fffaraz/awesome-cpp": "",
+         "nik-kale/awesome-autonomous-ops": "", "yh-yao/awesome-edge-ai-agents": "", "bloo-mind/awesome-multi-agent-systems": "",  # MIT
+         "nndeploy/awesome-ai-workflow": ""}  # Apache-2.0
 ATLAS = RAW + "erson/orchestration-atlas/HEAD/data/projects.csv"  # MIT
 DATACITE = "https://api.datacite.org/dois"
 DATACITE_ABOUT = ('titles.title:(llm OR llms OR "ai agent" OR "ai agents" OR "machine learning" OR "deep learning" OR "neural network" OR "neural networks" OR rag OR gpu OR chatbot OR "language model" OR "language models") '
@@ -2008,6 +2015,105 @@ def _nuclei() -> Iterator[dict]:
                    "site": f"https://github.com/projectdiscovery/nuclei-templates/blob/main/http/{path}", "rank": 3}
 
 
+def _langflow() -> Iterator[dict]:
+    """The blocks of the visual builder Langflow (MIT). Those it calls old are left out."""
+    for path, text in _tree("langflow-ai/langflow", "src/lfx/src/lfx/components", r"(?:[^/]+/)+(?!_)[^/]+\.py"):
+        for part in re.split(r"(?m)^class ", text)[1:]:
+            name = re.search(r"(?m)^    display_name(?:: str)? = \(?\s*f?[\"'](.+?)[\"']\)?$", part)
+            about = re.search(r"(?m)^    description(?:: str)? = \(?\s*((?:[\"'].*[\"']\s*)+)\)?$", part)
+            said = "".join(re.findall(r"[\"'](.*?)[\"']\s*(?:\n|$)", about[1])) if about else ""
+            if name and len(said) >= 25 and not re.search(r"(?m)^    legacy(?:: bool)? = True", part):
+                yield {"id": f"{path}#{part.split('(')[0].split(':')[0]}", "name": f"{name[1]} for Langflow", "about": said, "kind": "low-code", "by": "Langflow", "licence": "MIT",
+                       "site": f"https://github.com/langflow-ai/langflow/blob/main/src/lfx/src/lfx/components/{path}", "rank": 4}
+
+
+def _sim() -> Iterator[dict]:
+    """What the visual agent builder Sim can connect to (Apache 2.0)."""
+    for path, text in _tree("simstudioai/sim", "apps/sim/blocks/blocks", r"[^/.]+\.ts"):
+        said = re.findall(r"(?m)^  (name|description|longDescription|docsLink):\s*(?:'((?:[^'\\]|\\.)*)'|\"((?:[^\"\\]|\\.)*)\")", text)
+        x: dict[str, str] = {}
+        for key, one, two in said:
+            x.setdefault(key, re.sub(r"\\(.)", r"\1", one or two))
+        about, page = x.get("longDescription") or x.get("description") or "", path.removesuffix(".ts")
+        if x.get("name") and len(about) >= 25:
+            yield {"id": page, "name": f"{re.sub(r' \((Legacy|v[0-9]+)\)$', '', x['name'])} for Sim", "about": about, "kind": "low-code", "by": "Sim", "licence": "Apache-2.0", "rank": 4,
+                   "site": x["docsLink"] if x.get("docsLink", "").startswith("https://docs.sim.ai/") else f"https://github.com/simstudioai/sim/blob/main/apps/sim/blocks/blocks/{path}"}
+
+
+def _watchers(repo: str, folder: str, prefix: str, by: str) -> Iterator[dict]:
+    """Packages that record what an AI library does (Apache 2.0). Their own texts only repeat the name."""
+    import tomllib
+
+    for _, text in _tree(repo, folder, rf"{prefix}[^/]+/pyproject\.toml"):
+        try:
+            x = tomllib.loads(text)
+            name = (x.get("project") or x["tool"]["poetry"])["name"]
+        except (tomllib.TOMLDecodeError, KeyError):
+            continue
+        what = name.removeprefix(prefix).replace("-", " ")
+        yield {"id": name, "name": name, "about": f"Records what programs built with {what} do, step by step, as OpenTelemetry traces. A Python package of {by}.", "kind": "observability", "by": by,
+               "licence": "Apache-2.0", "site": f"https://pypi.org/project/{name}/", "rank": 4}
+
+
+def _openinference() -> Iterator[dict]:
+    yield from _watchers("Arize-ai/openinference", "python/instrumentation", "openinference-instrumentation-", "OpenInference")
+
+
+def _openllmetry() -> Iterator[dict]:
+    yield from _watchers("traceloop/openllmetry", "packages", "opentelemetry-instrumentation-", "OpenLLMetry")
+
+
+def _signoz() -> Iterator[dict]:
+    """Ready dashboards for SigNoz (Apache 2.0) that are about AI."""
+    for path, data in _inside("SigNoz/dashboards", "main", r"[^/]+/[^/]+\.json", 3_000_000):
+        try:
+            x = json.loads(data)
+        except ValueError:  # one or two are damaged
+            continue
+        shown = (x.get("spec") or {}).get("display") or {}
+        name, about = str(shown.get("name") or x.get("title") or ""), str(shown.get("description") or x.get("description") or "")
+        if name and len(about) >= 25 and (NAMED_AFTER_AI.search(path) or _of_ai(name, about)):
+            yield {"id": path, "name": f"{name} for SigNoz" if "signoz" not in name.lower() else name, "about": about, "kind": "observability", "by": "SigNoz", "licence": "Apache-2.0",
+                   "site": f"https://github.com/SigNoz/dashboards/blob/main/{path}", "rank": 4}
+
+
+def _steel() -> Iterator[dict]:
+    """Worked examples of agents that use a browser (MIT)."""
+    for path, text in _tree("steel-dev/steel-cookbook", "examples", r"[^/]+/README\.md"):
+        title, about, folder = re.search(r"(?m)^# (.+)$", text), _first(text), path.partition("/")[0]
+        if title and about:
+            yield {"id": folder, "name": f"{re.sub(r'[*`]', '', title[1]).strip()}: browser example by Steel", "about": about, "kind": "browsers", "by": "Steel", "licence": "MIT",
+                   "site": f"https://github.com/steel-dev/steel-cookbook/tree/main/examples/{folder}", "rank": 4}
+
+
+def _garak() -> Iterator[dict]:
+    """The attacks NVIDIA's garak tries on a model to find its weak spots (Apache 2.0)."""
+    import ast
+
+    for path, text in _tree("NVIDIA/garak", "garak/probes", r"(?!_|base|test)[^/]+\.py"):
+        said = ast.get_docstring(ast.parse(text)) or ""
+        title, _, rest = said.partition("\n")
+        about, page = re.sub(r"\s+", " ", rest.strip().split("\n\n")[0]), path.removesuffix(".py")
+        if len(about) >= 25:
+            yield {"id": page, "name": f"{re.sub(r' *[Pp]robes?$', '', re.sub(r'[*`.]', '', title).strip()) or page} test by garak", "about": about.replace("``", ""), "kind": "security", "by": "NVIDIA garak", "licence": "Apache-2.0",
+                   "site": f"https://github.com/NVIDIA/garak/blob/main/garak/probes/{path}", "rank": 4}
+
+
+def _haystack() -> Iterator[dict]:
+    """What the framework Haystack works with (Apache 2.0)."""
+    import tomllib
+
+    for _, text in _tree("deepset-ai/haystack-core-integrations", "integrations", r"[^/]+/pyproject\.toml"):
+        try:
+            x = tomllib.loads(text)["project"]
+        except (tomllib.TOMLDecodeError, KeyError):
+            continue
+        about = str(x.get("description") or "")
+        if len(about) >= 25:
+            yield {"id": x["name"], "name": x["name"], "about": about if "haystack" in about.lower() else f"{about.rstrip('.')}. A part for apps built with Haystack.", "by": "deepset", "licence": "Apache-2.0", "rank": 3,
+                   "kind": "vector-databases" if re.search(r"(?i)document store|vector", about) else "memory" if re.search(r"(?i)\bmemory\b", about) else "observability" if re.search(r"(?i)trac(e|ing)|monitor", about) else "rag"}
+
+
 SHOPS = {"nuget": _nuget, "packagist": _packagist, "open-vsx": _editors, "wordpress": _wordpress, "aur": _arch,
          "homebrew": _brew, "conda-forge": _conda, "hex": _hex, "jetbrains": _jetbrains, "artifact-hub": _charts,
          "node-red": _node_red, "hacs": _home_assistant, "grafana": _grafana, "f-droid": _f_droid, "nextcloud": _nextcloud,
@@ -2016,8 +2122,9 @@ SHOPS = {"nuget": _nuget, "packagist": _packagist, "open-vsx": _editors, "wordpr
          "debian": _debian, "alpine": _alpine, "arduino": _arduino, "guix": _guix, "vcpkg": _vcpkg, "raycast": _raycast,
          "power-platform": _power_platform, "datadog": _datadog, "new-relic": _new_relic,
          "prime-environments": _prime,
-         "llama-hub": _llama_hub, "langchain-docs": _langchain, "langfuse": _langfuse, "mlflow": _mlflow, "promptfoo": _promptfoo, "nuclei": _nuclei}
-LIBRARIES = {"nuget": "nuget", "packagist": "packagist", "conda-forge": "conda", "hex": "hex", "r-universe": "cran", "clojars": "clojars", "vcpkg": "vcpkg", "llama-hub": "pypi"}  # what ecosyste.ms calls the shops of things to build with
+         "llama-hub": _llama_hub, "langchain-docs": _langchain, "langfuse": _langfuse, "mlflow": _mlflow, "promptfoo": _promptfoo, "nuclei": _nuclei,
+         "langflow": _langflow, "sim": _sim, "openinference": _openinference, "openllmetry": _openllmetry, "signoz": _signoz, "steel": _steel, "garak": _garak, "haystack": _haystack}
+LIBRARIES = {"nuget": "nuget", "packagist": "packagist", "conda-forge": "conda", "hex": "hex", "r-universe": "cran", "clojars": "clojars", "vcpkg": "vcpkg", "llama-hub": "pypi", "haystack": "pypi"}  # what ecosyste.ms calls the shops of things to build with
 
 
 def ask_shops() -> dict[str, dict[str, dict]]:
