@@ -38,7 +38,7 @@ test("a public page is asked for once, renewed behind the visitor's back, and ou
 
 test("what belongs to one person is never kept", async () => {
   const w = world(() => page("mine"));
-  for (const [path, headers] of [["/account", {}], ["/api/session", {}], ["/u/ann", {}], ["/v1/profiles/me", {}], ["/v1/arena", { authorization: "Bearer x" }], ["/v1/arena", { "x-clerk-token": "x" }]])
+  for (const [path, headers] of [["/account?ticket=x", {}], ["/api/session", {}], ["/u/ann", {}], ["/v1/profiles/me", {}], ["/v1/arena", { authorization: "Bearer x" }], ["/v1/arena", { "x-clerk-token": "x" }]])
     for (let i = 0; i < 2; i++) await w.visit(path, headers);
   await w.visit("/explore", {}, { method: "POST", body: "x" });
   assert.equal(w.store.size, 0);
@@ -79,4 +79,58 @@ test("the timer keeps the server awake, knocks twice when it slept, and starts t
   w = world(() => (++n === 1 ? new Response("starting", { status: 503 }) : page("ok")));
   await worker.scheduled(at(0), env);
   assert.deepEqual(paths(w), ["/well", "/well", "/v1/internal/run-due"]);
+});
+
+const html = (text, headers = {}) => new Response(text, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-cache, no-store", ...headers } });
+const COMMON = { "Vercel-CDN-Cache-Control": "public, s-maxage=60" };
+
+test("a page made on request is kept when the site says it is the same for everybody, and only whole", async () => {
+  const w = world(() => html("<html>models</html>", COMMON));
+  const first = await w.visit("/models");
+  assert.equal(first.r.headers.get("cache-control"), "private, no-cache"); // so that going back is instant
+  const again = await w.visit("/models");
+  assert.equal(again.text, "<html>models</html>");
+  assert.equal(again.r.headers.get("x-copy"), "1");
+  assert.equal(w.asked.length, 1);
+  for (const bad of ['<div data-away="">', '<template data-dgst="123">']) {
+    const b = world(() => html(bad, COMMON));
+    assert.equal((await b.visit("/models")).text, bad);
+    assert.equal(b.store.size, 0);
+  }
+  const cut = world(() => new Response(new ReadableStream({ start: (c) => (c.enqueue(new TextEncoder().encode("<ht")), c.error(new Error("cut"))) }), { headers: { "Content-Type": "text/html", ...COMMON } }));
+  await cut.visit("/models").catch(() => {});
+  assert.equal(cut.store.size, 0);
+  const own = world(() => html("<html>", {}));
+  await own.visit("/models");
+  assert.equal(own.store.size, 0);
+  const door = world(() => html("<html>", COMMON));
+  for (const path of ["/account", "/account?ticket=x", "/pair?a=1"]) await door.visit(path);
+  assert.deepEqual([...door.store.keys()].map((k) => new URL(k).pathname), ["/account"]);
+});
+
+test("the first visitor gets the page of the launch at once, and the real one is fetched meanwhile", async () => {
+  const files = [];
+  const ASSETS = { fetch: async (u) => (files.push(new URL(u).pathname), /home|explore~voice/.test(u) ? html("launch", { ETag: "x", "X-Robots-Tag": "noindex" }) : new Response("", { status: 404 })) };
+  const now = { ...env, ASSETS, TAKEN: String(Date.now()) };
+  const w = world(() => html("new", COMMON));
+  const go = async (path, e = now, headers = {}) => {
+    const later = [];
+    const r = await worker.fetch(new Request("https://site.example" + path, { headers }), e, { waitUntil: (p) => later.push(p) });
+    const text = await r.text();
+    await Promise.all(later);
+    return { r, text };
+  };
+  for (const path of ["/", "/explore/voice"]) {
+    const first = await go(path);
+    assert.equal(first.text, "launch");
+    assert.equal(first.r.headers.get("x-robots-tag"), null);
+    assert.equal((await go(path)).text, "new");
+  }
+  assert.deepEqual(files, ["/_kept/home", "/_kept/explore~voice"]);
+  assert.equal((await go("/models")).text, "new"); // not among them
+  const n = files.length;
+  for (const path of ["/explore?q=x", "/r/thing", "/a/b/c"]) assert.equal((await go(path)).text, "new");
+  assert.equal(files.length, n);
+  w.store.clear();
+  assert.equal((await go("/", { ...now, TAKEN: "1" })).text, "new"); // too old
 });

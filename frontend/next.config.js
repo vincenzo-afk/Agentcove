@@ -61,7 +61,7 @@ const nextConfig = {
     // Pages are the same for everybody (signing in happens in the browser), so a copy near the visitor answers at once
     // and is renewed behind their back. Not those that show what somebody has just published or taken down.
     {
-      source: "/:path((?!api/|_next/|u/|p/|published|account|pair|moderate).*)",
+      source: "/:path((?!api/|_next/|u/|p/|published|listings/).*)",
       headers: [{ key: "Vercel-CDN-Cache-Control", value: "public, s-maxage=60, stale-while-revalidate=21600" }],
     },
   ],
