@@ -167,9 +167,11 @@ async def refresh_releases(db: AsyncSession, *, limit: int = 100, fetcher: GitHu
         select(R.id, R.repo_url).where(R.hidden.is_(False), R.repo_url.ilike("https://github.com/%"))
         .order_by(R.popularity.desc()).limit(limit)
     )).all()
+    from app.catalogue.updater import turned
+
     checked = new = 0
     errors: list[str] = []
-    for rid, repo_url in rows:
+    for rid, repo_url in turned(list(rows), 97):
         repo = github_repo(repo_url)
         if not repo:
             continue
@@ -180,7 +182,7 @@ async def refresh_releases(db: AsyncSession, *, limit: int = 100, fetcher: GitHu
             break
         checked += 1
         new += await store(db, rid, items)
-    await db.commit()
+        await db.commit()
     return {"checked": checked, "new_releases": new, "errors": errors}
 
 
@@ -278,12 +280,12 @@ async def compare(db: AsyncSession, a_id: str, b_id: str) -> dict[str, Any] | No
     if not a or not b or a["resource"]["slug"] != b["resource"]["slug"]:
         return None
     older, newer = sorted([a, b], key=lambda x: x["published_at"] or "")
+    first, last = (datetime.fromisoformat(x["published_at"]) if x["published_at"] else None for x in (older, newer))
     between = (await db.execute(
         select(ResourceRelease).join(R, R.id == ResourceRelease.resource_id)
-        .where(R.slug == a["resource"]["slug"], ResourceRelease.published_at > older["published_at"],
-               ResourceRelease.published_at < newer["published_at"])
+        .where(R.slug == a["resource"]["slug"], ResourceRelease.published_at > first, ResourceRelease.published_at < last)
         .order_by(ResourceRelease.published_at.asc())
-    )).scalars().all() if older["published_at"] and newer["published_at"] else []
+    )).scalars().all() if first and last else []
     return {"older": older, "newer": newer, "between": [_row(x, full=True) for x in between],
             "flags_since": sorted({f for x in [newer, *[_row(y) for y in between]] for f in x["flags"]})}
 
@@ -360,6 +362,7 @@ async def refresh_changelogs(db: AsyncSession, *, limit: int = 100, client: http
             if entries:
                 found += 1
                 new += await store(db, rid, entries)
+                await db.commit()
             break
     await db.commit()
     return {"checked": checked, "with_changelog": found, "new_entries": new, "errors": errors}

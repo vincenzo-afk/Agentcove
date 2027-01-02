@@ -1224,6 +1224,8 @@ async def ingest(db: AsyncSession, connector: Connector, limit: int = 200) -> In
             except (ValueError, TypeError) as exc:
                 stats.skipped += 1
                 stats.errors.append(f"{record.get('source_id')}: {exc}")
+            if stats.seen % 25 == 0:  # what is read stays, also when the time is up
+                await db.commit()
             if stats.seen >= limit:
                 break
     except SourceUnavailable as exc:

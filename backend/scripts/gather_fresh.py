@@ -26,6 +26,7 @@ import httpx
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.catalogue import archive, ecosystem, live, service, shelving  # noqa: E402
 from app.catalogue.connectors import USER_AGENT  # noqa: E402
+from app.catalogue.prompt_books import BOOKS  # noqa: E402
 
 KEEP_DAYS = 45  # an entry the weekly archive has taken over stays this long, for sites that still have an older archive
 
@@ -138,7 +139,18 @@ async def every_source(client: httpx.AsyncClient, places: dict[str, str], save: 
     return found
 
 
+def prompts(file: Path) -> list[dict[str, Any]]:
+    """Those that gather_prompts.py --new found in the collections."""
+    if not file.exists():
+        return []
+    with gzip.open(file, "rt", encoding="utf-8") as lines:
+        return [{"kind": "prompts", "name": x["name"], "publisher": x["by"], "summary": archive.tidy(x["about"]), "site": x["site"], "repo": None, "source": x["book"], "id": x["id"],
+                 "count": 0, "license": BOOKS[x["book"]][2], "pricing": "free", "text": x["text"]} for x in map(json.loads, lines)]
+
+
 def as_row(r: dict[str, Any]) -> tuple:
+    if r["kind"] == "prompts":
+        return "prompts", r["source"], 0, r["name"], r["id"], r["publisher"], r["summary"], (r["site"], None, r["license"], "free", r["text"])
     if r["source"] == ecosystem.SOURCE:
         return r["kind"], ecosystem.SOURCE, r["count"], r["name"], r["id"], r["publisher"], r["summary"], (r["site"], r["repo"], r["license"])
     return (r["kind"], archive.OWN, r["count"], r["name"], f"{r['source']}|{r['id']}", r["publisher"], r["summary"],
@@ -168,6 +180,9 @@ def main(state: Path, minutes: float) -> None:
             return await asyncio.gather(newest_projects(client, places, save, until, (built.get("built") or now)[:19]), every_source(client, places, save, until))
 
     found = asyncio.run(run())
+    if (state / "prompts.jsonl.gz").exists():
+        save(prompts(state / "prompts.jsonl.gz"))
+        places["prompts:at"] = str(int(time.time()))
     new.sort(key=lambda r: -r["count"])
     rows = sorted(new + rows, key=lambda r: r["at"], reverse=True)  # stable: the best of a run stay in front
     with gzip.open(file, "wt", encoding="utf-8") as out:
@@ -176,7 +191,9 @@ def main(state: Path, minutes: float) -> None:
     rows.sort(key=lambda r: r["kind"])
     archive.write(state / "fresh.db", map(as_row, rows), {"built": datetime.now(UTC).isoformat(timespec="seconds")}, times=[r["at"] for r in rows])
     (state / "fresh.db.gz").write_bytes(gzip.compress((state / "fresh.db").read_bytes(), 9))
+    day = (datetime.now(UTC) - timedelta(days=1)).isoformat(timespec="seconds")
     print(json.dumps({"new": len(new), "projects": found[0], "sources": found[1], "in all": len(rows), "by kind": Counter(r["kind"] for r in new).most_common(),
+                      "nothing for a day": sorted(set(archive.KINDS) - {r["kind"] for r in rows if r["at"] > day}),
                       "KB": (state / "fresh.db.gz").stat().st_size // 1000, "seconds": round(time.monotonic() - begun)}))
 
 

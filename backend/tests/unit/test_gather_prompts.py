@@ -63,3 +63,37 @@ def test_each_prompt_once_and_the_collections_in_turn(tmp_path):
     made = sorted(g.build.prompts(tmp_path / "prompts.jsonl.gz"), key=lambda x: -x[0])
     assert [x[1][3] for x in made][:2] == ["a", "same"] and made[-1][1][3] == "h" and made[0][1][7][2:] == ("CC0-1.0", "free", "one two")
     assert list(g.build.prompts(tmp_path / "none.gz")) == []
+
+
+def test_only_new_prompts_are_written_when_asked(tmp_path, monkeypatch):
+    old, new = (g.clean("prompts-chat", {"id": n, "text": LONG + more, "what": "Image"}) for n, more in (("a", ""), ("b", " Use warm colours.")))
+    monkeypatch.setattr(g, "read", lambda book: [old, new])
+    monkeypatch.setattr(g, "kept", lambda: {"prompts-chat": [old]})
+    monkeypatch.setattr(g, "keep", lambda _: pytest.fail("the copy belongs to the last archive and must stay as it is"))
+    monkeypatch.setattr(g, "same", lambda text: text)
+    g.main(tmp_path / "p.gz", ["prompts-chat"], new=True)
+    with gzip.open(tmp_path / "p.gz", "rt", encoding="utf-8") as lines:
+        assert [json.loads(x)["id"] for x in lines] == ["b"]
+    monkeypatch.setattr(g, "kept", dict)
+    with pytest.raises(SystemExit):  # not everything at once as if it were new
+        g.main(tmp_path / "q.gz", ["prompts-chat"], new=True)
+
+
+def test_older_finds_stay_when_no_source_names_them_any_more(tmp_path):
+    import build_archive as build
+
+    def mine(name: str, source: str = "npm") -> tuple:
+        return "agents", archive.OWN, 5, name, f"{source}|{name}", "o", f"{name} books trips.", (f"https://{name}.dev", None, source, name, "MIT", "free")
+
+    def project(name: str) -> tuple:
+        return "agents", "ecosystems", 9, name, f"github/o/{name}", "o", f"{name} plans trips.", (f"https://github.com/o/{name}", f"https://github.com/o/{name}", "mit")
+
+    file = tmp_path / "previous.db"
+    other = ("agents", "allagents", 1, "theirs", "theirs", "t", "Kept by its own collection.", ("https://t.dev", None, None, None))
+    rows = [mine("lost"), mine("known"), mine("gone", next(iter(build.GONE))), project("old"), project("still"), other]
+    archive.write(file, rows, {"built": "x"}, words={"agents": archive.vocabulary(rows)})
+    known = build.Known()
+    known.mark("agents", "npm", "known", "known", None)
+    known.mark("agents", "ecosystems", "github/o/still", "still", "https://github.com/o/still")
+    assert list(build.earlier(file, known)) == [(5, rows[0]), (9, rows[3])]
+    assert not list(build.earlier(file, known)) and not list(build.earlier(tmp_path / "none.db", known))

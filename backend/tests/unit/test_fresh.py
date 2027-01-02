@@ -169,3 +169,24 @@ def test_a_late_index_does_not_hide_new_projects():
     places: dict = {}
     assert asyncio.run(run(places)) == 1 and found[0]["made"] == made
     assert json.loads(places["new:repositories:rag"])[1] < made
+
+
+def test_new_prompts_are_shown_the_same_day(tmp_path, monkeypatch, capsys):
+    async def nothing(*_):
+        return 0
+
+    monkeypatch.setattr(gather_fresh, "every_source", nothing)
+    monkeypatch.setattr(gather_fresh, "newest_projects", nothing)
+    prompt = {"book": "prompts-chat", "id": "7", "name": "Tidy my notes", "by": "ann", "site": "https://prompts.chat/7", "about": "Writing prompt. Sorts notes by theme.", "text": "Sort these notes by theme."}
+    for new in (1, 0):
+        with gzip.open(tmp_path / "prompts.jsonl.gz", "wt", encoding="utf-8") as out:
+            out.write(json.dumps(prompt) + "\n")
+        gather_fresh.main(tmp_path, 0.1)
+        said = json.loads(capsys.readouterr().out)
+        assert said["new"] == new and "prompts" not in said["nothing for a day"] and "agents" in said["nothing for a day"]
+    assert json.loads((tmp_path / "places.json").read_text())["prompts:at"]
+    monkeypatch.setenv("FYNDAGENT_ARCHIVE", str(tmp_path / "none.db"))
+    archive.reset()
+    (found,) = archive.page("prompts", "notes", 0, 5)[1]
+    archive.reset()
+    assert (found["prompt"], found["publisher"], found["license"]) == (prompt["text"], "ann", "CC0-1.0")

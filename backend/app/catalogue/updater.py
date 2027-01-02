@@ -16,6 +16,12 @@ Step = tuple[str, bool, Callable[[], Awaitable[Any]]]  # name, runs on every pas
 SLOW_SECONDS = 12 * 3600
 
 
+def turned(items: list, step: int) -> list:
+    """The same list, begun somewhere else every half hour: a run that is cut short does not always leave out the same ones."""
+    at = int(time.time() // 1800) * step % len(items) if items else 0
+    return items[at:] + items[:at]
+
+
 def steps() -> list[Step]:
     from app.catalogue.__main__ import run_derive, run_gather, run_ingest, run_intel, run_refresh
 
@@ -28,7 +34,7 @@ def steps() -> list[Step]:
     return [
         intel("announcements", 0, True), intel("prices", 0, True),
         src("free-hub", 2000, True), src("huggingface-trending", 500, True), src("huggingface-datasets-trending", 200, True),
-        src("mcp-registry-recent", 600, True), intel("papers", 1000, True),
+        src("mcp-registry-recent", 600, True), intel("papers", 400, True),
         intel("hackathons-codabench", 0, True), intel("hackathons-unstop", 0, True),
         intel("hackathons-hackerearth", 0, True), intel("hackathons-hackclub", 0, True),
         ("gather", True, lambda: run_gather(3)),

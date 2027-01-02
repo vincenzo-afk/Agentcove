@@ -129,3 +129,31 @@ async def test_a_changelog_is_kept_and_only_its_dated_entries_are_news(db: Async
     assert {x["tag"]: x["kind"] for x in await releases.history(db, rid)} == {"2.1.0-rc.1": "prerelease", "2.0.0": "release", "1.0.0": "release"}
     news = await releases.recent(db, days=7, publisher="changelogtest")
     assert [x["tag"] for x in news["items"]] == ["2.0.0"]
+
+
+async def test_what_lies_between_two_releases(db: AsyncSession):
+    from datetime import UTC, datetime
+
+    from app.intel import releases
+    from app.models.intel import ResourceRelease
+
+    listing, _ = await service.upsert(db, {"name": "Releasetest", "source": "github", "source_id": "releasetest/x", "categories": ["tools"], "resource_type": "tools",
+                                           "website_url": "https://example.com/releasetest", "summary": "releasetest tool"})
+    await db.flush()
+    rows = [ResourceRelease(resource_id=listing.id, tag=f"v{n}", source="github", kind="release", flags=[], published_at=datetime(2026, 1, n, tzinfo=UTC)) for n in (1, 2, 3)]
+    db.add_all(rows)
+    await db.flush()
+    found = await releases.compare(db, str(rows[2].id), str(rows[0].id))
+    assert (found["older"]["tag"], found["newer"]["tag"], [x["tag"] for x in found["between"]]) == ("v1", "v3", ["v2"])
+
+
+async def test_news_are_kept_feed_by_feed(db: AsyncSession, monkeypatch):
+    import httpx
+
+    from app.intel import announcements
+
+    feed = "<rss><channel>" + "<item><title>Newstest</title><link>https://example.com/newstest/{0}</link></item>" * 2 + "</channel></rss>"
+    monkeypatch.setattr(announcements, "ALL_FEEDS", {"A": "https://a.example/feed", "B": "https://b.example/feed"})
+    answer = httpx.MockTransport(lambda r: httpx.Response(200, text=feed.format(r.url.host)))
+    for new in (2, 0):  # the same address twice in one feed counts once
+        assert (await announcements.refresh(db, httpx.AsyncClient(transport=answer), delay=0))["new"] == new
