@@ -5,6 +5,9 @@
 A prompt comes once, however many collections have it, with its author, its licence and a link to where it was published.
 Left out: what is meant for adults, what is meant to trick an AI, what is not in Latin letters, and what is only a few words.
 
+With ``--new`` only those are written which our private copy, made with the last archive, does not have: fresh.yml looks for
+them three times a day.
+
 With HF_TOKEN and HF_DATASET the result is also kept in a private dataset on Hugging Face. When a collection cannot be
 read, or suddenly has less than half of what it had, its prompts come from there.
 """
@@ -438,7 +441,7 @@ def keep(file: Path) -> None:
         print("not stored:", type(exc).__name__, flush=True)
 
 
-def main(target: Path, only: list[str]) -> None:
+def main(target: Path, only: list[str], new: bool = False) -> None:
     books = only or list(SPRING)
     with ThreadPoolExecutor(6) as pool:
         before = pool.submit(kept)
@@ -448,17 +451,22 @@ def main(target: Path, only: list[str]) -> None:
         if len(found[book]) * 2 < len(earlier.get(book, [])):
             print(book, "has", len(found[book]), "now; taken from our copy:", len(earlier[book]), flush=True)
             found[book] = earlier[book]
+    had = {same(str(row["text"])) for some in earlier.values() for row in some} if new else set()
+    if new and not had:
+        raise SystemExit("our copy cannot be read, so nobody can say which prompts are new")
     counts: Counter[str] = Counter()
     with gzip.open(target, "wt", encoding="utf-8") as out:
         for row in together(found):
+            if same(str(row["text"])) in had:
+                continue
             counts[str(row["book"])] += 1
             out.write(json.dumps(row, ensure_ascii=False) + "\n")
     for book in books:
         print(f"{book:24} {len(found[book]):7,} read {counts[book]:7,} kept", flush=True)
     print("together", f"{sum(counts.values()):,}", "prompts,", target.stat().st_size // 1000, "kB", flush=True)
-    if not only:
+    if not only and not new:
         keep(target)
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), sys.argv[2:])
+    main(Path(sys.argv[1]), [a for a in sys.argv[2:] if a != "--new"], "--new" in sys.argv)

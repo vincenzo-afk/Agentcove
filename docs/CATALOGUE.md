@@ -289,7 +289,7 @@ does this while building, so the site online gets a new archive with its next de
 
 ### Every half hour
 
-`.github/workflows/fresh.yml` runs `backend/scripts/gather_fresh.py` at 11 and 41 minutes past the hour. For twelve minutes it
+`.github/workflows/fresh.yml` runs `backend/scripts/gather_fresh.py` at 11 and 41 minutes past the hour. For ten minutes it
 asks ecosyste.ms for the newest repositories of every topic, and lets every category read on in its live sources where the last
 run stopped, the smaller categories three pages at a time. What is not listed anywhere yet goes into `fresh.db.gz` in the
 release `fresh`, with the time it was found.
@@ -298,11 +298,18 @@ release `fresh`, with the time it was found.
 |---|---|
 | `fresh.db.gz` | What the sites read. A running server looks for a newer one every ten minutes while people use it (`keep_fresh` in `app/catalogue/archive.py`), so nothing is deployed |
 | `fresh.jsonl.gz`, `places.json` | Where the next run goes on |
+| `fresh.jsonl.gz`, `places.json` (release `kept`) | The second copy. A run reads it when the first one is missing or broken, and stops when neither can be read, so it never begins with nothing |
 | `known.bin.gz`, `built.json` (release `archive`) | What the weekly build holds, so that nothing is listed twice |
 
 New entries come first in the archive's part of a list and take up to half of every page in the order "newest". `news` in
 `GET /v1/catalogue/categories` says when the sources were last read and how much was new within a day; the pages show it.
 The weekly build takes the new entries over; a site with the older archive keeps showing them from the small file.
+
+Three times a day the collections of prompts are read as well; what our copy from the last archive does not have is new.
+Each run prints how much came into every category, and under `nothing for a day` the categories that got nothing.
+
+**Older finds stay.** The weekly build reads the last archive too and takes over what came from our own sources and is not
+named by any of them now (`earlier` in `scripts/build_archive.py`), so a search goes on finding it.
 
 GitHub starts scheduled runs when it has room, so one can be late or left out, and it switches schedules off after 60 days
 without a change in the repository. The files of both releases hold data of ecosyste.ms and are under CC BY-SA 4.0 in those parts.

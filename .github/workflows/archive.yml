@@ -39,6 +39,8 @@ jobs:
         run: gh release download archive --pattern projects.jsonl.gz --dir backend || true
       # Answers of GitHub's search. A build asks again for the oldest of them.
       - run: gh release download archive --pattern searched.jsonl.gz --dir backend || true
+      # The last archive itself: what no source names any more is taken over from it. Without it older finds would be lost, so the build stops.
+      - run: gh release download archive --pattern archive.db.gz --dir backend && gunzip -c backend/archive.db.gz > backend/previous.db && rm backend/archive.db.gz
       # The prompt collections. What they gave is kept in a private dataset, for the day one of them does not answer.
       - run: python scripts/gather_prompts.py prompts.jsonl.gz
         working-directory: backend

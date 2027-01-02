@@ -26,16 +26,41 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: backend/requirements.txt
-      - run: pip install -q -r backend/requirements.txt
-      - run: |
+      - run: pip install -q -r backend/requirements.txt duckdb brotli huggingface_hub
+      # Two copies of what was found lie in two releases. Replacing a file there takes it away first, and on 2 January 2027 GitHub
+      # failed right between: so never begin with nothing when neither copy can be read.
+      - name: Take what the last run left
+        run: |
           mkdir state
           gh release download archive --pattern known.bin.gz --pattern built.json --dir state
-          gh release download fresh --pattern fresh.jsonl.gz --pattern places.json --dir state || test "$(gh release view fresh --json assets -q '.assets|length')" = 0
-      - run: python scripts/gather_fresh.py ../state --minutes 12
+          for from in fresh kept; do
+            rm -f state/fresh.jsonl.gz state/places.json
+            gh release download $from --pattern fresh.jsonl.gz --pattern places.json --dir state || continue
+            if gzip -t state/fresh.jsonl.gz && python -m json.tool state/places.json > /dev/null; then echo "from $from"; exit 0; fi
+          done
+          echo "::error::Neither copy of the finds can be read"; exit 1
+      # Collections of prompts change now and then, not every half hour: three times a day.
+      - name: Look for new prompts
+        continue-on-error: true
+        timeout-minutes: 10
+        working-directory: backend
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_DATASET: ${{ vars.HF_DATASET }}
+        run: |
+          last=$(python -c "import json; print(json.load(open('../state/places.json')).get('prompts:at', 0))")
+          if [ $(( $(date +%s) - last )) -lt 27000 ]; then echo "Not yet"; exit 0; fi
+          python scripts/gather_prompts.py /tmp/prompts.jsonl.gz --new && mv /tmp/prompts.jsonl.gz ../state/
+      - run: python scripts/gather_fresh.py ../state --minutes 10
         working-directory: backend
         env:
           GITHUB_TOKEN: ${{ github.token }}
-      - run: gh release upload fresh state/fresh.db.gz state/fresh.jsonl.gz state/places.json --clobber
+      - name: Keep it, one copy after the other
+        run: |
+          gh release view kept > /dev/null 2>&1 || gh release create kept --prerelease --latest=false --target "$GITHUB_SHA" -t Kept -n "The second copy of what the half-hourly runs found. Made by the Fresh workflow."
+          put() { for turn in 1 2 3 4 5; do gh release upload "$@" --clobber && return 0; sleep $((turn * 10)); done; return 1; }
+          put kept state/fresh.jsonl.gz state/places.json
+          put fresh state/fresh.db.gz state/fresh.jsonl.gz state/places.json
 
   # Every three hours the main pages, which Cloudflare gives out as files, are taken from the site anew.
   pages:

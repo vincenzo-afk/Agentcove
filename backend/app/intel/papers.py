@@ -241,7 +241,7 @@ def _search_text(p: dict[str, Any]) -> str:
 async def upsert_papers(db: AsyncSession, papers: list[dict[str, Any]]) -> dict[str, int]:
     created = updated = 0
     now = _now()
-    for p in papers:
+    for n, p in enumerate(papers, 1):
         values = {**p, "search_text": _search_text(p), "last_checked_at": now}
         stmt = insert(ResearchPaper).values(**values)
         update = {k: stmt.excluded[k] for k in values if k not in ("slug", "arxiv_id")}
@@ -253,6 +253,8 @@ async def upsert_papers(db: AsyncSession, papers: list[dict[str, Any]]) -> dict[
             created += 1
         else:
             updated += 1
+        if n % 50 == 0:  # the newest come first and stay, also when the time is up
+            await db.commit()
     await db.commit()
     return {"seen": len(papers), "created": created, "updated": updated}
 

@@ -374,14 +374,17 @@ async def send_digests(factory) -> None:
 
 
 STEPS = ((10, deliver_waiting), (30, end_overdue), (30, mark_silent), (60, alerts.send_due), (1800, send_digests), (86400, forget_old))
+SOURCE_SECONDS = 240
 ROOM_BYTES = 430_000_000  # free databases hold half a gigabyte; past this, reading sources stops
 
 
 def due_sources(plan: list, now: float) -> list:
-    """The news every time, and the next quick and the next slow source each half hour, so that all of them come round."""
+    """The news every time, and the next quick and the next two slow sources each half hour: all of them come round more than three times a day."""
     turn = int(now // 1800)
     quick, slow = [s for s in plan if s[1] and s[0] != "announcements"], [s for s in plan if not s[1]]
-    return [s for s in plan if s[0] == "announcements"] + [part[turn % len(part)] for part in (quick, slow) if part]
+    twice = list(dict.fromkeys((turn * 2 % len(slow), (turn * 2 + 1) % len(slow)))) if slow else []
+    return [s for s in plan if s[0] == "announcements"] + [quick[turn % len(quick)]] * bool(quick) + [slow[n] for n in twice]
+
 
 async def read_some_sources(factory) -> None:
     """A few steps of the catalogue updater."""
@@ -394,7 +397,11 @@ async def read_some_sources(factory) -> None:
             logger.warning("The database is nearly full: no source is read")
             return
     plan = [s for s in steps() if s[0] not in ("gather", "derive")]
-    logger.info("Read: %s", await run_once(due_sources(plan, utcnow().timestamp())))
+    for step in due_sources(plan, utcnow().timestamp()):  # each has its own time, so that a long one never keeps the next from its turn
+        try:
+            logger.info("Read: %s", await asyncio.wait_for(run_once([step]), SOURCE_SECONDS))
+        except TimeoutError:
+            logger.warning("Read: %s was not done after %s seconds; what it had is kept", step[0], SOURCE_SECONDS)
 
 
 async def run_due(factory=None, seconds: float = 200) -> dict[str, str]:
@@ -405,7 +412,7 @@ async def run_due(factory=None, seconds: float = 200) -> dict[str, str]:
     factory, out = factory or get_session_factory(), {}
     for step in (*(s for _, s in STEPS), run_workflows, read_some_sources):
         try:
-            await asyncio.wait_for(step(factory), seconds)
+            await (step(factory) if step is read_some_sources else asyncio.wait_for(step(factory), seconds))  # that one watches its time itself
             out[step.__name__] = "ok"
         except TimeoutError:
             logger.warning("%s was not done after %.0f seconds; the next turn goes on", step.__name__, seconds)

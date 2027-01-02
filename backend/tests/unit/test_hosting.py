@@ -123,8 +123,61 @@ async def test_one_failing_step_does_not_stop_the_others(monkeypatch):
 def test_every_source_comes_round_and_the_news_every_time():
     plan = [("announcements", True, None), *((f"q{n}", True, None) for n in range(3)), *((f"s{n}", False, None) for n in range(5))]
     turns = [[s[0] for s in workers.due_sources(plan, 1800 * n)] for n in range(15)]
-    assert all(t[0] == "announcements" and len(t) == 3 for t in turns) and {n for t in turns for n in t} == {s[0] for s in plan}
+    assert all(t[0] == "announcements" and len(t) == 4 for t in turns) and {n for t in turns for n in t} == {s[0] for s in plan}
     assert [s[0] for s in workers.due_sources(plan[1:4], 0)] == ["q0"]
+
+
+async def test_a_source_that_takes_too_long_does_not_cost_the_next_its_turn(monkeypatch):
+    import asyncio
+
+    from app.catalogue import updater
+
+    done = []
+
+    async def long():
+        await asyncio.sleep(5)
+
+    async def short():
+        done.append("short")
+
+    class Db:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_):
+            pass
+
+        async def execute(self, _):
+            return SimpleNamespace(scalar_one=lambda: 1)
+
+    monkeypatch.setattr(updater, "steps", lambda: [("announcements", True, long), ("papers", True, short)])
+    monkeypatch.setattr(workers, "SOURCE_SECONDS", 0.05)
+    await workers.read_some_sources(Db)
+    assert done == ["short"]
+    monkeypatch.setattr(updater.time, "time", lambda: 1800 * 4)
+    assert updater.turned([0, 1, 2, 3, 4], 2) == [3, 4, 0, 1, 2] and updater.turned([], 2) == []
+
+
+async def test_two_timers_share_one_run(monkeypatch):
+    import asyncio
+
+    from app.api.v1 import internal
+
+    begun = []
+
+    async def work():
+        begun.append(1)
+        await asyncio.sleep(0.05)
+        return {"x": "ok"}
+
+    monkeypatch.setattr(internal, "run_due", work)
+    monkeypatch.setattr(internal, "_running", None)
+    monkeypatch.setattr(internal, "get_settings", lambda: SimpleNamespace(cron_secret="s3"))
+    asked = SimpleNamespace(headers={"Authorization": "Bearer s3"})
+    assert await asyncio.gather(internal.due(asked), internal.due(asked)) == [{"x": "ok"}] * 2 and len(begun) == 1
+    monkeypatch.setattr(internal, "ANSWER_SECONDS", 0)
+    assert await internal.due(asked) == {"state": "goes on"}
+    assert await internal._running == {"x": "ok"}  # not stopped by the answer
 
 
 async def test_the_schedule_needs_its_secret(monkeypatch):

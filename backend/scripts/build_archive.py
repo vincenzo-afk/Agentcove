@@ -2374,11 +2374,31 @@ def lately(file: Path, known: Known) -> tuple[list[tuple[float, Out]], str]:
         with gzip.open(file, "rt", encoding="utf-8") as lines:
             for r in map(json.loads, lines):
                 last = max(last, r["at"])
-                if r["source"] not in GONE and known.add(r):
+                if r["kind"] != "prompts" and r["source"] not in GONE and known.add(r):  # gather_prompts.py has just read all of those
                     out.append((r["count"], row_of(r) if r["source"] == ecosystem.SOURCE else (
                         r["kind"], archive.OWN, r["count"], r["name"], f"{r['source']}|{r['id']}", r["publisher"], r["summary"],
                         (r["site"], r["repo"], r["source"], r["id"], r["license"], r["pricing"]))))
     return out, last
+
+
+def earlier(file: Path, known: Known) -> Iterator[tuple[float, Out]]:
+    """What the last archive had from our own sources and no source names any more. It stays, so that older finds can still be searched."""
+    if not file.exists():
+        return
+    last = archive.File(file)
+    wanted = [archive.SOURCES.index(s) for s in (archive.OWN, ecosystem.SOURCE)]
+    for first, end, kind in last.all_spans:
+        words = last.words.get(kind, archive.VOCABULARY)
+        for source, count, doc in last.db.execute("SELECT source, count, doc FROM entry WHERE id BETWEEN ? AND ? AND source IN (?, ?) ORDER BY id", (first, end, *wanted)):
+            name, ref, publisher, summary, *more = (*archive.unpack(doc, words), *[""] * 6)
+            mine = archive.SOURCES[source] == archive.OWN
+            size = 6 if mine else 3
+            more = [x or None for x in more[:size]]
+            where, key = (more[2] or "", more[3] or "") if mine else (ecosystem.SOURCE, ref)
+            if where in GONE or (where == "docker-hub" and not image_belongs(name, summary)) or (not mine and ecosystem.generated(publisher, count)):
+                continue
+            if known.mark(kind, where, key, name, more[1]):
+                yield count, (kind, archive.SOURCES[source], count, name, ref, publisher, summary, tuple(more))
 
 
 def remember(known: Known, row: Out) -> None:
@@ -2428,6 +2448,13 @@ def main(export: Path, target: Path) -> None:
                 remember(known, row)
             n += 1
         log(part.__name__, n)
+    stays = list(earlier(export.with_name("previous.db"), known))
+    for rank, row in stays:  # our own lie together at the beginning of each kind
+        if row[1] == archive.OWN:
+            mine.append(row)
+        else:
+            found[row[0]].append((rank, row))
+    log("kept from the last archive", len(stays))
     if missing:
         log("NOT TAKEN, because they are not in archive.SOURCES:", *sorted(missing))
     ours: defaultdict[str, list[Out]] = defaultdict(list)

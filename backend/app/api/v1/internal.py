@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hmac
 
 from fastapi import APIRouter, HTTPException, Request
@@ -12,12 +13,20 @@ from app.core.workers import run_due, run_workflows
 router = APIRouter(prefix="/internal", include_in_schema=False)
 
 
+_running: asyncio.Task[dict[str, str]] | None = None
+ANSWER_SECONDS = 240  # the door in front of the server waits for 300
+
+
 @router.get("/run-due")
 async def due(request: Request) -> dict[str, str]:
     secret = get_settings().cron_secret
     if not secret or not hmac.compare_digest(request.headers.get("Authorization", "").encode(), f"Bearer {secret}".encode()):
         raise HTTPException(404, "Not Found")
-    return await run_due()
+    global _running
+    if _running is None or _running.done():  # two timers at once would only slow each other down
+        _running = asyncio.create_task(run_due())
+    done, _ = await asyncio.wait({_running}, timeout=ANSWER_SECONDS)
+    return _running.result() if done else {"state": "goes on"}
 
 
 class RunWorkflowsAfterwards:

@@ -131,8 +131,10 @@ def parse_feed(xml_text: str, limit: int = 30) -> list[dict[str, Any]]:
 
 async def refresh(db: AsyncSession, client: httpx.AsyncClient | None = None, delay: float = 0.5) -> dict[str, Any]:
     client = client or httpx.AsyncClient(timeout=30, follow_redirects=True, headers={"User-Agent": USER_AGENT})
+    from app.catalogue.updater import turned
+
     new, errors = 0, []
-    for publisher, url in ALL_FEEDS.items():
+    for publisher, url in turned(list(ALL_FEEDS.items()), 23):
         try:
             resp = await client.get(url)
             resp.raise_for_status()
@@ -140,11 +142,10 @@ async def refresh(db: AsyncSession, client: httpx.AsyncClient | None = None, del
         except (httpx.HTTPError, ET.ParseError, ValueError) as exc:
             errors.append(f"{publisher}: {exc.__class__.__name__}")
             continue
-        for e in entries:
-            stmt = insert(A).values(publisher=publisher, feed_url=url, **e).on_conflict_do_nothing(index_elements=["url"])
-            new += (await db.execute(stmt)).rowcount or 0
+        if rows := list({e["url"]: {"publisher": publisher, "feed_url": url, **e} for e in entries}.values()):
+            new += (await db.execute(insert(A).values(rows).on_conflict_do_nothing(index_elements=["url"]))).rowcount or 0
+            await db.commit()  # one feed after the other: what is read stays, also when the time is up
         await asyncio.sleep(delay)
-    await db.commit()
     return {"feeds": len(ALL_FEEDS), "new": new, "errors": errors}
 
 

@@ -149,7 +149,7 @@ jobs:
           fi
           gh release upload site /tmp/site/site.tar.gz --clobber
           echo "$GITHUB_SHA" > frontend/.cloudflare/version
-          tar -czf /tmp/site/worker.tar.gz -C frontend .cloudflare cloudflare wrangler.jsonc scripts/snapshots.mjs
+          tar -czf /tmp/site/worker.tar.gz -C frontend .cloudflare cloudflare wrangler.jsonc scripts/snapshots.mjs src/lib/examples.json
       - name: Put the server online
         if: github.event_name != 'pull_request' && vars.RENDER_SERVICE_ID != ''
         env:
